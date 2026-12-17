@@ -211,21 +211,22 @@ check_wireless() {
 # One-minute load average divided by the number of online CPUs, scaled by 100.
 # This is pressure (including uninterruptible tasks), not CPU utilization.
 check_load() {
-    local value
-    value=$(awk 'FNR==NR {
-        if ($1 ~ /^cpu[0-9]+$/) cpus++
-        next
-    }
-    FNR==1 && cpus>0 && $1 ~ /^[0-9]+([.][0-9]+)?$/ {
-        v=$1*100/cpus
+    local value cpus
+    cpus=$(awk '$1 ~ /^cpu[0-9]+$/ { n++ } END { print n+0 }' /proc/stat 2>/dev/null) || cpus=''
+    if ! is_uint "$cpus" || [ "$cpus" -eq 0 ]; then
+        emit load unknown load_unavailable
+        return
+    fi
+    value=$(awk -v n="$cpus" 'NR==1 && $1 ~ /^[0-9]+([.][0-9]+)?$/ {
+        v=$1*100/n
         if (v<=9999999999) printf "%.0f\n", v
-    }' /proc/stat /proc/loadavg 2>/dev/null) || value=''
+    }' /proc/loadavg 2>/dev/null) || value=''
     if ! is_uint "$value"; then
         emit load unknown load_unavailable
     elif [ "$value" -ge 100 ]; then
-        emit load warning load_per_cpu
+        emit load warning load_per_cpu "$value"
     else
-        emit load ok load_per_cpu
+        emit load ok load_per_cpu "$value"
     fi
 }
 
@@ -250,8 +251,8 @@ check_temperature() {
 # Read only aggregate counters; do not dump the conntrack table.
 check_conntrack() {
     local count limit pct
-    if ! IFS= read -r count < /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null ||
-       ! IFS= read -r limit < /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null ||
+    if ! IFS= read -r count 2>/dev/null < /proc/sys/net/netfilter/nf_conntrack_count ||
+       ! IFS= read -r limit 2>/dev/null < /proc/sys/net/netfilter/nf_conntrack_max ||
        ! is_uint "$count" || ! is_uint "$limit" || [ "$limit" -eq 0 ]; then
         emit conntrack unknown conntrack_unavailable
         return
