@@ -101,3 +101,43 @@ check_network() {
         fi
     fi
 }
+
+
+# Standard logical interface names are not universal. Missing or unreadable
+# objects are unknown, not proof of failure; never expose addresses or raw data.
+check_interfaces() {
+    local iface reply state
+    for iface in wan lan; do
+        if ! command -v ubus >/dev/null 2>&1 || ! command -v jsonfilter >/dev/null 2>&1; then
+            emit "$iface" unknown interface_tools_unavailable
+            continue
+        fi
+        if ! reply=$(ubus -t 2 call "network.interface.$iface" status 2>/dev/null); then
+            emit "$iface" unknown interface_unavailable
+            continue
+        fi
+        if ! state=$(printf '%s\n' "$reply" | jsonfilter -e '@.up' 2>/dev/null); then
+            emit "$iface" unknown interface_unavailable
+            continue
+        fi
+        case "$state" in
+            true|1) emit "$iface" ok interface_up ;;
+            false|0) emit "$iface" warning interface_down ;;
+            *) emit "$iface" unknown interface_unavailable ;;
+        esac
+    done
+}
+
+# Query table names only. Presence of inet fw4 says nothing about rule safety.
+check_firewall() {
+    local tables
+    if ! command -v nft >/dev/null 2>&1 || ! command -v timeout >/dev/null 2>&1; then
+        emit firewall unknown firewall_tools_unavailable
+    elif ! tables=$(timeout 2 nft list tables 2>/dev/null); then
+        emit firewall unknown firewall_unavailable
+    elif printf '%s\n' "$tables" | awk '$1=="table" && $2=="inet" && $3=="fw4" && NF==3 { found=1 } END { exit !found }'; then
+        emit firewall ok fw4_present
+    else
+        emit firewall warning fw4_absent
+    fi
+}

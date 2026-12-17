@@ -27,4 +27,6 @@ check_memory
 check_routes
 check_components
 check_network
+check_interfaces
+check_firewall
 printf ']}\n'

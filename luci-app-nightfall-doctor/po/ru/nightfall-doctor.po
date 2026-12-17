@@ -135,3 +135,36 @@ msgstr "Диагностика без изменения настроек. Ло�
 
 msgid "Diagnostic summary"
 msgstr "Сводка диагностики"
+
+msgid "WAN interface"
+msgstr "Интерфейс WAN"
+
+msgid "LAN interface"
+msgstr "Интерфейс LAN"
+
+msgid "Firewall4 table"
+msgstr "Таблица Firewall4"
+
+msgid "ubus or jsonfilter is unavailable; interface state was not checked."
+msgstr "Утилита ubus или jsonfilter недоступна; состояние интерфейса не проверено."
+
+msgid "The standard logical interface is missing or its state cannot be read. Check the interface name in Network → Interfaces."
+msgstr "Стандартный логический интерфейс отсутствует или его состояние недоступно. Проверьте имя в разделе «Сеть → Интерфейсы»."
+
+msgid "The logical interface is up according to netifd. This does not prove connectivity."
+msgstr "По данным netifd логический интерфейс активен. Это не доказывает доступность сети."
+
+msgid "The logical interface is down. Check its configuration and physical link if this interface is expected to be active."
+msgstr "Логический интерфейс неактивен. Проверьте его настройки и физическое подключение, если он должен работать."
+
+msgid "nft or timeout is unavailable; firewall table was not checked."
+msgstr "Утилита nft или timeout недоступна; таблица межсетевого экрана не проверена."
+
+msgid "The nftables table list could not be read. Inspect firewall service and permissions."
+msgstr "Не удалось прочитать список таблиц nftables. Проверьте службу межсетевого экрана и права доступа."
+
+msgid "The standard inet fw4 table exists. Rules and security policy have not been audited."
+msgstr "Стандартная таблица inet fw4 существует. Правила и политика безопасности не проверялись."
+
+msgid "The standard inet fw4 table is absent. Check whether Firewall4 or a custom firewall is intended."
+msgstr "Стандартная таблица inet fw4 отсутствует. Уточните, используется ли Firewall4 или собственный межсетевой экран."

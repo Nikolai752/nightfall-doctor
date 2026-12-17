@@ -10,13 +10,22 @@ var labels = {
     storage: _('Writable flash'), memory: _('Available memory'),
     route4: _('IPv4 default route'), route6: _('IPv6 default route'),
     packages: _('Package manager'), ubus: _('ubus utility'),
-    ping: _('Public IPv4 ping'), dns: _('DNS lookup')
+    ping: _('Public IPv4 ping'), dns: _('DNS lookup'),
+    wan: _('WAN interface'), lan: _('LAN interface'), firewall: _('Firewall4 table')
 };
 var statuses = {
     ok: _('OK'), warning: _('Warning'), critical: _('Critical'),
     unknown: _('Unknown'), skipped: _('Not checked')
 };
 var messages = {
+    interface_tools_unavailable: _('ubus or jsonfilter is unavailable; interface state was not checked.'),
+    interface_unavailable: _('The standard logical interface is missing or its state cannot be read. Check the interface name in Network → Interfaces.'),
+    interface_up: _('The logical interface is up according to netifd. This does not prove connectivity.'),
+    interface_down: _('The logical interface is down. Check its configuration and physical link if this interface is expected to be active.'),
+    firewall_tools_unavailable: _('nft or timeout is unavailable; firewall table was not checked.'),
+    firewall_unavailable: _('The nftables table list could not be read. Inspect firewall service and permissions.'),
+    fw4_present: _('The standard inet fw4 table exists. Rules and security policy have not been audited.'),
+    fw4_absent: _('The standard inet fw4 table is absent. Check whether Firewall4 or a custom firewall is intended.'),
     overlay_kib: _('Free space on /overlay. Below 5 MiB: warning; below 2 MiB: critical.'),
     overlay_unavailable: _('Separate /overlay mount not detected or unreadable; inspect the writable filesystem manually.'),
     memory_kib: _('MemAvailable. Below 16 MiB: warning; below 8 MiB: critical. Thresholds are indicative.'),
@@ -40,7 +49,10 @@ var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
 // Each check accepts only its own known codes and matching status/value shape.
 // Numeric measurements are bounded by the shell scanner's decimal contract.
+var interfaceRules = { interface_up: ['ok'], interface_down: ['warning'], interface_unavailable: ['unknown'], interface_tools_unavailable: ['unknown'] };
 var rules = {
+    wan: interfaceRules, lan: interfaceRules,
+    firewall: { fw4_present: ['ok'], fw4_absent: ['warning'], firewall_unavailable: ['unknown'], firewall_tools_unavailable: ['unknown'] },
     storage: { overlay_kib: ['ok', 'warning', 'critical'], overlay_unavailable: ['unknown'] },
     memory: { memory_kib: ['ok', 'warning', 'critical'], memory_unavailable: ['unknown'] },
     route4: { default_present: ['ok'], default_absent: ['warning'], route_unavailable: ['unknown'] },
