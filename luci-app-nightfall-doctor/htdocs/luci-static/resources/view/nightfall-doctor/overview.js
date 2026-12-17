@@ -95,7 +95,7 @@ return view.extend({
             var table = E('table', { 'class': 'table' }, [E('tr', { 'class': 'tr table-titles' }, [
                 E('th', { 'class': 'th' }, _('Check')), E('th', { 'class': 'th' }, _('Status')),
                 E('th', { 'class': 'th' }, _('Details'))])]);
-            report.checks.forEach(function(c) {
+            checked.checks.forEach(function(c) {
                 var icon = { ok: '✓', warning: '!', critical: '✕', unknown: '?', skipped: '–' }[c.status];
                 var details = messages[c.code] + (c.value === null ? '' : ' — ' + (c.value / 1024).toFixed(1) + ' MiB');
                 table.appendChild(E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, labels[c.id]),

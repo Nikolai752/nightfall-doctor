@@ -48,3 +48,56 @@ active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null }
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
 assert.equal(validate(active).active, true);
 console.log('Report contract tests passed (valid, active, redacted, 13 invalid cases)');
+
+
+// Exercise the real render/event path, not just the standalone validator.
+// Minimal DOM fixture intentionally models LuCI's E() and browser element methods.
+function element(tag, attrs, children) {
+    return {
+        tag, attrs, children: Array.isArray(children) ? children : [children],
+        disabled: !!attrs.disabled, events: {}, textContent: '',
+        appendChild(child) { this.children.push(child); return child; },
+        replaceChildren(...nodes) { this.children = nodes; this.textContent = ''; },
+        setAttribute(name, value) { this.attrs[name] = value; },
+        addEventListener(name, fn) { this.events[name] = fn; },
+        click() { if (!this.disabled && this.events.click) this.events.click(); }
+    };
+}
+async function testRender() {
+    let calls = [];
+    let invalid = false;
+    const rendered = new Function('_', 'rpc', 'view', 'E', source)(
+        x => x, { declare: ({method}) => async () => {
+            calls.push(method);
+            if (invalid) throw new Error('RPC failed');
+            return method === 'scan_network' ? active : report;
+        } }, { extend: x => x }, element
+    ).render();
+    const [local,,network,,download] = rendered.children[2].children;
+    const result = rendered.children[3];
+    assert.equal(download.disabled, true);
+    local.click();
+    assert.equal(local.disabled, true);
+    assert.equal(network.disabled, true);
+    assert.equal(result.attrs['aria-busy'], 'true');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ['scan']);
+    assert.equal(download.disabled, false);
+    assert.equal(local.disabled, false);
+    assert.equal(result.attrs['aria-busy'], 'false');
+    assert.equal(result.children[0].attrs['aria-label'], 'Diagnostic summary');
+    assert.equal(result.children[1].children[0].children.length, 9);
+    network.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ['scan', 'scan_network']);
+    assert.equal(download.disabled, false);
+    assert.equal(result.children[1].children[0].children.length, 9);
+    invalid = true;
+    local.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(download.disabled, true);
+    assert.equal(local.disabled, false);
+    assert.equal(result.textContent, 'Diagnostics failed. Check rpcd and permissions.');
+    console.log('Render/event tests passed: local, network, failure');
+}
+testRender().catch(error => { console.error(error); process.exitCode = 1; });
