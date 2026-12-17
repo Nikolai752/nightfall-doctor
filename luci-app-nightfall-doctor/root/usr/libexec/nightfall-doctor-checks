@@ -442,8 +442,35 @@ check_inode_swap() {
     fi
 }
 
+# logread -l uses a ctime timestamp followed by facility.level.
+# BusyBox crond can log routine launch records at cron.err; only the
+# exact launch signature is excluded. All other error-level entries remain.
+system_log_counts() {
+    awk '
+        /^[[:space:]]*$/ {next}
+        {
+            if ($1 !~ /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/ ||
+                $2 !~ /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/ ||
+                $3 !~ /^[0-9][0-9]?$/ || $4 !~ /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ ||
+                $5 !~ /^[0-9][0-9][0-9][0-9]$/ ||
+                $6 !~ /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/) {bad++; next}
+            seen++
+            if ($6 !~ /\.(err|crit|alert|emerg)$/) next
+            if ($6=="cron.err" && $7 ~ /^crond(\[[0-9]+\])?:$/ &&
+                $8=="USER" && $9!="" && $10=="pid" && $11~/^[0-9]+$/ &&
+                $12=="cmd" && NF>=13) {routine++; next}
+            if ($6 ~ /^cron\./) cron++
+            else if ($7 ~ /^steerd(\[[0-9]+\])?:$/) steer++
+            else other++
+        }
+        END {
+            if (bad && !seen) exit 1
+            printf "%d %d %d %d\n",cron,steer,other,routine
+        }'
+}
+
 check_logs() {
-    local raw count
+    local raw count buckets
     if command -v timeout >/dev/null 2>&1 && command -v dmesg >/dev/null 2>&1 && command -v tail >/dev/null 2>&1 &&
        raw=$(timeout 2 dmesg 2>/dev/null); then
         count=$(printf '%s\n' "$raw" | tail -n 200 | awk '{
@@ -455,7 +482,9 @@ check_logs() {
         else emit kernel_log unknown log_unavailable; fi
     else emit kernel_log unknown log_unavailable; fi
     if command -v timeout >/dev/null 2>&1 && command -v logread >/dev/null 2>&1 && raw=$(timeout 2 logread -l 200 2>/dev/null); then
-        count=$(printf '%s\n' "$raw" | awk '{for(i=1;i<=NF;i++) if($i ~ /^[a-zA-Z0-9_-]+\.(err|crit|alert|emerg)$/) {n++;break}} END{print n+0}')
+        if buckets=$(printf '%s\n' "$raw" | system_log_counts); then
+            count=$(printf '%s\n' "$buckets" | awk '{print $1+$2+$3}')
+        else count=''; fi
         if is_uint "$count"; then
             if [ "$count" -gt 0 ]; then emit system_log warning system_error_count "$count"
             else emit system_log ok system_error_count "$count"; fi
@@ -537,18 +566,12 @@ collector_history() {
 
 # Return only fixed buckets, never process names, PIDs or message text.
 log_summary() {
-    local raw
+    local raw buckets
     if ! command -v timeout >/dev/null 2>&1 || ! command -v logread >/dev/null 2>&1 ||
-       ! raw=$(timeout 2 logread -l 200 2>/dev/null); then
-        printf '{"schema":1,"available":false,"cron":0,"steer":0,"other":0}\n'
+       ! raw=$(timeout 2 logread -l 200 2>/dev/null) ||
+       ! buckets=$(printf '%s\n' "$raw" | system_log_counts); then
+        printf '{"schema":1,"available":false,"cron":0,"steer":0,"other":0,"cron_routine":0}\n'
         return
     fi
-    printf '%s\n' "$raw" | awk '{
-        for(i=1;i<=NF;i++) if($i ~ /^[a-zA-Z0-9_-]+\.(err|crit|alert|emerg)$/) {
-            if($i ~ /^cron\./) cron++
-            else if($(i+1) ~ /^steerd(\[[0-9]+\])?:$/) steer++
-            else other++
-            break
-        }
-    } END {printf "{\"schema\":1,\"available\":true,\"cron\":%d,\"steer\":%d,\"other\":%d}\n",cron,steer,other}'
+    printf '%s\n' "$buckets" | awk '{printf "{\"schema\":1,\"available\":true,\"cron\":%d,\"steer\":%d,\"other\":%d,\"cron_routine\":%d}\n",$1,$2,$3,$4}'
 }

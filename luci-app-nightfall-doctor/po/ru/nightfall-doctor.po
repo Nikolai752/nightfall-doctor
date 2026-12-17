@@ -879,3 +879,12 @@ msgstr "Разбивка журнала недоступна."
 
 msgid "This is a new read of the last 200 messages, not the saved report."
 msgstr "Это новое чтение последних 200 сообщений, а не сохранённый отчёт."
+
+msgid "Routine Cron launches (excluded)"
+msgstr "Обычные запуски Cron (не считаются ошибками)"
+
+msgid "Error-level entries in the latest 200 available system log messages, excluding recognized routine Cron launches. Entries may be historical, including transient Steer warnings."
+msgstr "Записи уровня ошибки среди последних 200 сообщений, за исключением распознанных обычных запусков Cron. Записи могут быть старыми, в том числе временные предупреждения Steer."
+
+msgid "Current Steer warnings can be compared with the Steer output check; a log entry alone does not establish a current outage."
+msgstr "Сопоставьте предупреждения Steer с проверкой его выходов: сама запись журнала не подтверждает текущий сбой."

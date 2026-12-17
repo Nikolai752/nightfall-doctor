@@ -77,7 +77,7 @@ var messages = {
     packet_loss: 'Loss in this short three-packet probe only, not a long-term estimate.',
     storage_log_count: 'Recognized storage error signatures in the last 200 kernel log lines; entries may be historical.',
     log_unavailable: 'The log could not be read.',
-    system_error_count: 'Error-level entries in the latest 200 available system log messages; not proof of a current failure.',
+    system_error_count: 'Error-level entries in the latest 200 available system log messages, excluding recognized routine Cron launches. Entries may be historical, including transient Steer warnings.',
     wg_interfaces: 'Number of interfaces reported by wg. Handshakes and peer reachability are not checked.',
     wg_none: 'No WireGuard interface is currently reported.',
     optional_state_unknown: 'The optional component state could not be established.',
@@ -268,6 +268,7 @@ var russian = {
   "Critical": "Критично",
   "Critical issues detected": "Обнаружены критические проблемы",
   "Cron": "Cron",
+  "Current Steer warnings can be compared with the Steer output check; a log entry alone does not establish a current outage.": "Сопоставьте предупреждения Steer с проверкой его выходов: сама запись журнала не подтверждает текущий сбой.",
   "Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.": "Заполнение таблицы conntrack относительно лимита. От 80% — предупреждение, от 95% — критично.",
   "Current log breakdown": "Текущая разбивка журнала",
   "Current result": "Текущий результат",
@@ -282,6 +283,7 @@ var russian = {
   "Diagnostics incomplete": "Диагностика неполная",
   "Download JSON": "Скачать JSON",
   "Elapsed time": "Время выполнения",
+  "Error-level entries in the latest 200 available system log messages, excluding recognized routine Cron launches. Entries may be historical, including transient Steer warnings.": "Записи уровня ошибки среди последних 200 сообщений, за исключением распознанных обычных запусков Cron. Записи могут быть старыми, в том числе временные предупреждения Steer.",
   "Error-level entries in the latest 200 available system log messages; not proof of a current failure.": "Записи уровня ошибки среди последних 200 сообщений системного журнала; это не доказательство текущей неисправности.",
   "Expand category": "Развернуть категорию",
   "FAT (vfat)": "FAT (vfat)",
@@ -404,6 +406,7 @@ var russian = {
   "Route present": "Маршрут есть",
   "Route unverified": "Маршрут не подтверждён",
   "Router diagnostics": "Диагностический центр роутера",
+  "Routine Cron launches (excluded)": "Обычные запуски Cron (не считаются ошибками)",
   "Routing table could not be read.": "Не удалось прочитать таблицу маршрутизации.",
   "Run network checks to test this item.": "Запустите сетевую диагностику для этой проверки.",
   "Running": "Работает",
@@ -910,9 +913,9 @@ return view.extend({
                     logBody.textContent = tr('Loading…');
                     Promise.resolve().then(logSummary).then(function(data) {
                         if (!data || data.schema !== 1 || data.available !== true ||
-                            !['cron','steer','other'].every(function(k) { return Number.isSafeInteger(data[k]) && data[k] >= 0 && data[k] <= 200; }) ||
-                            data.cron + data.steer + data.other > 200) throw new Error('Invalid log summary');
-                        logBody.replaceChildren(E('p', {}, tr('Cron') + ': ' + data.cron + ' · ' + tr('Steer') + ': ' + data.steer + ' · ' + tr('Other sources') + ': ' + data.other));
+                            !['cron','steer','other','cron_routine'].every(function(k) { return Number.isSafeInteger(data[k]) && data[k] >= 0 && data[k] <= 200; }) ||
+                            data.cron + data.steer + data.other + data.cron_routine > 200) throw new Error('Invalid log summary');
+                        logBody.replaceChildren(E('p', {}, tr('Cron') + ': ' + data.cron + ' · ' + tr('Steer') + ': ' + data.steer + ' · ' + tr('Other sources') + ': ' + data.other), E('p', {}, tr('Routine Cron launches (excluded)') + ': ' + data.cron_routine), E('p', {'class':'nfd-muted'}, tr('Current Steer warnings can be compared with the Steer output check; a log entry alone does not establish a current outage.')));
                     }).catch(function() { logBody.textContent = tr('Log breakdown unavailable.'); }).finally(function() { logButton.disabled = false; });
                 });
                 children.push(E('div', { 'class':'nfd-dialog-section' }, [E('h4',{},tr('Current log breakdown')),E('p',{'class':'nfd-muted'},tr('This is a new read of the last 200 messages, not the saved report.')),logButton,logBody]));

@@ -265,7 +265,7 @@ class ScanTest(unittest.TestCase):
         self.stub('wg', 'echo SECRET')
         self.stub('steer', 'printf "true\\nfalse\\n"')
         self.stub('dmesg', 'printf "EXT4-fs error SECRET\\nordinary\\n"')
-        self.stub('logread', 'printf "date daemon.err SECRET\\nordinary\\n"')
+        self.stub('logread', 'printf "Thu Dec 17 14:08:13 2026 daemon.err SECRET\\nordinary\\n"')
         self.memory.write_text('MemAvailable: 65536 kB\nSwapTotal: 1000 kB\nSwapFree: 750 kB\n')
         _, c = self.scan()
         self.assertEqual(c['extroot']['code'], 'extroot_usb')
@@ -307,10 +307,25 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['inode']['status'], 'warning')
 
     def test_log_summary_redacted(self):
-        self.stub('logread', 'printf "date cron.err crond[123]: SECRET\\ndate daemon.err steerd[456]: SECRET\\ndate daemon.crit other: SECRET\\n"')
+        self.stub('logread', 'printf "Thu Dec 17 14:06:00 2026 cron.err crond[123]: SECRET\\nThu Dec 17 14:08:13 2026 daemon.err steerd[456]: SECRET\\nThu Dec 17 14:08:43 2026 daemon.crit other: SECRET\\n"')
         raw = subprocess.check_output([self.busybox,'ash',str(self.script),'--log-summary'],text=True)
-        self.assertEqual(json.loads(raw), {'schema':1,'available':True,'cron':1,'steer':1,'other':1})
+        self.assertEqual(json.loads(raw), {'schema':1,'available':True,'cron':1,'steer':1,'other':1,'cron_routine':0})
         self.assertNotIn('SECRET',raw)
+
+    def test_cron_launch_is_not_an_error(self):
+        self.stub('logread', 'printf "Thu Dec 17 14:06:00 2026 cron.err crond[2175]: USER root pid 13021 cmd SECRET\\nThu Dec 17 14:08:13 2026 daemon.err steerd[16474]: steer[warn] SECRET\\nThu Dec 17 14:10:00 2026 cron.err crond[2175]: failed to fork\\nThu Dec 17 14:11:00 2026 daemon.info other: payload daemon.err SECRET\\n"')
+        _, c = self.scan()
+        self.assertEqual(c['system_log']['value'], 2)
+        raw = subprocess.check_output([self.busybox,'ash',str(self.script),'--log-summary'],text=True)
+        self.assertEqual(json.loads(raw), {'schema':1,'available':True,'cron':1,'steer':1,'other':0,'cron_routine':1})
+        self.assertNotIn('SECRET',raw)
+        self.stub('logread', 'printf "Thu Dec 17 14:06:00 2026 cron.err crond[2175]: USER root pid 13021 cmd SECRET\\n"')
+        _, c = self.scan()
+        self.assertEqual(c['system_log']['status'], 'ok')
+        self.assertEqual(c['system_log']['value'], 0)
+        self.stub('logread', 'echo "unsupported log format"')
+        _, c = self.scan()
+        self.assertEqual(c['system_log']['status'], 'unknown')
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')
