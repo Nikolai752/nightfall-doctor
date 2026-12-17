@@ -19,7 +19,7 @@ class ScanTest(unittest.TestCase):
         self.busybox = shutil.which('busybox')
         if not self.busybox:
             self.fail('BusyBox is required')
-        for app in ('awk', 'readlink', 'cat'):
+        for app in ('awk', 'readlink', 'cat', 'tail'):
             (self.bin / app).symlink_to(self.busybox)
         self.mounts = self.base / 'mounts'
         self.memory = self.base / 'meminfo'
@@ -43,6 +43,9 @@ class ScanTest(unittest.TestCase):
         self.script = self.base / 'scan'
         self.checks_file = self.base / 'checks'
         self.checks_file.write_text((LIB / 'nightfall-doctor-checks').read_text()
+            .replace('/tmp/nightfall/hist.fine', str(self.base / 'hist.fine'))
+            .replace('/usr/libexec/nightfall-history', str(self.base / 'no-history'))
+            .replace('/etc/init.d/podkop', str(self.base / 'podkop')).replace('/etc/init.d/openvpn', str(self.base / 'openvpn'))
             .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory))
             .replace('/proc/stat', str(self.proc / 'stat')).replace('/proc/loadavg', str(self.proc / 'loadavg'))
             .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/proc/sys/net/nf_conntrack_max', str(self.proc / 'nf_conntrack_max')).replace('/sys/class/', str(self.sys / 'class') + '/'))
@@ -70,9 +73,9 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(len(result['checks']), 21)
+        self.assertEqual(len(result['checks']), 37)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 21)
+        self.assertEqual(len(checks), 37)
         return result, checks
 
     def test_local(self):
@@ -243,6 +246,43 @@ class ScanTest(unittest.TestCase):
             _, c = self.scan()
             self.assertEqual(c['conntrack']['status'], status)
             self.assertEqual(c['conntrack']['value'], min(n, 10000))
+
+    def test_expanded_network(self):
+        self.stub('ping', 'printf "3 packets transmitted, 2 packets received, 33%% packet loss\\nround-trip min/avg/max = 12.100/30.500/49.000 ms\\n"; exit 0')
+        _, c = self.scan('--network')
+        self.assertEqual(c['latency']['value'], 30500)
+        self.assertEqual(c['loss']['value'], 3300)
+        self.assertEqual(c['loss']['status'], 'warning')
+        _, c = self.scan()
+        self.assertEqual(c['latency']['status'], 'skipped')
+        self.assertEqual(c['loss']['status'], 'skipped')
+
+    def test_expanded_storage_and_adapters(self):
+        self.mounts.write_text('/dev/sda1 /overlay exfat rw 0 0\nnone /tmp tmpfs rw 0 0\n')
+        target = self.sys / 'devices/usb1/1-1/block/sda/sda1'
+        target.mkdir(parents=True)
+        (self.block / 'sda1').symlink_to(target)
+        self.stub('wg', 'echo SECRET')
+        self.stub('steer', 'printf "true\\nfalse\\n"')
+        self.stub('dmesg', 'printf "EXT4-fs error SECRET\\nordinary\\n"')
+        self.stub('logread', 'printf "date daemon.err SECRET\\nordinary\\n"')
+        self.memory.write_text('MemAvailable: 65536 kB\nSwapTotal: 1000 kB\nSwapFree: 750 kB\n')
+        _, c = self.scan()
+        self.assertEqual(c['extroot']['code'], 'extroot_usb')
+        self.assertEqual(c['usb_fs']['code'], 'usb_fs_exfat')
+        self.assertEqual(c['usb_free']['value'], 8000)
+        self.assertEqual(c['usb_usage']['value'], 20)
+        self.assertEqual(c['usb_access']['code'], 'usb_read_write')
+        self.assertEqual(c['inode']['value'], 20)
+        self.assertEqual(c['swap']['value'], 25)
+        self.assertEqual(c['wireguard']['value'], 1)
+        self.assertEqual(c['steer']['value'], 1)
+        self.assertEqual(c['kernel_log']['value'], 1)
+        self.assertEqual(c['system_log']['value'], 1)
+        self.assertEqual(c['podkop']['status'], 'skipped')
+        self.mounts.write_text('/dev/sda1 /overlay exfat ro 0 0\n')
+        _, c = self.scan()
+        self.assertEqual(c['usb_access']['code'], 'usb_read_only')
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')

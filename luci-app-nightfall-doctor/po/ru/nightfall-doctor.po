@@ -564,3 +564,219 @@ msgstr "Нет измерения"
 
 msgid "Manual scan history"
 msgstr "История ручных проверок"
+
+msgid "Storage"
+msgstr "Накопители"
+
+msgid "System"
+msgstr "Система"
+
+msgid "VPN and routing"
+msgstr "VPN и маршрутизация"
+
+msgid "Logs"
+msgstr "Журналы"
+
+msgid "Integration"
+msgstr "Интеграция"
+
+msgid "No further action required for this finding."
+msgstr "Дополнительных действий по этому результату не требуется."
+
+msgid "No fault is established. Review the explanation if this component is expected to work."
+msgstr "Неисправность не подтверждена. Изучите пояснение, если компонент должен работать."
+
+msgid "Review recent log entries locally; do not share unredacted logs."
+msgstr "Изучите последние записи журнала локально; не публикуйте журнал без удаления личных данных."
+
+msgid "Repeat a network scan and compare with other connectivity tests before changing routing."
+msgstr "Повторите сетевую диагностику и сопоставьте с другими проверками связи перед изменением маршрутизации."
+
+msgid "Review filesystem usage and create a backup before removing data."
+msgstr "Проверьте заполнение файловой системы и создайте резервную копию перед удалением данных."
+
+msgid "ms"
+msgstr "мс"
+
+msgid "Not applicable"
+msgstr "Не применяется"
+
+msgid "USB"
+msgstr "USB"
+
+msgid "USB available space"
+msgstr "Свободное место USB"
+
+msgid "Minimum free space among checked USB mounts (up to four)."
+msgstr "Наименьшее свободное место среди проверенных USB-монтирований (до четырёх)."
+
+msgid "USB details could not be read completely."
+msgstr "Не удалось полностью прочитать сведения USB."
+
+msgid "Optional component not detected; no fault is implied."
+msgstr "Необязательный компонент не обнаружен; это не неисправность."
+
+msgid "USB filesystem usage"
+msgstr "Заполнение USB"
+
+msgid "Highest usage of the checked filesystem. At 90%: warning; at 98%: critical."
+msgstr "Заполнение файловой системы (для USB — максимальное). От 90% — предупреждение, от 98% — критично."
+
+msgid "USB filesystem type"
+msgstr "Файловая система USB"
+
+msgid "ext2"
+msgstr "ext2"
+
+msgid "ext3"
+msgstr "ext3"
+
+msgid "ext4"
+msgstr "ext4"
+
+msgid "exFAT"
+msgstr "exFAT"
+
+msgid "FAT (vfat)"
+msgstr "FAT (vfat)"
+
+msgid "ntfs"
+msgstr "ntfs"
+
+msgid "ntfs3"
+msgstr "ntfs3"
+
+msgid "FUSE block filesystem"
+msgstr "Блочная файловая система FUSE"
+
+msgid "btrfs"
+msgstr "btrfs"
+
+msgid "xfs"
+msgstr "xfs"
+
+msgid "f2fs"
+msgstr "f2fs"
+
+msgid "iso9660"
+msgstr "iso9660"
+
+msgid "udf"
+msgstr "udf"
+
+msgid "Other filesystem type"
+msgstr "Другой тип файловой системы"
+
+msgid "Multiple filesystem types"
+msgstr "Несколько типов файловых систем"
+
+msgid "USB mount mode"
+msgstr "Режим доступа USB"
+
+msgid "At least one checked USB mount is read-only. This may be intentional."
+msgstr "Хотя бы одно USB-монтирование доступно только для чтения. Это может быть предусмотрено настройками."
+
+msgid "All checked USB mounts report read-write mode. No write test was performed."
+msgstr "Все проверенные USB-монтирования доступны для чтения и записи. Пробная запись не выполнялась."
+
+msgid "Overlay on external storage"
+msgstr "Внешний Overlay (Extroot)"
+
+msgid "The current /overlay uses internal UBI/MTD; no external overlay is indicated."
+msgstr "Текущий /overlay использует UBI/MTD; внешний Overlay не обнаружен."
+
+msgid "The current /overlay source resolves to a USB block device. Boot configuration has not been verified."
+msgstr "Текущий /overlay расположен на USB-блочном устройстве. Конфигурация загрузки не проверялась."
+
+msgid "The origin of /overlay is not established; extroot cannot be confirmed."
+msgstr "Источник /overlay не установлен; Extroot не подтверждён."
+
+msgid "Overlay inode usage"
+msgstr "Заполнение inode Overlay"
+
+msgid "The filesystem or df does not expose a usable inode count."
+msgstr "Файловая система или df не предоставляет пригодный счётчик inode."
+
+msgid "Swap usage"
+msgstr "Использование Swap"
+
+msgid "Allocated swap usage. Swap availability alone is not a health verdict."
+msgstr "Использование настроенной подкачки. Наличие Swap само по себе не определяет состояние системы."
+
+msgid "Swap counters are unavailable."
+msgstr "Счётчики подкачки недоступны."
+
+msgid "Internet latency"
+msgstr "Задержка интернета"
+
+msgid "Average round-trip time from a three-packet router-originated ICMP probe. At 200 ms: indicative warning."
+msgstr "Среднее время ответа при трёх ICMP-запросах с роутера. От 200 мс — ориентировочное предупреждение."
+
+msgid "A valid ping summary could not be parsed."
+msgstr "Не удалось получить корректную сводку ping."
+
+msgid "Packet loss"
+msgstr "Потери пакетов"
+
+msgid "Loss in this short three-packet probe only, not a long-term estimate."
+msgstr "Потери только в этой короткой пробе из трёх пакетов, не долгосрочная оценка."
+
+msgid "Storage errors in kernel log"
+msgstr "Ошибки накопителей в журнале ядра"
+
+msgid "Recognized storage error signatures in the last 200 kernel log lines; entries may be historical."
+msgstr "Распознанные признаки ошибок накопителей в последних 200 строках журнала ядра; записи могут быть старыми."
+
+msgid "The log could not be read."
+msgstr "Не удалось прочитать журнал."
+
+msgid "System log errors"
+msgstr "Ошибки системного журнала"
+
+msgid "Error-level entries in the latest 200 available system log messages; not proof of a current failure."
+msgstr "Записи уровня ошибки среди последних 200 сообщений системного журнала; это не доказательство текущей неисправности."
+
+msgid "WireGuard interfaces"
+msgstr "Интерфейсы WireGuard"
+
+msgid "Number of interfaces reported by wg. Handshakes and peer reachability are not checked."
+msgstr "Количество интерфейсов по данным wg. Handshake и доступность пиров не проверялись."
+
+msgid "No WireGuard interface is currently reported."
+msgstr "Активные интерфейсы WireGuard не обнаружены."
+
+msgid "The optional component state could not be established."
+msgstr "Не удалось определить состояние необязательного компонента."
+
+msgid "Steer outputs"
+msgstr "Выходы Steer"
+
+msgid "Number of outputs marked up by steer status. Actual traffic and route tables are not verified."
+msgstr "Количество выходов со статусом up по данным steer status. Фактический трафик и таблицы маршрутизации не проверялись."
+
+msgid "No output is reported up; this may be intentional."
+msgstr "Нет выходов со статусом up; это может быть предусмотрено настройками."
+
+msgid "Podkop service"
+msgstr "Служба Podkop"
+
+msgid "Registered service instances are running according to procd; tunnel traffic is not verified."
+msgstr "По данным procd экземпляры службы работают; прохождение трафика по туннелям не проверено."
+
+msgid "The optional service is stopped; it may be deliberately disabled."
+msgstr "Необязательная служба остановлена; она может быть намеренно отключена."
+
+msgid "Some optional service instances are stopped."
+msgstr "Часть экземпляров необязательной службы остановлена."
+
+msgid "OpenVPN service"
+msgstr "Служба OpenVPN"
+
+msgid "Nightfall Collector"
+msgstr "Сборщик Nightfall"
+
+msgid "Age of the latest compatible Nightfall fine-history sample; this does not prove all collector functions are healthy."
+msgstr "Возраст последнего совместимого замера истории Nightfall; это не подтверждает исправность всех функций Collector."
+
+msgid "The latest compatible Nightfall sample is older than two minutes; check the configured sampling interval."
+msgstr "Последний совместимый замер Nightfall старше двух минут; проверьте настроенный интервал сбора."

@@ -7,6 +7,22 @@ var localScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan' })
 var networkScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan_network' });
 
 var labels = {
+    usb_free: 'USB available space',
+    usb_usage: 'USB filesystem usage',
+    usb_fs: 'USB filesystem type',
+    usb_access: 'USB mount mode',
+    extroot: 'Overlay on external storage',
+    inode: 'Overlay inode usage',
+    swap: 'Swap usage',
+    latency: 'Internet latency',
+    loss: 'Packet loss',
+    kernel_log: 'Storage errors in kernel log',
+    system_log: 'System log errors',
+    wireguard: 'WireGuard interfaces',
+    steer: 'Steer outputs',
+    podkop: 'Podkop service',
+    openvpn: 'OpenVPN service',
+    collector: 'Nightfall Collector',
     load: 'CPU load per core',
     temperature: 'Thermal zones',
     conntrack: 'Connection tracking table',
@@ -26,6 +42,49 @@ var statuses = {
     unknown: 'Unknown', skipped: 'Not checked'
 };
 var messages = {
+    usb_free_kib: 'Minimum free space among checked USB mounts (up to four).',
+    usb_detail_unavailable: 'USB details could not be read completely.',
+    optional_absent: 'Optional component not detected; no fault is implied.',
+    filesystem_percent: 'Highest usage of the checked filesystem. At 90%: warning; at 98%: critical.',
+    usb_fs_ext2: 'ext2',
+    usb_fs_ext3: 'ext3',
+    usb_fs_ext4: 'ext4',
+    usb_fs_exfat: 'exFAT',
+    usb_fs_vfat: 'FAT (vfat)',
+    usb_fs_ntfs: 'ntfs',
+    usb_fs_ntfs3: 'ntfs3',
+    usb_fs_fuseblk: 'FUSE block filesystem',
+    usb_fs_btrfs: 'btrfs',
+    usb_fs_xfs: 'xfs',
+    usb_fs_f2fs: 'f2fs',
+    usb_fs_iso9660: 'iso9660',
+    usb_fs_udf: 'udf',
+    usb_fs_other: 'Other filesystem type',
+    usb_fs_mixed: 'Multiple filesystem types',
+    usb_read_only: 'At least one checked USB mount is read-only. This may be intentional.',
+    usb_read_write: 'All checked USB mounts report read-write mode. No write test was performed.',
+    extroot_internal: 'The current /overlay uses internal UBI/MTD; no external overlay is indicated.',
+    extroot_usb: 'The current /overlay source resolves to a USB block device. Boot configuration has not been verified.',
+    extroot_unverified: 'The origin of /overlay is not established; extroot cannot be confirmed.',
+    inode_unavailable: 'The filesystem or df does not expose a usable inode count.',
+    swap_percent: 'Allocated swap usage. Swap availability alone is not a health verdict.',
+    swap_unavailable: 'Swap counters are unavailable.',
+    ping_average_us: 'Average round-trip time from a three-packet router-originated ICMP probe. At 200 ms: indicative warning.',
+    probe_summary_unavailable: 'A valid ping summary could not be parsed.',
+    packet_loss: 'Loss in this short three-packet probe only, not a long-term estimate.',
+    storage_log_count: 'Recognized storage error signatures in the last 200 kernel log lines; entries may be historical.',
+    log_unavailable: 'The log could not be read.',
+    system_error_count: 'Error-level entries in the latest 200 available system log messages; not proof of a current failure.',
+    wg_interfaces: 'Number of interfaces reported by wg. Handshakes and peer reachability are not checked.',
+    wg_none: 'No WireGuard interface is currently reported.',
+    optional_state_unknown: 'The optional component state could not be established.',
+    steer_up_count: 'Number of outputs marked up by steer status. Actual traffic and route tables are not verified.',
+    steer_no_up: 'No output is reported up; this may be intentional.',
+    vpn_service_running: 'Registered service instances are running according to procd; tunnel traffic is not verified.',
+    optional_stopped: 'The optional service is stopped; it may be deliberately disabled.',
+    optional_partial: 'Some optional service instances are stopped.',
+    collector_age: 'Age of the latest compatible Nightfall fine-history sample; this does not prove all collector functions are healthy.',
+    collector_stale: 'The latest compatible Nightfall sample is older than two minutes; check the configured sampling interval.',
     ipv6_default_unverified: 'No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.',
     load_per_cpu: 'Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.',
     load_unavailable: 'CPU load or online CPU count could not be read.',
@@ -89,6 +148,22 @@ var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 var interfaceRules = { interface_up: ['ok'], interface_down: ['warning'], interface_unavailable: ['unknown'], interface_tools_unavailable: ['unknown'] };
 var serviceRules = { service_running: ['ok'], service_stopped: ['warning'], service_partial: ['warning'], service_unavailable: ['unknown'], service_tools_unavailable: ['unknown'] };
 var rules = {
+    usb_free: { usb_free_kib: ["ok","warning","critical"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    usb_usage: { filesystem_percent: ["ok","warning","critical"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    usb_fs: { usb_fs_ext2: ["ok"], usb_fs_ext3: ["ok"], usb_fs_ext4: ["ok"], usb_fs_exfat: ["ok"], usb_fs_vfat: ["ok"], usb_fs_ntfs: ["ok"], usb_fs_ntfs3: ["ok"], usb_fs_fuseblk: ["ok"], usb_fs_btrfs: ["ok"], usb_fs_xfs: ["ok"], usb_fs_f2fs: ["ok"], usb_fs_iso9660: ["ok"], usb_fs_udf: ["ok"], usb_fs_other: ["ok"], usb_fs_mixed: ["ok"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    usb_access: { usb_read_only: ["unknown"], usb_read_write: ["ok"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    extroot: { extroot_internal: ["ok"], extroot_usb: ["ok"], extroot_unverified: ["unknown"] },
+    inode: { filesystem_percent: ["ok","warning","critical"], inode_unavailable: ["unknown"] },
+    swap: { swap_percent: ["ok"], optional_absent: ["skipped"], swap_unavailable: ["unknown"] },
+    latency: { ping_average_us: ["ok","warning"], probe_summary_unavailable: ["unknown"], active_disabled: ["skipped"], probe_unavailable: ["unknown"] },
+    loss: { packet_loss: ["ok","warning"], probe_summary_unavailable: ["unknown"], active_disabled: ["skipped"], probe_unavailable: ["unknown"] },
+    kernel_log: { storage_log_count: ["ok","warning"], log_unavailable: ["unknown"] },
+    system_log: { system_error_count: ["ok","warning"], log_unavailable: ["unknown"] },
+    wireguard: { wg_interfaces: ["ok"], wg_none: ["skipped"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"] },
+    steer: { steer_up_count: ["ok"], steer_no_up: ["unknown"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"] },
+    podkop: { vpn_service_running: ["ok"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"], optional_stopped: ["unknown"], optional_partial: ["unknown"] },
+    openvpn: { vpn_service_running: ["ok"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"], optional_stopped: ["unknown"], optional_partial: ["unknown"] },
+    collector: { collector_age: ["ok"], collector_stale: ["unknown"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"] },
     load: { load_per_cpu: ["ok","warning"], load_unavailable: ["unknown"] },
     temperature: { thermal_millidegrees: ["ok"], thermal_unavailable: ["unknown"] },
     conntrack: { conntrack_basis_points: ["ok","warning","critical"], conntrack_percent: ["ok","warning","critical"], conntrack_unavailable: ["unknown"] },
@@ -109,7 +184,7 @@ var rules = {
     ping: { ping_reply: ['ok'], ping_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] },
     dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
 };
-var measurementUnits = { overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
+var measurementUnits = { usb_free_kib: 'kib', filesystem_percent: 'percent', swap_percent: 'percent', ping_average_us: 'us', packet_loss: 'basis_points', storage_log_count: 'count', system_error_count: 'count', wg_interfaces: 'count', steer_up_count: 'count', collector_age: 'seconds', collector_stale: 'seconds',  overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
 function validateReport(data) {
     if (!data || data.schema !== 1 || data.version !== '0.1.0-dev' || typeof data.active !== 'boolean' ||
         !Array.isArray(data.checks) || data.checks.length !== Object.keys(rules).length)
@@ -128,7 +203,9 @@ function validateReport(data) {
             throw new Error('Invalid diagnostic measurement');
         if ((c.code === 'conntrack_percent' && c.value > 100) || (c.code === 'conntrack_basis_points' && c.value > 10000) || (c.code === 'thermal_millidegrees' && c.value > 200000) || (c.code === 'usb_mount_count' && c.value < 1))
             throw new Error('Invalid diagnostic measurement range');
-        if ((c.id === 'ping' || c.id === 'dns') && ((c.status === 'skipped') === data.active))
+        if (((c.code === 'filesystem_percent' || c.code === 'swap_percent') && c.value > 100) || (c.code === 'packet_loss' && c.value > 10000) || (c.code === 'ping_average_us' && c.value > 10000000))
+            throw new Error('Invalid diagnostic measurement range');
+        if ((c.id === 'ping' || c.id === 'dns' || c.id === 'latency' || c.id === 'loss') && ((c.status === 'skipped') === data.active))
             throw new Error('Inconsistent diagnostic mode');
         return { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
     });
@@ -139,7 +216,10 @@ function validateReport(data) {
 var russian = {
   "A default route exists in the main routing table. This does not prove connectivity.": "В основной таблице есть маршрут по умолчанию. Это не подтверждает доступность интернета.",
   "A separate tmpfs /tmp mount could not be checked.": "Не удалось проверить отдельное монтирование /tmp как tmpfs.",
+  "A valid ping summary could not be parsed.": "Не удалось получить корректную сводку ping.",
   "Active": "Активен",
+  "Age of the latest compatible Nightfall fine-history sample; this does not prove all collector functions are healthy.": "Возраст последнего совместимого замера истории Nightfall; это не подтверждает исправность всех функций Collector.",
+  "All checked USB mounts report read-write mode. No write test was performed.": "Все проверенные USB-монтирования доступны для чтения и записи. Пробная запись не выполнялась.",
   "All checks": "Все проверки",
   "All radios down": "Радиомодули отключены",
   "All radios up": "Радиомодули активны",
@@ -147,9 +227,12 @@ var russian = {
   "All reported radios are up according to netifd. Access point and client connectivity are not tested.": "По данным netifd все обнаруженные радиомодули активны. Работа точек доступа и подключение клиентов не проверены.",
   "All reported service instances are running according to procd. DNS and DHCP functionality is not established by this check.": "По данным procd все обнаруженные экземпляры службы работают. Это не подтверждает работоспособность DNS и DHCP.",
   "All reported service instances are stopped. Inspect the service and logs if it is expected to run.": "Все обнаруженные экземпляры службы остановлены. Если служба должна работать, проверьте её состояние и журнал.",
+  "Allocated swap usage. Swap availability alone is not a health verdict.": "Использование настроенной подкачки. Наличие Swap само по себе не определяет состояние системы.",
+  "At least one checked USB mount is read-only. This may be intentional.": "Хотя бы одно USB-монтирование доступно только для чтения. Это может быть предусмотрено настройками.",
   "Attention required": "Требуется внимание",
   "Available memory": "Доступная оперативная память",
   "Average": "Среднее",
+  "Average round-trip time from a three-packet router-originated ICMP probe. At 200 ms: indicative warning.": "Среднее время ответа при трёх ICMP-запросах с роутера. От 200 мс — ориентировочное предупреждение.",
   "Back up configuration and inspect storage/kernel errors. Do not force a writable remount before identifying the cause.": "Сохраните резервную копию настроек и изучите ошибки накопителя и ядра. Не перемонтируйте раздел на запись до выяснения причины.",
   "Block device": "Блочное устройство",
   "CPU load or online CPU count could not be read.": "Не удалось прочитать среднюю нагрузку или число доступных ядер.",
@@ -185,7 +268,10 @@ var russian = {
   "Diagnostics incomplete": "Диагностика неполная",
   "Download JSON": "Скачать JSON",
   "Elapsed time": "Время выполнения",
+  "Error-level entries in the latest 200 available system log messages; not proof of a current failure.": "Записи уровня ошибки среди последних 200 сообщений системного журнала; это не доказательство текущей неисправности.",
   "Expand category": "Развернуть категорию",
+  "FAT (vfat)": "FAT (vfat)",
+  "FUSE block filesystem": "Блочная файловая система FUSE",
   "Firewall": "Межсетевой экран",
   "Firewall4 table": "Таблица Firewall4",
   "Free space on /overlay. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /overlay. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
@@ -193,12 +279,15 @@ var russian = {
   "Health overview": "Состояние роутера",
   "Hide details": "Скрыть подробности",
   "Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made.": "Наибольшая доступная температура thermal zone. Тип датчика и допустимые пределы зависят от устройства; перегрев не оценивался.",
+  "Highest usage of the checked filesystem. At 90%: warning; at 98%: critical.": "Заполнение файловой системы (для USB — максимальное). От 90% — предупреждение, от 98% — критично.",
   "ICMP reply received by the router from 1.1.1.1.": "Роутер получил ответ ICMP от 1.1.1.1.",
   "IPv4 default route": "Маршрут IPv4 по умолчанию",
   "IPv6 default route": "Маршрут IPv6 по умолчанию",
   "Inactive": "Неактивен",
   "Inspect connection counts and traffic sources before changing conntrack limits.": "Проверьте число соединений и источники трафика перед изменением лимита conntrack.",
   "Inspect running processes and memory usage; avoid stopping unknown system services.": "Проверьте процессы и потребление памяти. Не останавливайте неизвестные системные службы.",
+  "Integration": "Интеграция",
+  "Internet latency": "Задержка интернета",
   "Issues and warnings": "Проблемы и предупреждения",
   "LAN interface": "Интерфейс LAN",
   "Language": "Язык",
@@ -206,8 +295,10 @@ var russian = {
   "Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.": "Средняя нагрузка за минуту на одно логическое ядро. От 100% — возможна очередь задач; это не процент загрузки CPU.",
   "Local checks": "Локальная диагностика",
   "Local mode": "Локальный режим",
+  "Logs": "Журналы",
   "Lookup failed": "Запрос не удался",
   "Lookup failed or timed out; inspect DNS configuration.": "DNS-запрос не удался или истекло время ожидания. Проверьте настройки DNS.",
+  "Loss in this short three-packet probe only, not a long-term estimate.": "Потери только в этой короткой пробе из трёх пакетов, не долгосрочная оценка.",
   "Manual scan history": "История ручных проверок",
   "Maximum": "Макс.",
   "Measured": "Измерено",
@@ -216,21 +307,28 @@ var russian = {
   "MemAvailable. Below 16 MiB: warning; below 8 MiB: critical. Thresholds are indicative.": "MemAvailable. Менее 16 МиБ — предупреждение, менее 8 МиБ — критично. Пороги ориентировочные.",
   "MiB": "МиБ",
   "Minimum": "Мин.",
+  "Minimum free space among checked USB mounts (up to four).": "Наименьшее свободное место среди проверенных USB-монтирований (до четырёх).",
   "Mixed radio states": "Часть радиомодулей активна",
   "Mounted USB storage": "Подключённые USB-накопители",
+  "Multiple filesystem types": "Несколько типов файловых систем",
   "Name resolved": "Имя разрешено",
   "Neither apk nor opkg was detected.": "Не обнаружены ни apk, ни opkg.",
   "Network and routing": "Сеть и маршрутизация",
   "Network checks": "Сетевая диагностика",
   "Network mode": "Сетевой режим",
+  "Nightfall Collector": "Сборщик Nightfall",
+  "No WireGuard interface is currently reported.": "Активные интерфейсы WireGuard не обнаружены.",
   "No default route": "Нет маршрута",
   "No default route in the main table. This can be intentional with IPv6 disabled or policy routing.": "В основной таблице нет маршрута по умолчанию. Это может быть нормой при отключённом IPv6 или маршрутизации по правилам.",
+  "No fault is established. Review the explanation if this component is expected to work.": "Неисправность не подтверждена. Изучите пояснение, если компонент должен работать.",
+  "No further action required for this finding.": "Дополнительных действий по этому результату не требуется.",
   "No issues detected in completed checks": "В выполненных проверках проблем не обнаружено",
   "No issues in completed checks": "В выполненных проверках проблем не обнаружено",
   "No matching checks": "Нет проверок, соответствующих фильтру.",
   "No measurement": "Нет измерения",
   "No mounted USB": "Нет USB-монтирований",
   "No mounted USB sd/sr devices detected; this is optional and not a fault.": "Не обнаружено смонтированных USB-устройств sd/sr; это необязательно и не является неисправностью.",
+  "No output is reported up; this may be intentional.": "Нет выходов со статусом up; это может быть предусмотрено настройками.",
   "No readable radio states. The device may have no Wi-Fi or use another implementation.": "Нет доступных состояний радиомодулей. Устройство может не иметь Wi-Fi или использовать другую реализацию.",
   "No readable registered service instances. This service may be absent, disabled or replaced by another implementation.": "Нет доступных зарегистрированных экземпляров службы. Она может отсутствовать, быть отключена или заменена другой реализацией.",
   "No readable supported thermal-zone temperature was found.": "Не найдено доступных поддерживаемых температурных датчиков.",
@@ -238,27 +336,42 @@ var russian = {
   "No successful ICMP reply. ICMP may be blocked; this alone does not establish an outage.": "Ответ ICMP не получен. ICMP может блокироваться; это не доказывает отсутствие интернета.",
   "No time series for this check.": "Для этой проверки числовая история недоступна.",
   "No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.": "В основной таблице нет пригодного маршрута IPv6 по умолчанию. Внешний IPv6 может быть отключён или использовать отдельные таблицы; неисправность не подтверждена.",
+  "Not applicable": "Не применяется",
   "Not checked": "Не проверено",
   "Not detected": "Не обнаружено",
   "Not run yet": "Диагностика ещё не запускалась",
+  "Number of interfaces reported by wg. Handshakes and peer reachability are not checked.": "Количество интерфейсов по данным wg. Handshake и доступность пиров не проверялись.",
   "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.": "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись.",
+  "Number of outputs marked up by steer status. Actual traffic and route tables are not verified.": "Количество выходов со статусом up по данным steer status. Фактический трафик и таблицы маршрутизации не проверялись.",
   "OK": "Норма",
   "Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded.": "Только числовые результаты ручных проверок (до 30). При перезагрузке страницы история очищается.",
   "Open details": "Открыть подробности",
+  "OpenVPN service": "Служба OpenVPN",
+  "Optional component not detected; no fault is implied.": "Необязательный компонент не обнаружен; это не неисправность.",
+  "Other filesystem type": "Другой тип файловой системы",
   "Overlay access mode": "Режим доступа Overlay",
+  "Overlay inode usage": "Заполнение inode Overlay",
+  "Overlay on external storage": "Внешний Overlay (Extroot)",
   "Overlay storage type": "Тип накопителя Overlay",
   "Package manager": "Менеджер пакетов",
+  "Packet loss": "Потери пакетов",
   "Partly running": "Частично работает",
+  "Podkop service": "Служба Podkop",
   "Public IPv4 ping": "Проверка IPv4 (ping)",
   "Read only": "Без изменения настроек",
   "Read-only diagnostics. Local checks do not contact external hosts. Network checks send a ping to 1.1.1.1 and resolve example.com from the router.": "Диагностика без изменения настроек. Локальные проверки не обращаются к внешним узлам. Сетевая проверка отправляет ping на 1.1.1.1 и разрешает example.com с роутера.",
   "Read-only mount": "Только чтение",
   "Read/write": "Чтение и запись",
+  "Recognized storage error signatures in the last 200 kernel log lines; entries may be historical.": "Распознанные признаки ошибок накопителей в последних 200 строках журнала ядра; записи могут быть старыми.",
   "Recommendation": "Рекомендация",
+  "Registered service instances are running according to procd; tunnel traffic is not verified.": "По данным procd экземпляры службы работают; прохождение трафика по туннелям не проверено.",
+  "Repeat a network scan and compare with other connectivity tests before changing routing.": "Повторите сетевую диагностику и сопоставьте с другими проверками связи перед изменением маршрутизации.",
   "Repeat diagnostics": "Повторить диагностику",
   "Repeat diagnostics to collect more measurements.": "Повторите диагностику, чтобы получить больше измерений.",
   "Reply received": "Ответ получен",
   "Required probe tools or timeout utility not detected.": "Не обнаружены необходимые утилиты проверки или timeout.",
+  "Review filesystem usage and create a backup before removing data.": "Проверьте заполнение файловой системы и создайте резервную копию перед удалением данных.",
+  "Review recent log entries locally; do not share unredacted logs.": "Изучите последние записи журнала локально; не публикуйте журнал без удаления личных данных.",
   "Review sustained load and running processes; a short spike is not proof of a fault.": "Проверьте длительную нагрузку и запущенные процессы. Краткий всплеск не доказывает неисправность.",
   "Review the check explanation before making any changes.": "Изучите пояснение к проверке перед изменением настроек.",
   "Route present": "Маршрут есть",
@@ -273,22 +386,38 @@ var russian = {
   "Select a diagnostic mode.": "Выберите режим диагностики.",
   "Select filter": "Фильтр результатов",
   "Separate /overlay mount not detected or unreadable; inspect the writable filesystem manually.": "Отдельное монтирование /overlay не найдено или недоступно. Проверьте записываемую файловую систему вручную.",
+  "Some optional service instances are stopped.": "Часть экземпляров необязательной службы остановлена.",
   "Some reported radios are up and others are down. Check whether this matches your configuration.": "Часть обнаруженных радиомодулей активна, часть неактивна. Уточните, соответствует ли это настройкам.",
   "Some reported service instances are stopped. Check whether this is intentional.": "Часть обнаруженных экземпляров службы остановлена. Уточните, предусмотрено ли это настройками.",
   "Start local or network diagnostics to see results.": "Запустите локальную или сетевую диагностику, чтобы увидеть результаты.",
   "Status": "Статус",
+  "Steer outputs": "Выходы Steer",
   "Stopped": "Остановлено",
+  "Storage": "Накопители",
+  "Storage errors in kernel log": "Ошибки накопителей в журнале ядра",
+  "Swap counters are unavailable.": "Счётчики подкачки недоступны.",
+  "Swap usage": "Использование Swap",
+  "System": "Система",
   "System and storage": "Система и накопители",
+  "System log errors": "Ошибки системного журнала",
   "Table absent": "Таблица отсутствует",
   "Table present": "Таблица присутствует",
   "Temporary memory filesystem": "Временная файловая система /tmp",
   "The /overlay mount is marked read-write; actual write operations were not tested.": "Раздел /overlay смонтирован для чтения и записи; пробная запись не выполнялась.",
   "The /overlay mount is read-only. Configuration changes may not persist.": "Раздел /overlay смонтирован только для чтения. Изменения настроек могут не сохраняться.",
   "The /overlay mount mode could not be determined.": "Не удалось определить режим монтирования /overlay.",
+  "The current /overlay source resolves to a USB block device. Boot configuration has not been verified.": "Текущий /overlay расположен на USB-блочном устройстве. Конфигурация загрузки не проверялась.",
+  "The current /overlay uses internal UBI/MTD; no external overlay is indicated.": "Текущий /overlay использует UBI/MTD; внешний Overlay не обнаружен.",
   "The default resolver returned a successful lookup for example.com.": "Системный DNS-резолвер успешно разрешил example.com.",
+  "The filesystem or df does not expose a usable inode count.": "Файловая система или df не предоставляет пригодный счётчик inode.",
+  "The latest compatible Nightfall sample is older than two minutes; check the configured sampling interval.": "Последний совместимый замер Nightfall старше двух минут; проверьте настроенный интервал сбора.",
+  "The log could not be read.": "Не удалось прочитать журнал.",
   "The logical interface is down. Check its configuration and physical link if this interface is expected to be active.": "Логический интерфейс неактивен. Проверьте его настройки и физическое подключение, если он должен работать.",
   "The logical interface is up according to netifd. This does not prove connectivity.": "По данным netifd логический интерфейс активен. Это не доказывает доступность сети.",
   "The nftables table list could not be read. Inspect firewall service and permissions.": "Не удалось прочитать список таблиц nftables. Проверьте службу межсетевого экрана и права доступа.",
+  "The optional component state could not be established.": "Не удалось определить состояние необязательного компонента.",
+  "The optional service is stopped; it may be deliberately disabled.": "Необязательная служба остановлена; она может быть намеренно отключена.",
+  "The origin of /overlay is not established; extroot cannot be confirmed.": "Источник /overlay не установлен; Extroot не подтверждён.",
   "The overlay source is a block device. This is not sufficient to establish extroot.": "Источник overlay — блочное устройство. Этого недостаточно для подтверждения extroot.",
   "The overlay source is missing or not recognized.": "Источник overlay отсутствует или не распознан.",
   "The overlay source uses a UBI or MTD device.": "Источник overlay использует устройство UBI или MTD.",
@@ -299,19 +428,37 @@ var russian = {
   "This session only": "Только текущая страница",
   "Total checks": "Всего проверок",
   "UBI / MTD": "UBI / MTD",
+  "USB": "USB",
+  "USB available space": "Свободное место USB",
+  "USB details could not be read completely.": "Не удалось полностью прочитать сведения USB.",
+  "USB filesystem type": "Файловая система USB",
+  "USB filesystem usage": "Заполнение USB",
+  "USB mount mode": "Режим доступа USB",
   "USB storage mount information could not be determined reliably.": "Не удалось надёжно определить монтирования USB-накопителей.",
   "Unknown": "Неизвестно",
   "Unverified": "Неопределённые и пропущенные",
+  "VPN and routing": "VPN и маршрутизация",
   "WAN interface": "Интерфейс WAN",
   "Warning": "Предупреждение",
   "What this check means": "Что проверяется",
   "Wi-Fi radio state": "Состояние радиомодулей Wi-Fi",
+  "WireGuard interfaces": "Интерфейсы WireGuard",
   "Wireless": "Беспроводная сеть",
   "Writable flash": "Свободное место во флеш-памяти",
   "apk": "apk",
   "apk executable detected; package database not checked.": "Обнаружен apk. База пакетов не проверялась.",
+  "btrfs": "btrfs",
   "dnsmasq service (DNS/DHCP)": "Служба dnsmasq (DNS/DHCP)",
+  "exFAT": "exFAT",
+  "ext2": "ext2",
+  "ext3": "ext3",
+  "ext4": "ext4",
+  "f2fs": "f2fs",
+  "iso9660": "iso9660",
+  "ms": "мс",
   "nft or timeout is unavailable; firewall table was not checked.": "Утилита nft или timeout недоступна; таблица межсетевого экрана не проверена.",
+  "ntfs": "ntfs",
+  "ntfs3": "ntfs3",
   "odhcpd service (DHCPv6/RA)": "Служба odhcpd (DHCPv6/RA)",
   "opkg": "opkg",
   "opkg executable detected; package database not checked.": "Обнаружен opkg. База пакетов не проверялась.",
@@ -321,16 +468,22 @@ var russian = {
   "ubus or jsonfilter is unavailable; interface state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние интерфейса не проверено.",
   "ubus or jsonfilter is unavailable; radio state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние радиомодулей не проверено.",
   "ubus or jsonfilter is unavailable; service state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние службы не проверено.",
-  "ubus utility": "Утилита ubus"
+  "ubus utility": "Утилита ubus",
+  "udf": "udf",
+  "xfs": "xfs"
 };
 
 var version = '0.1.0-dev';
 var groups = [
-    { key: 'system', icon: '▣', title: 'System and storage', ids: ['storage', 'memory', 'load', 'temperature', 'tmp', 'overlay_mode', 'overlay_backing', 'usb', 'packages', 'ubus'] },
-    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping', 'conntrack'] },
+    { key: 'system', icon: '▣', title: 'System', ids: ['memory', 'load', 'temperature', 'tmp', 'swap', 'packages', 'ubus'] },
+    { key: 'storage', icon: '▤', title: 'Storage', ids: ['storage', 'overlay_mode', 'overlay_backing', 'extroot', 'usb', 'usb_free', 'usb_usage', 'usb_fs', 'usb_access', 'inode'] },
+    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping', 'latency', 'loss', 'conntrack'] },
     { key: 'dns', icon: '◎', title: 'DNS and DHCP', ids: ['dns', 'dnsmasq', 'odhcpd'] },
     { key: 'wireless', icon: '◔', title: 'Wireless', ids: ['wireless'] },
-    { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] }
+    { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] },
+    { key: 'vpn', icon: '◇', title: 'VPN and routing', ids: ['wireguard', 'steer', 'podkop', 'openvpn'] },
+    { key: 'logs', icon: '≡', title: 'Logs', ids: ['kernel_log', 'system_log'] },
+    { key: 'integration', icon: '⊕', title: 'Integration', ids: ['collector'] }
 ];
 var statusOrder = ['ok', 'warning', 'critical', 'unknown', 'skipped'];
 var icons = { ok: '✓', warning: '!', critical: '✕', unknown: '?', skipped: '–' };
@@ -356,7 +509,12 @@ function initialLanguage() {
 }
 
 function recommendation(c) {
+    if (c.status === 'ok' || c.status === 'skipped') return 'No further action required for this finding.';
     switch (c.code) {
+    case 'storage_log_count': case 'system_error_count': return 'Review recent log entries locally; do not share unredacted logs.';
+    case 'packet_loss': case 'ping_average_us': return 'Repeat a network scan and compare with other connectivity tests before changing routing.';
+    case 'usb_free_kib': case 'filesystem_percent': return 'Review filesystem usage and create a backup before removing data.';
+    case 'ipv6_default_unverified': case 'optional_state_unknown': case 'optional_stopped': case 'optional_partial': case 'extroot_unverified': case 'usb_read_only': case 'steer_no_up': case 'collector_stale': return 'No fault is established. Review the explanation if this component is expected to work.';
     case 'load_per_cpu': return 'Review sustained load and running processes; a short spike is not proof of a fault.';
     case 'conntrack_basis_points':
     case 'conntrack_percent': return 'Inspect connection counts and traffic sources before changing conntrack limits.';
@@ -377,6 +535,32 @@ function recommendation(c) {
 
 // Cards display a concise finding, not merely a generic status.
 var shortResults = {
+    usb_read_only: 'Read-only mount',
+    usb_read_write: 'Read/write',
+    extroot_internal: 'UBI / MTD',
+    extroot_usb: 'USB',
+    extroot_unverified: 'Unknown',
+    optional_absent: 'Not applicable',
+    optional_stopped: 'Stopped',
+    optional_partial: 'Partly running',
+    wg_none: 'Not applicable',
+    steer_no_up: 'Not detected',
+    vpn_service_running: 'Running',
+    usb_fs_ext2: 'ext2',
+    usb_fs_ext3: 'ext3',
+    usb_fs_ext4: 'ext4',
+    usb_fs_exfat: 'exFAT',
+    usb_fs_vfat: 'FAT (vfat)',
+    usb_fs_ntfs: 'ntfs',
+    usb_fs_ntfs3: 'ntfs3',
+    usb_fs_fuseblk: 'FUSE block filesystem',
+    usb_fs_btrfs: 'btrfs',
+    usb_fs_xfs: 'xfs',
+    usb_fs_f2fs: 'f2fs',
+    usb_fs_iso9660: 'iso9660',
+    usb_fs_udf: 'udf',
+    usb_fs_other: 'Other filesystem type',
+    usb_fs_mixed: 'Multiple filesystem types',
     overlay_rw: 'Read/write', overlay_ro: 'Read-only mount',
     overlay_flash: 'UBI / MTD', overlay_block: 'Block device',
     apk_present: 'apk', opkg_present: 'opkg', ubus_present: 'Detected',
@@ -391,6 +575,8 @@ var shortResults = {
 function formatMeasurement(code, value, tr, language) {
     var unit = measurementUnits[code];
     if (value === null || !unit) return '';
+    if (unit === 'us') return (value / 1000).toFixed(1) + ' ' + tr('ms');
+    if (unit === 'seconds') return Math.round(value) + ' ' + tr('s');
     if (unit === 'kib') return (value / 1024).toFixed(1) + ' ' + tr('MiB');
     if (unit === 'temp') return (value / 1000).toFixed(1) + ' °C';
     if (unit === 'percent') return Math.round(value * 10) / 10 + '%';
@@ -517,7 +703,7 @@ return view.extend({
         }
         function statusText(c) {
             // A readable thermal sensor does not certify a safe temperature.
-            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : statuses[c.status]);
+            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none') ? 'Not applicable' : statuses[c.status]);
         }
         function showCheck(c, trigger) {
             if (detailDialog.open) return;

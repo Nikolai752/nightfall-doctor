@@ -31,6 +31,9 @@ check_tmp
 check_overlay_mode
 check_overlay_backing
 check_usb_mounts
+check_usb_details
+check_extroot
+check_inode_swap
 check_routes
 check_components
 check_network
@@ -38,4 +41,7 @@ check_interfaces
 check_firewall
 check_services
 check_wireless
+check_logs
+check_vpn
+check_collector
 printf ']}\n'

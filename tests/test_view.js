@@ -29,11 +29,27 @@ const report = {
         { id: 'tmp', status: 'ok', code: 'tmp_kib', value: 8000 },
         { id: 'overlay_mode', status: 'ok', code: 'overlay_rw', value: null },
         { id: 'overlay_backing', status: 'ok', code: 'overlay_flash', value: null },
-        { id: 'usb', status: 'ok', code: 'usb_mount_count', value: 1 }
+        { id: 'usb', status: 'ok', code: 'usb_mount_count', value: 1 },
+        {"id":"usb_free","status":"unknown","code":"usb_detail_unavailable","value":null},
+        {"id":"usb_usage","status":"unknown","code":"usb_detail_unavailable","value":null},
+        {"id":"usb_fs","status":"unknown","code":"usb_detail_unavailable","value":null},
+        {"id":"usb_access","status":"unknown","code":"usb_read_only","value":null},
+        {"id":"extroot","status":"unknown","code":"extroot_unverified","value":null},
+        {"id":"inode","status":"unknown","code":"inode_unavailable","value":null},
+        {"id":"swap","status":"unknown","code":"swap_unavailable","value":null},
+        {"id":"latency","status":"skipped","code":"active_disabled","value":null},
+        {"id":"loss","status":"skipped","code":"active_disabled","value":null},
+        {"id":"kernel_log","status":"unknown","code":"log_unavailable","value":null},
+        {"id":"system_log","status":"unknown","code":"log_unavailable","value":null},
+        {"id":"wireguard","status":"unknown","code":"optional_state_unknown","value":null},
+        {"id":"steer","status":"unknown","code":"steer_no_up","value":null},
+        {"id":"podkop","status":"unknown","code":"optional_state_unknown","value":null},
+        {"id":"openvpn","status":"unknown","code":"optional_state_unknown","value":null},
+        {"id":"collector","status":"unknown","code":"collector_stale","value":null}
     ]
 };
 const sanitized = validate(report);
-assert.equal(sanitized.checks.length, 21);
+assert.equal(sanitized.checks.length, 37);
 assert.equal(sanitized.checks[5].value, null);
 assert.ok(!JSON.stringify(sanitized).includes('SECRET'));
 for (const mutate of [
@@ -66,6 +82,7 @@ const active = JSON.parse(JSON.stringify(report));
 active.active = true;
 active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null };
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
+for (const id of ['latency','loss']) Object.assign(active.checks.find(c=>c.id===id), { status:'unknown', code:'probe_summary_unavailable' });
 assert.equal(validate(active).active, true);
 const optionalIPv6 = JSON.parse(JSON.stringify(active));
 optionalIPv6.checks[3] = { id: 'route6', status: 'unknown', code: 'ipv6_default_unverified', value: null };
@@ -128,7 +145,7 @@ async function testRender() {
     assert.equal(download.disabled, false);
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 7);
     assert.ok(textOf(rendered).includes('55.0 °C'));
     assert.ok(textOf(rendered).includes('25%'));
@@ -178,24 +195,24 @@ async function testRender() {
     assert.equal(filter.value, 'warning');
     assert.equal(card('warning').attrs['aria-pressed'], 'true');
     card('warning').click();
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     card('critical').click();
     assert.equal(checks().length, 0);
     card('critical').click();
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     filter.change('issues');
     assert.equal(checks().length, 2);
     filter.change('unverified');
-    assert.equal(checks().length, 5);
+    assert.equal(checks().length, 21);
     language.change('en');
     assert.equal(local.textContent, 'Local checks');
-    assert.equal(checks().length, 5);
+    assert.equal(checks().length, 21);
     assert.equal(calls.length, 1);
     filter.change('all');
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     assert.equal(download.disabled, false);
     action('repeat').click();
     await new Promise(resolve => setImmediate(resolve));
