@@ -36,7 +36,9 @@ class ScanTest(unittest.TestCase):
         self.stub('df', "printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/test 10000 2000 8000 20%% /overlay\\n'")
         self.stub('ip', 'if [ "$1" = -4 ]; then echo "default via SECRET"; fi')
         self.stub('apk', 'exit 0')
-        self.stub('ubus', 'exit 0')
+        self.stub('ubus', 'case "$4" in network.interface.wan) echo true ;; network.interface.lan) echo false ;; *) exit 1 ;; esac')
+        self.stub('jsonfilter', 'read -r state; printf "%s\\n" "$state"')
+        self.stub('nft', 'printf "table inet fw4\\ntable inet SECRET\\n"')
         self.stub('timeout', 'shift; exec "$@"')
         self.stub('ping', f'echo ping >> "{self.base}/calls"; echo SECRET; exit 0')
         self.stub('nslookup', f'echo dns >> "{self.base}/calls"; echo SECRET; exit 1')
@@ -51,9 +53,9 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(len(result['checks']), 8)
+        self.assertEqual(len(result['checks']), 11)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 8)
+        self.assertEqual(len(checks), 11)
         return result, checks
 
     def test_local(self):
@@ -66,6 +68,9 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['route6']['status'], 'warning')
         self.assertEqual(c['packages']['code'], 'apk_present')
         self.assertEqual(c['dns']['status'], 'skipped')
+        self.assertEqual(c['wan']['code'], 'interface_up')
+        self.assertEqual(c['lan']['code'], 'interface_down')
+        self.assertEqual(c['firewall']['code'], 'fw4_present')
         self.assertFalse((self.base / 'calls').exists())
 
     def test_active(self):
@@ -81,7 +86,7 @@ class ScanTest(unittest.TestCase):
         for name in ('ip', 'apk', 'ubus', 'timeout'):
             (self.bin / name).unlink()
         _, c = self.scan('--network')
-        for name in ('storage', 'memory', 'route4', 'route6', 'packages', 'ubus', 'ping', 'dns'):
+        for name in ('storage', 'memory', 'route4', 'route6', 'packages', 'ubus', 'ping', 'dns', 'wan', 'lan', 'firewall'):
             self.assertEqual(c[name]['status'], 'unknown', name)
 
     def test_opkg_and_thresholds(self):
@@ -114,6 +119,26 @@ class ScanTest(unittest.TestCase):
         _, c = self.scan()
         self.assertEqual(c['route4']['status'], 'ok')
         self.assertEqual(c['route6']['status'], 'ok')
+
+    def test_interface_missing_and_firewall_missing(self):
+        self.stub('ubus', 'exit 4')
+        self.stub('nft', 'printf "table inet fw4-other\\ntable ip fw4\\n"')
+        _, c = self.scan()
+        self.assertEqual(c['wan']['code'], 'interface_unavailable')
+        self.assertEqual(c['lan']['status'], 'unknown')
+        self.assertEqual(c['firewall']['code'], 'fw4_absent')
+
+    def test_interface_invalid_and_firewall_failure(self):
+        self.stub('jsonfilter', 'echo SECRET')
+        self.stub('nft', 'echo "table inet fw4"; exit 1')
+        _, c = self.scan()
+        self.assertEqual(c['wan']['status'], 'unknown')
+        self.assertEqual(c['firewall']['code'], 'firewall_unavailable')
+        (self.bin / 'jsonfilter').unlink()
+        (self.bin / 'nft').unlink()
+        _, c = self.scan()
+        self.assertEqual(c['lan']['code'], 'interface_tools_unavailable')
+        self.assertEqual(c['firewall']['code'], 'firewall_tools_unavailable')
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')

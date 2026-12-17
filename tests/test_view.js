@@ -16,11 +16,14 @@ const report = {
         { id: 'packages', status: 'ok', code: 'apk_present', value: null },
         { id: 'ubus', status: 'ok', code: 'ubus_present' },
         { id: 'ping', status: 'skipped', code: 'active_disabled', value: null },
-        { id: 'dns', status: 'skipped', code: 'active_disabled', value: null }
+        { id: 'dns', status: 'skipped', code: 'active_disabled', value: null },
+        { id: 'wan', status: 'ok', code: 'interface_up', value: null },
+        { id: 'lan', status: 'unknown', code: 'interface_unavailable', value: null },
+        { id: 'firewall', status: 'warning', code: 'fw4_absent', value: null }
     ]
 };
 const sanitized = validate(report);
-assert.equal(sanitized.checks.length, 8);
+assert.equal(sanitized.checks.length, 11);
 assert.equal(sanitized.checks[5].value, null);
 assert.ok(!JSON.stringify(sanitized).includes('SECRET'));
 for (const mutate of [
@@ -36,7 +39,9 @@ for (const mutate of [
     r => { r.checks[0].status = 'skipped'; },
     r => { r.checks[2].value = 42; },
     r => { r.checks[6].status = 'ok'; r.checks[6].code = 'ping_reply'; },
-    r => { r.active = true; }
+    r => { r.active = true; },
+    r => { r.checks[8].code = 'fw4_present'; },
+    r => { r.checks[10].value = 1; }
 ]) {
     const input = JSON.parse(JSON.stringify(report));
     mutate(input);
@@ -47,7 +52,7 @@ active.active = true;
 active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null };
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
 assert.equal(validate(active).active, true);
-console.log('Report contract tests passed (valid, active, redacted, 13 invalid cases)');
+console.log('Report contract tests passed (valid, active, redacted, 15 invalid cases)');
 
 
 // Exercise the real render/event path, not just the standalone validator.
@@ -86,12 +91,12 @@ async function testRender() {
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
     assert.equal(result.children[0].attrs['aria-label'], 'Diagnostic summary');
-    assert.equal(result.children[1].children[0].children.length, 9);
+    assert.equal(result.children[1].children[0].children.length, 12);
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
     assert.equal(download.disabled, false);
-    assert.equal(result.children[1].children[0].children.length, 9);
+    assert.equal(result.children[1].children[0].children.length, 12);
     invalid = true;
     local.click();
     await new Promise(resolve => setImmediate(resolve));
