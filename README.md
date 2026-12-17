@@ -1,21 +1,42 @@
 # Nightfall Doctor
 
-**Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
+[![CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-Status: `0.1.0-dev` — development prototype, not a production release. English UI and Russian gettext source. Tested locally with BusyBox fixtures; real OpenWrt/LuCI and SDK package builds are pending.
+**Диагностический центр для OpenWrt.** Проверяйте состояние роутера, находите возможные причины сетевых проблем и сохраняйте диагностический отчёт — без обязательного облака, фоновых служб и изменения настроек.
 
-## What works in the prototype
+**Русский** · [English](README.en.md)
 
-- Local checks: available `/overlay` space (when separately mounted), available RAM, IPv4/IPv6 default routes in the main table, presence of `apk`/`opkg` and `ubus` executables.
-- Optional active checks: router-originated ICMP to `1.1.1.1` and DNS lookup of `example.com` using the router resolver. Each uses a four-second timeout when available.
-- Narrow rpcd API, LuCI page under **Status → Nightfall Doctor**, explicit scan buttons, JSON export with fixed fields and no raw system logs, addresses, tokens or configuration dumps.
-- No automatic fixes, configuration writes or package modifications during a scan. No persistent data or background activity.
+> Проект находится в разработке: `v0.1.0-dev`. Первый CI пройден. Установка на реальном OpenWrt и сборка APK/IPK ещё не проверены. Не используйте прототип на критически важном роутере без резервной копии.
 
-A successful ping, DNS lookup or default route is not proof of client connectivity or correct policy routing. A missing IPv6 route can be intentional. The package-manager and ubus checks establish presence only, not service health. The space and memory thresholds are indicative and not device-specific.
+## Возможности
 
-## Development test on a router
+| Раздел | Что проверяется |
+| --- | --- |
+| Система | Свободное место на отдельном разделе `/overlay`, доступная оперативная память |
+| Маршрутизация | Наличие маршрутов IPv4 и IPv6 по умолчанию в основной таблице |
+| Компоненты | Наличие исполняемых файлов apk/opkg и ubus |
+| Интернет | По отдельному запросу: ICMP к 1.1.1.1 с роутера |
+| DNS | По отдельному запросу: разрешение example.com через системный резолвер |
+| Отчёт | JSON с фиксированным набором полей, без дампов настроек и журналов |
 
-Do not install over an existing packaged copy. Copy the extracted project directory to `/tmp` on a test OpenWrt router via SCP. Run as root inside the directory:
+Nightfall Doctor работает независимо от [Nightfall OpenWrt](https://github.com/Nikolai752/nightfall-openwrt). Он предназначен для владельцев OpenWrt с любой темой LuCI, в том числе со стандартной.
+
+## Как работает диагностика
+
+- **Локальная диагностика** — проверки без намеренных обращений к внешним узлам.
+- **Сетевая диагностика** — дополнительно выполняет ping и DNS-запрос с ограничением времени при наличии timeout.
+- **Скачать JSON** — экспорт результатов для самостоятельного анализа или обращения за помощью. Перед публикацией проверьте содержимое отчёта.
+
+Наличие маршрута или ответ ICMP не гарантирует доступность интернета у клиентов. Отсутствие IPv6 может быть нормальным. Проверки apk/opkg и ubus подтверждают наличие утилит, а не исправность соответствующих служб. Пороги памяти и места являются ориентировочными.
+
+## Совместимость
+
+Целевые версии: OpenWrt 24.10 (opkg) и 25.12 (apk). Требуется LuCI с rpcd. Диагностическое ядро написано на POSIX shell с использованием стандартных утилит OpenWrt; отдельные бинарники для разных архитектур не нужны. Реальная совместимость пока не подтверждена аппаратными тестами.
+
+## Тестовая установка
+
+Скачайте архив исходного кода, распакуйте на ПК и перенесите папку проекта в `/tmp` тестового роутера через SCP. Подключитесь по SSH от root, перейдите в папку проекта и выполните:
 
 ```sh
 sh dev-install.sh
@@ -24,13 +45,32 @@ sh dev-install.sh
 ubus call luci.nightfall-doctor scan '{}'
 ```
 
-Restarting rpcd may invalidate the current LuCI session; log in again. Open **Status → Nightfall Doctor**. The optional CLI network test is `/usr/libexec/nightfall-doctor --network`. The development installer does not install compiled LuCI translations. The UI will be in English until built/installed through the SDK with the Russian language package.
+Перезапуск rpcd может завершить текущую сессию LuCI. Войдите снова и откройте **Статус → Nightfall Doctor**.
 
-Remove this development installation with `sh dev-uninstall.sh` from the same unmodified source directory, then restart rpcd again. The uninstall script refuses to remove changed files. Reboot is not required in the expected configuration. If the menu is stale after logging in, clear the LuCI cache using your normal administrator procedure.
+Дополнительная сетевая проверка через SSH:
 
-## Build and tests
+```sh
+/usr/libexec/nightfall-doctor --network
+```
 
-Copy or link `luci-app-nightfall-doctor` into the applications directory of the LuCI feed in a matching OpenWrt SDK/buildroot. Install the feed package, select it in `make menuconfig`, and build it with the matching OpenWrt toolchain. Package format depends on the selected release (IPK or APK). No package has yet been built or signed.
+Тестовый установщик не перезаписывает существующие файлы и не устанавливает скомпилированный перевод. Русский перевод представлен исходником PO, поэтому при ручной установке интерфейс будет на английском. Не совмещайте ручную установку и пакетную.
+
+## Удаление тестовой установки
+
+В той же неизменённой папке исходников выполните:
+
+```sh
+sh dev-uninstall.sh
+/etc/init.d/rpcd restart
+```
+
+Скрипт откажется удалять изменённые файлы. Если меню не обновилось после повторного входа, очистите кеш LuCI обычным административным способом.
+
+## Разработка и тестирование
+
+Пакет `luci-app-nightfall-doctor` предназначен для сборки в соответствующем OpenWrt SDK с подключённым LuCI feed. Готовых и подписанных APK/IPK пока нет.
+
+Для локальных тестов нужны BusyBox, Python 3, Node.js и gettext:
 
 ```sh
 python3 tests/test_scan.py
@@ -38,8 +78,14 @@ node --check luci-app-nightfall-doctor/htdocs/luci-static/resources/view/nightfa
 msgfmt --check -o /dev/null luci-app-nightfall-doctor/po/ru/nightfall-doctor.po
 ```
 
-Local tests need BusyBox, Python 3, Node.js and gettext. CI configuration is in `.github/workflows/ci.yml`. CI has not yet been run on GitHub.
+Автоматические проверки запускаются через GitHub Actions.
 
-See [Russian overview](README.ru.md), [roadmap](docs/ROADMAP.md) and [security model](docs/SECURITY.md).
+## Планы
 
-License: Apache-2.0, matching the existing Nightfall OpenWrt project (proposed for this new repository).
+Диагностика WAN/LAN, Wi-Fi, DHCP, firewall4, USB и служб; адаптеры Steer, WireGuard и других систем маршрутизации; анализ ошибок, понятные рекомендации и история проверок. Автоматическое исправление настроек не входит в первый релиз.
+
+[План развития](docs/ROADMAP.md) · [Модель безопасности](docs/SECURITY.md) · [Сообщить о проблеме](https://github.com/Nikolai752/nightfall-doctor/issues)
+
+## Лицензия
+
+[Apache License 2.0](LICENSE).
