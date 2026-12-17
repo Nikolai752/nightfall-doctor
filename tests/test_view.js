@@ -7,7 +7,7 @@ const validate = new Function('_', 'rpc', 'view',
     source.replace('return view.extend({', 'return validateReport;\n/* return view.extend({') + '\n*/'
 )(x => x, { declare: () => () => {} }, {});
 const report = {
-    schema: 1, version: '0.1.0-dev', active: false, extra: 'SECRET',
+    schema: 1, version: '0.1.0', active: false, extra: 'SECRET',
     checks: [
         { id: 'storage', status: 'ok', code: 'overlay_kib', value: 8192, secret: 'SECRET' },
         { id: 'memory', status: 'ok', code: 'memory_kib', value: 65536 },
@@ -134,7 +134,7 @@ async function testRender() {
     assert.equal(local.textContent, 'Локальная диагностика');
     assert.equal(download.disabled, true);
     assert.equal(action('repeat').disabled, true);
-    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.1.0-dev').length, 1);
+    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.1.0').length, 1);
     assert.equal(health().attrs['data-health'], 'unknown');
     local.click();
     assert.equal(local.disabled, true);
@@ -273,3 +273,8 @@ assert.throws(()=>helpers.validateCollector({schema:1,points:[[1797500000,'SECRE
 assert.equal(helpers.notApplicable({status:'skipped',code:'inode_not_applicable'}),true);
 assert.equal(helpers.notApplicable({status:'skipped',code:'active_disabled'}),false);
 assert.equal(helpers.formatMeasurement('usb_free_kib',30706176,x=>x,'en'),'29.3 GiB');
+
+const legacyReport = JSON.parse(JSON.stringify(active));
+legacyReport.version = '0.1.0-dev';
+assert.throws(() => validate(legacyReport));
+assert.equal(helpers.decodeArchive(JSON.stringify([{time:1797500000000,elapsed:100,report:legacyReport}]),1797500001000)[0].report.version,'0.1.0-dev');

@@ -14,6 +14,10 @@ jobs:
           for script in luci-app-nightfall-doctor/root/usr/libexec/nightfall-doctor* luci-app-nightfall-doctor/root/usr/libexec/rpcd/luci.nightfall-doctor; do busybox ash -n "$script" || exit 1; done
           busybox ash -n dev-install.sh
           busybox ash -n dev-uninstall.sh
+          busybox ash -n install.sh
+          busybox ash -n uninstall.sh
+          busybox ash install.sh --help
+          busybox ash uninstall.sh --help
           python3 tests/test_scan.py
       - name: JavaScript syntax and menu JSON
         run: |

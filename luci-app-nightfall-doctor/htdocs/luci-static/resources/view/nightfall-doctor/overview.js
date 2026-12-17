@@ -188,8 +188,8 @@ var rules = {
     dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
 };
 var measurementUnits = { usb_free_kib: 'kib', filesystem_percent: 'percent', swap_percent: 'percent', ping_average_us: 'us', packet_loss: 'basis_points', storage_log_count: 'count', system_error_count: 'count', wg_interfaces: 'count', steer_up_count: 'count', collector_age: 'seconds', collector_stale: 'seconds',  overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
-function validateReport(data) {
-    if (!data || data.schema !== 1 || data.version !== '0.1.0-dev' || typeof data.active !== 'boolean' ||
+function validateReport(data, allowLegacy) {
+    if (!data || data.schema !== 1 || (data.version !== '0.1.0' && !(allowLegacy === true && data.version === '0.1.0-dev')) || typeof data.active !== 'boolean' ||
         !Array.isArray(data.checks) || data.checks.length !== Object.keys(rules).length)
         throw new Error('Invalid diagnostic response');
     var seen = new Set();
@@ -212,7 +212,7 @@ function validateReport(data) {
             throw new Error('Inconsistent diagnostic mode');
         return { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
     });
-    return { schema: 1, version: '0.1.0-dev', active: data.active, checks: checks };
+    return { schema: 1, version: data.version, active: data.active, checks: checks };
 }
 
 // Built-in locale for the manual installer; verified against the PO in CI.
@@ -512,7 +512,7 @@ var russian = {
   "xfs": "xfs"
 };
 
-var version = '0.1.0-dev';
+var version = '0.1.0';
 var groups = [
     { key: 'system', icon: '▣', title: 'System', ids: ['memory', 'load', 'temperature', 'tmp', 'swap', 'packages', 'ubus'] },
     { key: 'storage', icon: '▤', title: 'Storage', ids: ['storage', 'overlay_mode', 'overlay_backing', 'extroot', 'usb', 'usb_free', 'usb_usage', 'usb_fs', 'usb_access', 'inode'] },
@@ -676,7 +676,7 @@ function decodeArchive(raw, now) {
             try {
                 if (!item || !Number.isSafeInteger(item.time) || item.time < 1700000000000 || item.time > now + 300000 ||
                     !Number.isFinite(item.elapsed) || item.elapsed < 0 || item.elapsed > 300000) return null;
-                return { time: item.time, elapsed: item.elapsed, report: validateReport(item.report) };
+                return { time: item.time, elapsed: item.elapsed, report: validateReport(item.report, true) };
             } catch (e) { return null; }
         }).filter(Boolean).sort(function(a,b) { return a.time-b.time; });
     } catch (e) { return []; }

@@ -2,7 +2,7 @@
 
 **Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
 
-Status: `0.1.0-dev` — development prototype, not a production release. Russian-first UI with an English language selector and synchronized gettext source. Tested locally with BusyBox fixtures; real OpenWrt/LuCI and SDK package builds are pending.
+Status: `0.1.0` release candidate, not yet published. Russian-first UI with English language selector. Manual OpenWrt 25.12.6 diagnostics and SDK APK/IPK builds have been verified; on-device package installation and Safari validation are pending.
 
 ## What works in the prototype
 
@@ -23,7 +23,7 @@ Responsive status cards, a coverage indicator, categorized checks and issue/unve
 
 Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
 
-Compact check tiles open a detail dialog. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; no persistent history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
+Compact check tiles open a detail dialog. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; opt-in browser storage survives a page reload; no router-side history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
 
 ## Development test on a router
 
@@ -42,7 +42,7 @@ Remove this development installation with `sh dev-uninstall.sh` from the same un
 
 ## Build and tests
 
-Copy or link `luci-app-nightfall-doctor` into the applications directory of the LuCI feed in a matching OpenWrt SDK/buildroot. Install the feed package, select it in `make menuconfig`, and build it with the matching OpenWrt toolchain. Package format depends on the selected release (IPK or APK). No package has yet been built or signed.
+Copy or link `luci-app-nightfall-doctor` into the applications directory of the LuCI feed in a matching OpenWrt SDK/buildroot. Install the feed package, select it in `make menuconfig`, and build it with the matching OpenWrt toolchain. Package format depends on the selected release (IPK or APK). CI has produced test APK and IPK archives; package lifecycle and release signing/trust are not yet verified.
 
 ```sh
 python3 tests/test_scan.py
@@ -65,3 +65,5 @@ An absent usable IPv6 default route in the main table is reported as unknown, no
 Release readiness: [checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), [SDK package CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/packages.yml). UBIFS without a usable inode capacity is not applicable; the fixed log breakdown does not expose raw messages.
 
 Recognized BusyBox crond routine launch messages logged at cron.err are excluded from the error count and reported separately. Other error-level entries, including Steer warnings, remain visible.
+
+For local package installation, use `sh install.sh /tmp/PACKAGE SHA256` with the independently verified digest. Explicit `--allow-unsigned` is intended only for trusted local APK testing. The script refuses unmanaged Doctor files; uninstall the matching manual build first. Use `sh uninstall.sh` to remove the packaged copy. See [package test and ACL checklist](docs/PACKAGE-TEST.md).

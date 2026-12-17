@@ -20,7 +20,7 @@ memory_status() {
 check_storage() {
     # /overlay is the usual writable flash layer on squashfs. Do not silently use /tmp.
     if awk '$2=="/overlay" { found=1 } END { exit !found }' /proc/mounts 2>/dev/null; then
-        if disk=$(df -Pk /overlay 2>/dev/null); then
+        if command -v timeout >/dev/null 2>&1 && disk=$(timeout 2 df -Pk /overlay 2>/dev/null); then
             available=$(printf '%s\n' "$disk" | awk 'NR==2 {print $4}')
         else
             available=''
@@ -46,7 +46,7 @@ check_memory() {
 
 check_routes() {
     for family in 4 6; do
-        if routes=$(ip -"$family" route show default 2>/dev/null); then
+        if command -v timeout >/dev/null 2>&1 && routes=$(timeout 2 ip -"$family" route show default 2>/dev/null); then
             # Reject blackhole, unreachable, prohibit and throw routes as usable defaults.
             if printf '%s\n' "$routes" | awk '$1=="default" || ($1=="unicast" && $2=="default") { found=1 } END { exit !found }'; then
                 emit "route$family" ok default_present
@@ -289,7 +289,7 @@ check_conntrack() {
 check_tmp() {
     local disk free
     if awk '$2=="/tmp" && $3=="tmpfs" { found=1 } END { exit !found }' /proc/mounts 2>/dev/null &&
-       disk=$(df -Pk /tmp 2>/dev/null); then
+       command -v timeout >/dev/null 2>&1 && disk=$(timeout 2 df -Pk /tmp 2>/dev/null); then
         free=$(printf '%s\n' "$disk" | awk 'NR==2 {print $4}')
     else
         free=''

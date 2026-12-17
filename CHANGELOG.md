@@ -1,6 +1,6 @@
 # История изменений
 
-## v0.1.0 — готовится
+## v0.1.0 — кандидат в релиз
 
 ### Русский
 
@@ -18,6 +18,7 @@
 - Отдельный учёт неприменимых проверок, удобные единицы объёма и уточнение результатов.
 - Безопасная разбивка ошибок журнала по фиксированным категориям.
 - Исключение обычных записей запуска crond из счётчика ошибок; предупреждения Steer остаются видимыми.
+- Ограничение времени чтения файловых систем и таблиц маршрутов; при отсутствии timeout — неопределённый результат.
 
 #### Ограничения
 - Не изменяет настройки и не запускает фоновый сборщик.
@@ -42,6 +43,7 @@
 - Separate accounting for non-applicable checks, readable storage units and clearer findings.
 - Privacy-preserving log breakdown into fixed categories.
 - Routine crond launch records excluded from error counts; Steer warnings remain visible.
+- Bounded filesystem and routing queries; missing timeout yields an unknown result.
 
 #### Limitations
 - Does not change router settings or run a background collector.

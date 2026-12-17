@@ -16,7 +16,7 @@ esac
 
 . /usr/libexec/nightfall-doctor-checks || exit 1
 
-printf '{"schema":1,"version":"0.1.0-dev","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
+printf '{"schema":1,"version":"0.1.0","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
 first=1
 emit() {
     [ "$first" = 1 ] || printf ','

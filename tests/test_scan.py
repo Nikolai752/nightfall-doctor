@@ -73,6 +73,7 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
+        self.assertEqual(result['version'], '0.1.0')
         self.assertEqual(len(result['checks']), 37)
         checks = {c['id']: c for c in result['checks']}
         self.assertEqual(len(checks), 37)
@@ -326,6 +327,16 @@ class ScanTest(unittest.TestCase):
         self.stub('logread', 'echo "unsupported log format"')
         _, c = self.scan()
         self.assertEqual(c['system_log']['status'], 'unknown')
+
+    def test_storage_and_routes_require_bounded_commands(self):
+        (self.bin / 'timeout').unlink()
+        _, c = self.scan()
+        for key in ('storage', 'tmp', 'route4', 'route6'):
+            self.assertEqual(c[key]['status'], 'unknown', key)
+        self.stub('timeout', 'case "$2" in df|ip) exit 124 ;; *) shift; exec "$@" ;; esac')
+        _, c = self.scan()
+        for key in ('storage', 'tmp', 'route4', 'route6'):
+            self.assertEqual(c[key]['status'], 'unknown', key)
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')
