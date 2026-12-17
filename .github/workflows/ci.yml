@@ -22,3 +22,17 @@ jobs:
           node --check luci-app-nightfall-doctor/htdocs/luci-static/resources/view/nightfall-doctor/overview.js
           python3 -m json.tool luci-app-nightfall-doctor/root/usr/share/luci/menu.d/luci-app-nightfall-doctor.json >/dev/null
           msgfmt --check -o /dev/null luci-app-nightfall-doctor/po/ru/nightfall-doctor.po
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test dependency
+        run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile dashboard fixture
+        run: node tests/test_browser.js

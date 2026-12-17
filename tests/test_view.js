@@ -239,7 +239,7 @@ async function testRender() {
 }
 testRender().catch(error => { console.error(error); process.exitCode = 1; });
 
-const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian, addSamples, chartGeometry };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
+const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian, addSamples, chartGeometry, decodeArchive, validateCollector };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
 const helpers = getHelpers({ declare: () => () => {} }, {});
 const allIds = helpers.groups.flatMap(g => g.ids);
 assert.equal(new Set(allIds).size, Object.keys(helpers.rules).length);
@@ -259,3 +259,13 @@ assert.equal(history.memory.points[0].time, 5000);
 assert.equal(history.route6, undefined);
 assert.equal(helpers.chartGeometry([{time:0,value:1},{time:10,value:1}],100,50,5), '5.00,25.00 95.00,25.00');
 assert.equal(helpers.chartGeometry([{time:0,value:1},{time:10,value:2}],100,50,5), '5.00,45.00 95.00,5.00');
+
+const saved = { time: 1797500000000, elapsed: 200, report: active };
+const decoded = helpers.decodeArchive(JSON.stringify([saved,{time:0,elapsed:1,report:active}]),1797500001000);
+assert.equal(decoded.length,1);
+assert.ok(!JSON.stringify(decoded).includes('SECRET'));
+assert.equal(helpers.decodeArchive('malformed',1797500001000).length,0);
+assert.equal(helpers.decodeArchive(JSON.stringify(Array(35).fill(saved)),1797500001000).length,30);
+assert.deepEqual(helpers.validateCollector({schema:1,points:[[1797500000,30000]]}),[{time:1797500000000,value:30000}]);
+assert.throws(()=>helpers.validateCollector({schema:1,points:[[1797500000,1],[1797500000,2]]}));
+assert.throws(()=>helpers.validateCollector({schema:1,points:[[1797500000,'SECRET']]}));

@@ -780,3 +780,54 @@ msgstr "Возраст последнего совместимого замер�
 
 msgid "The latest compatible Nightfall sample is older than two minutes; check the configured sampling interval."
 msgstr "Последний совместимый замер Nightfall старше двух минут; проверьте настроенный интервал сбора."
+
+msgid "Save history on this browser"
+msgstr "Сохранять историю в этом браузере"
+
+msgid "Saved diagnostic history"
+msgstr "История отчётов"
+
+msgid "Latest report"
+msgstr "Последний отчёт"
+
+msgid "Clear history"
+msgstr "Очистить историю"
+
+msgid "Saved report"
+msgstr "Сохранённый отчёт"
+
+msgid "History storage is unavailable."
+msgstr "Не удалось сохранить историю в браузере."
+
+msgid "Up to 30 reports, stored only on this browser when enabled."
+msgstr "До 30 отчётов; при включении сохраняются только в этом браузере."
+
+msgid "Numeric manual readings, up to 30."
+msgstr "Числовые результаты ручных проверок, до 30 измерений."
+
+msgid "Saved in this browser"
+msgstr "Сохранено в этом браузере"
+
+msgid "Selected measurement"
+msgstr "Выбранное измерение"
+
+msgid "Collector history"
+msgstr "История Collector"
+
+msgid "Load Collector latency history"
+msgstr "Загрузить историю задержки Collector"
+
+msgid "Collector latency (separate source)"
+msgstr "Задержка Collector (отдельный источник)"
+
+msgid "No compatible Collector samples available."
+msgstr "Нет совместимых измерений Collector."
+
+msgid "Collector history could not be loaded."
+msgstr "Не удалось загрузить историю Collector."
+
+msgid "Collector samples cover at most the last hour; they are not mixed with Doctor probes."
+msgstr "Измерения Collector — максимум за последний час; они не смешиваются с проверками Doctor."
+
+msgid "Loading…"
+msgstr "Загрузка…"

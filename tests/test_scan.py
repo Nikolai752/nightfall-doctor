@@ -284,6 +284,17 @@ class ScanTest(unittest.TestCase):
         _, c = self.scan()
         self.assertEqual(c['usb_access']['code'], 'usb_read_only')
 
+    def test_collector_history_is_bounded_and_redacted(self):
+        self.stub('date', 'echo 1797500000')
+        data = self.base / 'hist.fine'
+        data.write_text('1797495000 1 2 3 4 5 6 7 0 9\n1797499998 1 2 3 4 5 6 30.5 0 9\n1797499999 1 2 3 4 5 6 -1 0 9\n1797500000 1 2 3 4 5 6 SECRET 0 9\n')
+        raw = subprocess.check_output([self.busybox, 'ash', str(self.script), '--collector-history'], text=True, timeout=5)
+        self.assertEqual(json.loads(raw), {'schema': 1, 'points': [[1797499998, 30500]]})
+        _, c = self.scan()
+        self.assertEqual(c['collector']['value'], 0)
+        data.unlink()
+        self.assertEqual(json.loads(subprocess.check_output([self.busybox, 'ash', str(self.script), '--collector-history'], text=True)), {'schema': 1, 'points': []})
+
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')
         self.stub('df', "printf 'header\\n/dev/test 10000 2000 invalid 20%% /overlay\\n'")
@@ -300,12 +311,12 @@ class ScanTest(unittest.TestCase):
     def test_rpc_contract(self):
         plugin = LIB / 'rpcd/luci.nightfall-doctor'
         r = subprocess.check_output([self.busybox, 'ash', str(plugin), 'list'], text=True)
-        self.assertEqual(json.loads(r), {'scan': {}, 'scan_network': {}})
+        self.assertEqual(json.loads(r), {'scan': {}, 'scan_network': {}, 'collector_history': {}})
         for args in (['call', 'evil'], ['call', 'scan', 'evil'], ['list', 'evil']):
             p = subprocess.run([self.busybox, 'ash', str(plugin), *args], capture_output=True)
             self.assertEqual(p.returncode, 1)
         acl = json.loads((ROOT / 'root/usr/share/rpcd/acl.d/luci-app-nightfall-doctor.json').read_text())
-        self.assertEqual(acl, {'luci-app-nightfall-doctor': {'description': 'Read-only Nightfall Doctor checks', 'read': {'ubus': {'luci.nightfall-doctor': ['scan', 'scan_network']}}}})
+        self.assertEqual(acl, {'luci-app-nightfall-doctor': {'description': 'Read-only Nightfall Doctor checks', 'read': {'ubus': {'luci.nightfall-doctor': ['scan', 'scan_network', 'collector_history']}}}})
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -57,3 +57,7 @@ Local tests need BusyBox, Python 3, Node.js and gettext. CI configuration is in 
 License: Apache-2.0, matching the existing Nightfall OpenWrt project.
 
 An absent usable IPv6 default route in the main table is reported as unknown, not as a confirmed fault. Conntrack occupancy uses procfs reads and hundredths of a percent.
+
+## Experimental expanded build
+
+37 checks in eight groups: USB mount aggregates, external USB overlay indication, inode/swap, three-packet ICMP RTT/loss, log error counts, optional WireGuard/Steer/Podkop/OpenVPN detection and Collector freshness. These are bounded, read-only indications, not filesystem repair, tunnel reachability, handshake or route verification. Raw logs and identifiers are not exported. Collector latency history is explicitly requested and kept separate from Doctor manual probes. The interactive chart has an axis, cursor and keyboard/touch range selector. Opt-in browser history retains at most 30 validated reports across reloads; no router-side persistence, automatic polling or cross-device synchronization. Chromium fixture tests cover 1440/390/320 px; real LuCI/Safari validation is pending.

@@ -9,7 +9,8 @@ export LC_ALL
 case "$#:$*" in
     0:) active=0 ;;
     1:--network) active=1 ;;
-    *) echo 'Usage: nightfall-doctor [--network]' >&2; exit 2 ;;
+    1:--collector-history) . /usr/libexec/nightfall-doctor-checks || exit 1; collector_history; exit $? ;;
+    *) echo 'Usage: nightfall-doctor [--network|--collector-history]' >&2; exit 2 ;;
 esac
 
 . /usr/libexec/nightfall-doctor-checks || exit 1

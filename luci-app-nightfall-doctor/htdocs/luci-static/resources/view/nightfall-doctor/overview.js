@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: Apache-2.0
 var localScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan' });
 var networkScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan_network' });
+var collectorHistory = rpc.declare({ object: 'luci.nightfall-doctor', method: 'collector_history' });
 
 var labels = {
     usb_free: 'USB available space',
@@ -246,8 +247,13 @@ var russian = {
   "Check the writable filesystem usage and remove only files or optional packages you know are safe to remove.": "Проверьте, чем занят записываемый раздел. Удаляйте только заведомо ненужные файлы или дополнительные пакеты.",
   "Check whether ICMP is blocked, and compare with DNS and WAN results before changing settings.": "Уточните, не блокируется ли ICMP, и сопоставьте результаты DNS и WAN перед изменением настроек.",
   "Check whether these service instances are intended to run, then inspect the system log for errors.": "Уточните, должны ли эти экземпляры службы работать, затем проверьте системный журнал на ошибки.",
+  "Clear history": "Очистить историю",
   "Close": "Закрыть",
   "Collapse category": "Свернуть категорию",
+  "Collector history": "История Collector",
+  "Collector history could not be loaded.": "Не удалось загрузить историю Collector.",
+  "Collector latency (separate source)": "Задержка Collector (отдельный источник)",
+  "Collector samples cover at most the last hour; they are not mixed with Doctor probes.": "Измерения Collector — максимум за последний час; они не смешиваются с проверками Doctor.",
   "Completed checks": "Выполненные проверки",
   "Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall.": "Уточните, какой межсетевой экран должен использоваться, и проверьте состояние его службы. Не отключайте межсетевой экран.",
   "Connection tracking counters are unavailable or invalid.": "Счётчики conntrack недоступны или некорректны.",
@@ -280,6 +286,7 @@ var russian = {
   "Hide details": "Скрыть подробности",
   "Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made.": "Наибольшая доступная температура thermal zone. Тип датчика и допустимые пределы зависят от устройства; перегрев не оценивался.",
   "Highest usage of the checked filesystem. At 90%: warning; at 98%: critical.": "Заполнение файловой системы (для USB — максимальное). От 90% — предупреждение, от 98% — критично.",
+  "History storage is unavailable.": "Не удалось сохранить историю в браузере.",
   "ICMP reply received by the router from 1.1.1.1.": "Роутер получил ответ ICMP от 1.1.1.1.",
   "IPv4 default route": "Маршрут IPv4 по умолчанию",
   "IPv6 default route": "Маршрут IPv6 по умолчанию",
@@ -292,7 +299,10 @@ var russian = {
   "LAN interface": "Интерфейс LAN",
   "Language": "Язык",
   "Last scan": "Последняя проверка",
+  "Latest report": "Последний отчёт",
+  "Load Collector latency history": "Загрузить историю задержки Collector",
   "Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.": "Средняя нагрузка за минуту на одно логическое ядро. От 100% — возможна очередь задач; это не процент загрузки CPU.",
+  "Loading…": "Загрузка…",
   "Local checks": "Локальная диагностика",
   "Local mode": "Локальный режим",
   "Logs": "Журналы",
@@ -318,6 +328,7 @@ var russian = {
   "Network mode": "Сетевой режим",
   "Nightfall Collector": "Сборщик Nightfall",
   "No WireGuard interface is currently reported.": "Активные интерфейсы WireGuard не обнаружены.",
+  "No compatible Collector samples available.": "Нет совместимых измерений Collector.",
   "No default route": "Нет маршрута",
   "No default route in the main table. This can be intentional with IPv6 disabled or policy routing.": "В основной таблице нет маршрута по умолчанию. Это может быть нормой при отключённом IPv6 или маршрутизации по правилам.",
   "No fault is established. Review the explanation if this component is expected to work.": "Неисправность не подтверждена. Изучите пояснение, если компонент должен работать.",
@@ -343,6 +354,7 @@ var russian = {
   "Number of interfaces reported by wg. Handshakes and peer reachability are not checked.": "Количество интерфейсов по данным wg. Handshake и доступность пиров не проверялись.",
   "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.": "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись.",
   "Number of outputs marked up by steer status. Actual traffic and route tables are not verified.": "Количество выходов со статусом up по данным steer status. Фактический трафик и таблицы маршрутизации не проверялись.",
+  "Numeric manual readings, up to 30.": "Числовые результаты ручных проверок, до 30 измерений.",
   "OK": "Норма",
   "Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded.": "Только числовые результаты ручных проверок (до 30). При перезагрузке страницы история очищается.",
   "Open details": "Открыть подробности",
@@ -382,9 +394,14 @@ var russian = {
   "Running": "Работает",
   "Running diagnostics…": "Выполняется диагностика…",
   "Samples": "Измерений",
+  "Save history on this browser": "Сохранять историю в этом браузере",
+  "Saved diagnostic history": "История отчётов",
+  "Saved in this browser": "Сохранено в этом браузере",
+  "Saved report": "Сохранённый отчёт",
   "Scan in progress": "Диагностика выполняется",
   "Select a diagnostic mode.": "Выберите режим диагностики.",
   "Select filter": "Фильтр результатов",
+  "Selected measurement": "Выбранное измерение",
   "Separate /overlay mount not detected or unreadable; inspect the writable filesystem manually.": "Отдельное монтирование /overlay не найдено или недоступно. Проверьте записываемую файловую систему вручную.",
   "Some optional service instances are stopped.": "Часть экземпляров необязательной службы остановлена.",
   "Some reported radios are up and others are down. Check whether this matches your configuration.": "Часть обнаруженных радиомодулей активна, часть неактивна. Уточните, соответствует ли это настройкам.",
@@ -437,6 +454,7 @@ var russian = {
   "USB storage mount information could not be determined reliably.": "Не удалось надёжно определить монтирования USB-накопителей.",
   "Unknown": "Неизвестно",
   "Unverified": "Неопределённые и пропущенные",
+  "Up to 30 reports, stored only on this browser when enabled.": "До 30 отчётов; при включении сохраняются только в этом браузере.",
   "VPN and routing": "VPN и маршрутизация",
   "WAN interface": "Интерфейс WAN",
   "Warning": "Предупреждение",
@@ -623,13 +641,88 @@ function lineChart(points, small, label) {
     return svg;
 }
 
+// Stored reports are validated exactly like RPC reports before use.
+var archiveKey = 'nightfall-doctor-history-v2', enabledKey = 'nightfall-doctor-history-enabled-v2';
+function decodeArchive(raw, now) {
+    if (typeof raw !== 'string' || raw.length > 300000) return [];
+    try {
+        var list = JSON.parse(raw);
+        if (!Array.isArray(list)) return [];
+        return list.slice(-30).map(function(item) {
+            try {
+                if (!item || !Number.isSafeInteger(item.time) || item.time < 1700000000000 || item.time > now + 300000 ||
+                    !Number.isFinite(item.elapsed) || item.elapsed < 0 || item.elapsed > 300000) return null;
+                return { time: item.time, elapsed: item.elapsed, report: validateReport(item.report) };
+            } catch (e) { return null; }
+        }).filter(Boolean).sort(function(a,b) { return a.time-b.time; });
+    } catch (e) { return []; }
+}
+function validateCollector(data) {
+    if (!data || data.schema !== 1 || !Array.isArray(data.points) || data.points.length > 240) throw new Error('Invalid Collector history');
+    var last = 0;
+    return data.points.map(function(p) {
+        if (!Array.isArray(p) || p.length !== 2 || !Number.isSafeInteger(p[0]) || p[0] < 1700000000 || p[0] > 4102444800 ||
+            p[0] <= last || !Number.isSafeInteger(p[1]) || p[1] < 0 || p[1] > 10000000) throw new Error('Invalid Collector point');
+        last = p[0];
+        return { time: p[0]*1000, value: p[1] };
+    });
+}
+function interactiveChart(points, code, tr, language) {
+    var values = points.map(function(p) { return p.value; });
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var svg = lineChart(points, false, tr('Manual scan history'));
+    var coords = chartGeometry(points, 640, 180, 12).split(' ').map(function(s) { return s.split(',').map(Number); });
+    var marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    marker.setAttribute('r', '5'); marker.setAttribute('class', 'nfd-chart-marker'); svg.appendChild(marker);
+    var readout = E('div', { 'class': 'nfd-chart-readout', 'data-chart-value': 'true', 'aria-live': 'polite' }, '');
+    var range = E('input', { type: 'range', min: 0, max: points.length-1, step: 1, 'class': 'nfd-chart-range', 'aria-label': tr('Selected measurement') });
+    function choose(index) {
+        index = Math.max(0, Math.min(points.length-1, Math.round(Number(index) || 0)));
+        range.value = index;
+        marker.setAttribute('cx', coords[index][0]); marker.setAttribute('cy', coords[index][1]);
+        var p = points[index];
+        readout.textContent = new Date(p.time).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + formatMeasurement(code,p.value,tr,language);
+        range.setAttribute('aria-valuetext', readout.textContent);
+    }
+    range.addEventListener('input', function() { choose(range.value); });
+    svg.addEventListener('pointermove', function(ev) {
+        if (ev.pointerType === 'touch') return;
+        var box = svg.getBoundingClientRect();
+        if (!box.width) return;
+        var x = (ev.clientX-box.left)*640/box.width, nearest = 0;
+        coords.forEach(function(p,i) { if(Math.abs(p[0]-x)<Math.abs(coords[nearest][0]-x)) nearest=i; });
+        choose(nearest);
+    });
+    var axis = E('div', { 'class': 'nfd-chart-axis' }, [
+        E('span', {}, max===min?'':formatMeasurement(code,max,tr,language)),
+        E('span', {}, formatMeasurement(code,(min+max)/2,tr,language)),
+        E('span', {}, max===min?'':formatMeasurement(code,min,tr,language))
+    ]);
+    choose(points.length-1);
+    return E('div', { 'class': 'nfd-chart-panel' }, [E('div', { 'class': 'nfd-chart-layout' }, [axis,svg]),readout,range]);
+}
+
 return view.extend({
     handleSaveApply: null, handleSave: null, handleReset: null,
     render: function() {
         var language = initialLanguage(), report = null, filter = 'all', phase = 'idle', stamp = null;
         var lastMode = null, started = 0, elapsed = null, collapsed = Object.create(null), expanded = Object.create(null);
         var filters = ['all', 'issues', 'unverified'].concat(statusOrder);
-        var history = Object.create(null), modalTrigger = null;
+        var history = Object.create(null), modalTrigger = null, archive = [], archiveView = -1, historyEnabled = false, historyError = false;
+        try {
+            historyEnabled = window.localStorage.getItem(enabledKey) === '1';
+            if (historyEnabled) archive = decodeArchive(window.localStorage.getItem(archiveKey), Date.now());
+        } catch (e) { historyEnabled = false; }
+        archive.forEach(function(item) { addSamples(history,item.report,item.time); });
+        if (archive.length) {
+            var saved = archive[archive.length-1]; archiveView = archive.length-1;
+            report = saved.report; stamp = new Date(saved.time); elapsed = saved.elapsed; lastMode = report.active; phase = 'done';
+        }
+        function persistArchive() {
+            if (!historyEnabled) return;
+            try { window.localStorage.setItem(archiveKey, JSON.stringify(archive)); window.localStorage.setItem(enabledKey, '1'); historyError = false; }
+            catch (e) { historyError = true; historyEnabled = false; try { window.localStorage.removeItem(enabledKey); window.localStorage.removeItem(archiveKey); } catch (ignore) {} }
+        }
         function selectFilter(next) {
             filter = filters.indexOf(next) >= 0 ? next : 'all';
             // A filter always exposes its matching categories; manual collapse remains available.
@@ -658,6 +751,12 @@ return view.extend({
         var statusOptions = statusOrder.map(function(s) { return E('option', { value: s }, ''); });
         var filterSelect = E('select', { 'data-action': 'filter', disabled: true }, [filterAll, filterIssues, filterUnverified].concat(statusOptions));
         filterSelect.value = filter;
+        var archiveToggle = E('input', { type: 'checkbox', 'data-action': 'archive-toggle' });
+        var archiveLabel = E('span', {}, '');
+        var archiveSelect = E('select', { 'data-action': 'archive-select' }, []);
+        var archiveTitle = E('span', {}, '');
+        var archiveClear = E('button', { type: 'button', 'class': 'nfd-mini', 'data-action': 'archive-clear' }, '');
+        var archiveNote = E('p', { 'class': 'nfd-muted' }, '');
         var detailDialog = E('dialog', { 'class': 'nfd-detail-dialog', 'aria-label': 'Nightfall Doctor' }, []);
         detailDialog.addEventListener('close', function() {
             if (modalTrigger && modalTrigger.isConnected !== false && typeof modalTrigger.focus === 'function') modalTrigger.focus({ preventScroll: true });
@@ -677,7 +776,10 @@ return view.extend({
                 E('div', { 'class': 'nfd-actions' }, [local, network, repeat, download]),
                 E('div', { 'class': 'nfd-toolbar' }, [E('label', { 'class': 'nfd-field' }, [filterLabel, filterSelect])])
             ]),
-            result, detailDialog
+            E('div', { 'class': 'nfd-archive' }, [
+                E('label', { 'class': 'nfd-archive-toggle' }, [archiveToggle,archiveLabel]),
+                E('label', { 'class': 'nfd-field' }, [archiveTitle,archiveSelect]), archiveClear, archiveNote
+            ]), result, detailDialog
         ]);
         function renderChrome() {
             root.setAttribute('lang', language);
@@ -697,6 +799,20 @@ return view.extend({
             statusOptions.forEach(function(option, i) { option.textContent = tr(statuses[statusOrder[i]]); });
             local.disabled = network.disabled = phase === 'running';
             download.disabled = filterSelect.disabled = !report || phase === 'running';
+            archiveToggle.checked = historyEnabled; archiveToggle.disabled = phase === 'running';
+            archiveLabel.textContent = tr('Save history on this browser');
+            archiveTitle.textContent = tr('Saved diagnostic history');
+            archiveClear.textContent = tr('Clear history');
+            archiveClear.disabled = !archive.length || phase === 'running';
+            archiveSelect.disabled = !archive.length || phase === 'running';
+            var options = [E('option', { value: '-1' }, tr('Latest report'))];
+            archive.forEach(function(item,i) {
+                var stats = summarize(item.report);
+                options.push(E('option', { value: String(i) }, new Date(item.time).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + tr(item.report.active ? 'Network mode' : 'Local mode') + ' · ' + stats.counts.warning + '/' + stats.counts.critical));
+            });
+            archiveSelect.replaceChildren.apply(archiveSelect,options);
+            archiveSelect.value = String(archiveView);
+            archiveNote.textContent = historyError ? tr('History storage is unavailable.') : tr('Up to 30 reports, stored only on this browser when enabled.');
         }
         function resultValue(c) {
             return formatMeasurement(c.code, c.value, tr, language) || tr(shortResults[c.code] || (c.status === 'unknown' ? 'No measurement' : statuses[c.status]));
@@ -722,26 +838,45 @@ return view.extend({
             ];
             var series = history[c.id];
             if (c.value !== null && series && series.code === c.code) {
-                var points = series.points, values = points.map(function(p) { return p.value; });
+                var points = series.points.filter(function(p) { return p.time <= stamp.getTime(); });
+                if (!points.length) points = [{ time: stamp.getTime(), value: c.value }];
+                var values = points.map(function(p) { return p.value; });
                 var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
                 var avg = values.reduce(function(a, b) { return a + b; }, 0) / values.length;
                 var metrics = [[tr('Minimum'), formatMeasurement(c.code, min, tr, language)], [tr('Average'), formatMeasurement(c.code, avg, tr, language)], [tr('Maximum'), formatMeasurement(c.code, max, tr, language)], [tr('Samples'), String(values.length)]];
                 var historyChildren = [
-                    E('div', { 'class': 'nfd-history-heading' }, [E('h4', {}, tr('Measurement history')), E('span', { 'class': 'nfd-muted' }, tr('This session only'))]),
+                    E('div', { 'class': 'nfd-history-heading' }, [E('h4', {}, tr('Measurement history')), E('span', { 'class': 'nfd-muted' }, tr(historyEnabled ? 'Saved in this browser' : 'This session only'))]),
                     E('div', { 'class': 'nfd-history-metrics' }, metrics.map(function(m) {
                         return E('div', {}, [E('span', {}, m[0]), E('strong', {}, m[1])]);
                     }))
                 ];
                 if (points.length > 1) {
-                    historyChildren.push(lineChart(points, false, tr('Manual scan history')));
+                    historyChildren.push(interactiveChart(points,c.code,tr,language));
                     historyChildren.push(E('div', { 'class': 'nfd-chart-times' }, [
                         E('span', {}, new Date(points[0].time).toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US')),
                         E('span', {}, new Date(points[points.length - 1].time).toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US'))
                     ]));
                 } else historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Repeat diagnostics to collect more measurements.')));
-                historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded.')));
-                children.push(E('div', { 'class': 'nfd-dialog-section', 'data-history': c.id }, historyChildren));
+                historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Numeric manual readings, up to 30.')));
+                children.push(E('div', { 'class': 'nfd-dialog-section', 'data-history': c.id, 'data-series': c.id }, historyChildren));
             } else children.push(E('p', { 'class': 'nfd-muted' }, tr('No time series for this check.')));
+            if ((c.id === 'latency' || c.id === 'collector') && report.checks.some(function(x) { return x.id === 'collector' && x.code !== 'optional_absent'; })) {
+                var collectButton = E('button', { type:'button', 'class':'nfd-mini', 'data-collector-load':'true' }, tr('Load Collector latency history'));
+                var collectBody = E('div', { 'class':'nfd-collector-chart', 'data-series':'latency' }, []);
+                collectButton.addEventListener('click', function() {
+                    if (collectButton.disabled) return;
+                    collectButton.disabled = true; collectBody.textContent = tr('Loading…');
+                    Promise.resolve().then(collectorHistory).then(function(data) {
+                        var samples = validateCollector(data);
+                        if (!samples.length) { collectBody.textContent = tr('No compatible Collector samples available.'); return; }
+                        var nodes = [E('h4', {}, tr('Collector latency (separate source)')), E('p', { 'class':'nfd-muted' }, tr('Collector samples cover at most the last hour; they are not mixed with Doctor probes.'))];
+                        if (samples.length > 1) nodes.push(interactiveChart(samples,'ping_average_us',tr,language));
+                        else nodes.push(E('p', {}, formatMeasurement('ping_average_us',samples[0].value,tr,language)));
+                        collectBody.replaceChildren.apply(collectBody,nodes);
+                    }).catch(function() { collectBody.textContent = tr('Collector history could not be loaded.'); }).finally(function() { collectButton.disabled = false; });
+                });
+                children.push(E('div', { 'class':'nfd-dialog-section' }, [E('h4',{},tr('Collector history')),collectButton,collectBody]));
+            }
             children.push(E('div', { 'class': 'nfd-dialog-section' }, [
                 E('h4', {}, tr('What this check means')), E('p', {}, tr(messages[c.code])),
                 E('h4', {}, tr('Recommendation')), E('p', {}, tr(recommendation(c)))
@@ -832,7 +967,7 @@ return view.extend({
             else if (!report) content.push(E('div', { 'class': 'nfd-panel nfd-notice' }, tr('Start local or network diagnostics to see results.')));
             else {
                 content.push(E('p', { 'class': 'nfd-muted nfd-meta' }, tr('Last scan') + ': ' +
-                    stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + tr(report.active ? 'Network mode' : 'Local mode') + ' · ' +
+                    stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + (archiveView >= 0 ? ' · ' + tr('Saved report') : '') + ' · ' + tr(report.active ? 'Network mode' : 'Local mode') + ' · ' +
                     tr('Elapsed time') + ': ' + (elapsed / 1000).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ' + tr('s')));
                 content.push(renderIssues());
                 var shown = 0;
@@ -854,7 +989,7 @@ return view.extend({
                             if (value && series && series.code === c.code && series.points.length > 1)
                                 children.push(lineChart(series.points, true, ''));
                             children.push(E('span', { 'class': 'nfd-card-more' }, tr('Open details') + ' ›'));
-                            var tile = E('button', { type: 'button', 'class': 'nfd-check nfd-' + c.status, 'data-check': c.id, 'aria-haspopup': 'dialog' }, children);
+                            var tile = E('button', { type: 'button', 'class': 'nfd-check nfd-' + c.status, 'data-check': c.id, 'data-series': c.id, 'aria-haspopup': 'dialog' }, children);
                             tile.addEventListener('click', function() { showCheck(c, tile); });
                             return tile;
                         }));
@@ -878,13 +1013,16 @@ return view.extend({
         }
         function run(scan, active) {
             if (phase === 'running') return;
-            phase = 'running'; report = null; stamp = null; lastMode = active;
+            phase = 'running'; report = null; stamp = null; lastMode = active; archiveView = -1;
             started = performance.now(); elapsed = null; expanded = Object.create(null);
             renderResults();
             return Promise.resolve().then(scan).then(function(data) {
                 var checked = validateReport(data);
                 if (checked.active !== active) throw new Error('Unexpected diagnostic mode');
                 report = checked; stamp = new Date(); addSamples(history, checked, stamp.getTime()); elapsed = Math.max(0, performance.now() - started); phase = 'done';
+                archive.push({ time: stamp.getTime(), elapsed: elapsed, report: checked });
+                if (archive.length > 30) archive.shift();
+                persistArchive();
                 renderResults();
             }).catch(function() {
                 report = null; stamp = null; phase = 'error';
@@ -900,6 +1038,28 @@ return view.extend({
         languageSelect.addEventListener('change', function() {
             language = languageSelect.value === 'en' ? 'en' : 'ru';
             try { window.localStorage.setItem('nightfall-doctor-language', language); } catch (e) {}
+            renderResults();
+        });
+        archiveToggle.addEventListener('change', function() {
+            if (phase === 'running') return;
+            historyEnabled = !!archiveToggle.checked; historyError = false;
+            if (historyEnabled) persistArchive();
+            else { try { window.localStorage.removeItem(enabledKey); window.localStorage.removeItem(archiveKey); } catch (e) { historyError = true; } }
+            renderResults();
+        });
+        archiveSelect.addEventListener('change', function() {
+            if (phase === 'running' || !archive.length) return;
+            var index = Number(archiveSelect.value);
+            if (!Number.isInteger(index) || index < -1 || index >= archive.length) return;
+            var item = archive[index < 0 ? archive.length-1 : index];
+            report = item.report; stamp = new Date(item.time); elapsed = item.elapsed; archiveView = index; phase = 'done';
+            renderResults();
+        });
+        archiveClear.addEventListener('click', function() {
+            if (phase === 'running') return;
+            archive = []; history = Object.create(null); archiveView = -1; report = null; stamp = null; phase = 'idle';
+            if (historyEnabled) persistArchive();
+            else { try { window.localStorage.removeItem(archiveKey); } catch (e) { historyError = true; } }
             renderResults();
         });
         download.addEventListener('click', function() {
