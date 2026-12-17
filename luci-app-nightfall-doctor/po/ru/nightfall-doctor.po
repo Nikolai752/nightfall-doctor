@@ -132,3 +132,6 @@ msgstr "Диагностика не удалась. Проверьте rpcd и �
 
 msgid "Read-only diagnostics. Local checks do not contact external hosts. Network checks send a ping to 1.1.1.1 and resolve example.com from the router."
 msgstr "Диагностика без изменения настроек. Локальные проверки не обращаются к внешним узлам. Сетевая проверка отправляет ping на 1.1.1.1 и разрешает example.com с роутера."
+
+msgid "Diagnostic summary"
+msgstr "Сводка диагностики"

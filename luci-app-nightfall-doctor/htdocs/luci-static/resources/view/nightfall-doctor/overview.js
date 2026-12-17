@@ -38,40 +38,81 @@ var messages = {
 };
 var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
+// Each check accepts only its own known codes and matching status/value shape.
+// Numeric measurements are bounded by the shell scanner's decimal contract.
+var rules = {
+    storage: { overlay_kib: ['ok', 'warning', 'critical'], overlay_unavailable: ['unknown'] },
+    memory: { memory_kib: ['ok', 'warning', 'critical'], memory_unavailable: ['unknown'] },
+    route4: { default_present: ['ok'], default_absent: ['warning'], route_unavailable: ['unknown'] },
+    route6: { default_present: ['ok'], default_absent: ['warning'], route_unavailable: ['unknown'] },
+    packages: { apk_present: ['ok'], opkg_present: ['ok'], package_manager_unknown: ['unknown'] },
+    ubus: { ubus_present: ['ok'], ubus_unavailable: ['unknown'] },
+    ping: { ping_reply: ['ok'], ping_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] },
+    dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
+};
+function validateReport(data) {
+    if (!data || data.schema !== 1 || data.version !== '0.1.0-dev' || typeof data.active !== 'boolean' ||
+        !Array.isArray(data.checks) || data.checks.length !== Object.keys(rules).length)
+        throw new Error('Invalid diagnostic response');
+    var seen = new Set();
+    var checks = data.checks.map(function(c) {
+        if (!c || !own(rules, c.id) || seen.has(c.id) || !own(rules[c.id], c.code) ||
+            rules[c.id][c.code].indexOf(c.status) < 0)
+            throw new Error('Invalid diagnostic check');
+        seen.add(c.id);
+        var measured = c.code === 'overlay_kib' || c.code === 'memory_kib';
+        // Some ubus JSON bridges omit unspecified fields; normalize only an absent
+        // value of a non-measurement. Never pass arbitrary RPC fields to export.
+        if (measured ? (!Number.isSafeInteger(c.value) || c.value < 0 || c.value > 9999999999) :
+            (c.value != null))
+            throw new Error('Invalid diagnostic measurement');
+        if ((c.id === 'ping' || c.id === 'dns') && ((c.status === 'skipped') === data.active))
+            throw new Error('Inconsistent diagnostic mode');
+        return { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
+    });
+    return { schema: 1, version: '0.1.0-dev', active: data.active, checks: checks };
+}
+
 return view.extend({
     handleSaveApply: null, handleSave: null, handleReset: null,
     render: function() {
-        var result = E('div', {}, _('Select a diagnostic mode.'));
+        var result = E('div', { 'aria-live': 'polite' }, _('Select a diagnostic mode.'));
         var local = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button' }, _('Local checks'));
         var network = E('button', { 'class': 'btn cbi-button', 'type': 'button' }, _('Network checks'));
         var download = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'disabled': true }, _('Download JSON'));
         var report = null;
         function show(data) {
-            if (!data || data.schema !== 1 || !Array.isArray(data.checks) || data.checks.length !== 8 ||
-                new Set(data.checks.map(function(c) { return c && c.id; })).size !== 8 ||
-                data.checks.some(function(c) { return !c || !own(labels, c.id) || !own(statuses, c.status) || !own(messages, c.code) || (c.value !== null && !Number.isSafeInteger(c.value)); }))
-                throw new Error('Invalid diagnostic response');
-            // Export only the explicitly allowed fields, not arbitrary RPC data.
-            report = { schema: 1, version: '0.1.0-dev', active: data.active === true,
-                checks: data.checks.map(function(c) { return { id: c.id, status: c.status, code: c.code, value: c.value }; }) };
+            var checked = validateReport(data);
+            var counts = { ok: 0, warning: 0, critical: 0, unknown: 0, skipped: 0 };
+            checked.checks.forEach(function(c) { counts[c.status]++; });
+            var summary = E('div', { 'class': 'cbi-section', 'style': 'display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.75rem', 'aria-label': _('Diagnostic summary') },
+                Object.keys(counts).map(function(status) {
+                    return E('div', { 'class': 'cbi-section-node', 'style': 'padding:.75rem;min-width:0' }, [
+                        E('strong', { 'style': 'font-size:1.5em;display:block' }, String(counts[status])),
+                        E('span', {}, statuses[status])
+                    ]);
+                }));
             var table = E('table', { 'class': 'table' }, [E('tr', { 'class': 'tr table-titles' }, [
                 E('th', { 'class': 'th' }, _('Check')), E('th', { 'class': 'th' }, _('Status')),
                 E('th', { 'class': 'th' }, _('Details'))])]);
-            report.checks.forEach(function(c) {
+            checked.checks.forEach(function(c) {
                 var icon = { ok: '✓', warning: '!', critical: '✕', unknown: '?', skipped: '–' }[c.status];
                 var details = messages[c.code] + (c.value === null ? '' : ' — ' + (c.value / 1024).toFixed(1) + ' MiB');
                 table.appendChild(E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td' }, labels[c.id]),
                     E('td', { 'class': 'td' }, icon + ' ' + statuses[c.status]), E('td', { 'class': 'td' }, details)]));
             });
-            result.replaceChildren(table);
+            result.replaceChildren(summary, E('div', { 'style': 'max-width:100%;overflow-x:auto' }, table));
+            report = checked;
         }
         function run(scan) {
             local.disabled = network.disabled = download.disabled = true;
+            result.setAttribute('aria-busy', 'true');
             report = null;
             result.textContent = _('Running diagnostics…');
             return Promise.resolve().then(scan).then(show).catch(function() {
                 result.textContent = _('Diagnostics failed. Check rpcd and permissions.');
             }).finally(function() {
+                result.setAttribute('aria-busy', 'false');
                 local.disabled = network.disabled = false;
                 download.disabled = !report;
             });
