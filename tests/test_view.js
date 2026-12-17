@@ -128,6 +128,7 @@ async function testRender() {
     const detail = findAll(rendered, n => n.attrs['data-detail'] === 'route6')[0];
     const detailBody = findAll(rendered, n => n.attrs['data-issue-detail'] === 'route6')[0];
     assert.equal(detailBody.hidden, true);
+    assert.equal(detail.children[0], 'Подробнее');
     detail.click();
     assert.equal(detailBody.hidden, false);
     assert.equal(detail.attrs['aria-expanded'], 'true');

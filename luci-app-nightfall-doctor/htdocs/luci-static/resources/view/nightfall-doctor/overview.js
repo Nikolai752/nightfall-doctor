@@ -124,7 +124,7 @@ var russian = {
   "Critical issues detected": "Обнаружены критические проблемы",
   "DNS and DHCP": "DNS и DHCP",
   "DNS lookup": "Проверка DNS",
-  "Details": "Подробности",
+  "Details": "Подробнее",
   "Detected issues": "Обнаруженные проблемы",
   "Diagnostic result": "Результат диагностики",
   "Diagnostic summary": "Сводка диагностики",
@@ -384,7 +384,16 @@ return view.extend({
                     E('span', { 'class': 'nfd-stat-label' }, icons[status] + ' ' + tr(statuses[status])),
                     E('strong', { 'data-count': status }, report ? String(stats.counts[status]) : '—')
                 ]);
-                card.addEventListener('click', function() { selectFilter(filter === status ? 'all' : status); });
+                card.disabled = !report || phase === 'running';
+                card.addEventListener('click', function() {
+                    if (card.disabled) return;
+                    selectFilter(filter === status ? 'all' : status);
+                    // Restore keyboard focus after replacing the summary DOM.
+                    if (typeof result.querySelector === 'function') {
+                        var replacement = result.querySelector('[data-filter-card="' + status + '"]');
+                        if (replacement && typeof replacement.focus === 'function') replacement.focus({ preventScroll: true });
+                    }
+                });
                 return card;
             }));
             var content = [health, cards];
