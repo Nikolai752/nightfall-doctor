@@ -24,6 +24,13 @@ emit() {
 
 check_storage
 check_memory
+check_load
+check_temperature
+check_conntrack
+check_tmp
+check_overlay_mode
+check_overlay_backing
+check_usb_mounts
 check_routes
 check_components
 check_network

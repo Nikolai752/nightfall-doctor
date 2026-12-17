@@ -15,11 +15,15 @@ Status: `0.1.0-dev` — development prototype, not a production release. Russian
 
 A successful ping, DNS lookup or default route is not proof of client connectivity or correct policy routing. A missing IPv6 route can be intentional. The package-manager and ubus checks establish presence only, not service health. The space and memory thresholds are indicative and not device-specific.
 
+Extended local diagnostics: per-core one-minute load (not CPU utilization), maximum readable thermal-zone temperature without universal overheat thresholds, conntrack occupancy, tmpfs free space, overlay mount mode and source type, and USB-backed sd/sr mount entry count. Block-backed overlay does not prove extroot; USB absence is optional.
+
 ## Dashboard
 
 Responsive status cards, a coverage indicator, categorized checks and issue/unverified filters. A partial scan never claims full health. JSON exports contain the complete validated report regardless of filtering.
 
 Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
+
+Compact check tiles open a detail dialog. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; no persistent history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
 
 ## Development test on a router
 
@@ -51,3 +55,5 @@ Local tests need BusyBox, Python 3, Node.js and gettext. CI configuration is in 
 [Русский — основная документация](README.md) · [Roadmap](docs/ROADMAP.md) · [Security model](docs/SECURITY.md).
 
 License: Apache-2.0, matching the existing Nightfall OpenWrt project.
+
+An absent usable IPv6 default route in the main table is reported as unknown, not as a confirmed fault. Conntrack occupancy uses procfs reads and hundredths of a percent.
