@@ -16,7 +16,7 @@ esac
 
 . /usr/libexec/nightfall-doctor-checks || exit 1
 
-printf '{"schema":1,"version":"0.2.0","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
+printf '{"schema":1,"version":"0.3.0","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
 first=1
 emit() {
     [ "$first" = 1 ] || printf ','
@@ -28,7 +28,7 @@ emit() {
         printf ',"details":{'
         for item in "$@"; do
             key=${item%%=*}; number=${item#*=}
-            case "$key" in total_kib|used_kib|free_kib|cpus|sensors|entries|limit|running|instances|radios_up|radios_total|outputs_total|ntp_running|ntp_instances|sent|received|loss_bp|min_us|max_us|pairs|rx_errors|tx_errors|rx_dropped|tx_dropped|interfaces|ports_total|ports_up|speed_min_mbps|half_duplex) ;;
+            case "$key" in total_kib|used_kib|free_kib|cpus|sensors|entries|limit|running|instances|radios_up|radios_total|outputs_total|ntp_running|ntp_instances|sent|received|loss_bp|min_us|max_us|pairs|rx_errors|tx_errors|rx_dropped|tx_dropped|interfaces|ports_total|ports_up|speed_min_mbps|half_duplex|failed4|incomplete4|failed6|incomplete6) ;;
                 *) continue ;;
             esac
             is_uint "$number" || continue
@@ -55,6 +55,12 @@ check_inode_swap
 gateway_routes=''
 wan_device=''
 wireless_reply=''
+wifi_weak_total=''
+wifi_retry_total=''
+steer_down_total=''
+podkop_running_total=''
+kernel_tail=''
+kernel_tail_available=0
 check_routes
 check_components
 check_network
@@ -74,4 +80,5 @@ check_extra_aggregates
 check_priority_wifi
 check_priority_dns
 check_priority_routing
+check_v030
 printf ']}\n'

@@ -1338,3 +1338,168 @@ msgstr "Сопоставьте локальные наблюдения со св
 
 msgid "MHz"
 msgstr "МГц"
+
+msgid "CPU pressure (10 s)"
+msgstr "Ожидание CPU (10 с)"
+
+msgid "Share of time during the last ten seconds when at least one task was waiting for CPU, from Linux PSI; not CPU utilization."
+msgstr "Доля времени за последние 10 секунд, когда хотя бы одна задача ожидала CPU, по Linux PSI; это не загрузка CPU."
+
+msgid "Memory pressure (10 s)"
+msgstr "Давление на память (10 с)"
+
+msgid "Share of time with at least one task stalled on memory during the last ten seconds; requires kernel PSI."
+msgstr "Доля времени ожидания памяти хотя бы одной задачей за последние 10 секунд; требуется PSI ядра."
+
+msgid "I/O pressure (10 s)"
+msgstr "Ожидание ввода-вывода (10 с)"
+
+msgid "Share of time with at least one task stalled on I/O during the last ten seconds; not disk utilization."
+msgstr "Доля времени ожидания ввода-вывода хотя бы одной задачей за последние 10 секунд; это не загрузка диска."
+
+msgid "Available kernel entropy"
+msgstr "Доступная энтропия ядра"
+
+msgid "Reported entropy estimate in bits; low values alone do not prove a cryptographic failure."
+msgstr "Оценка энтропии в битах; низкое значение само по себе не доказывает криптографический сбой."
+
+msgid "Block statistics entries"
+msgstr "Записи блочных устройств"
+
+msgid "Number of diskstats rows, including partitions and virtual devices; not a physical disk count."
+msgstr "Число записей diskstats, включая разделы и виртуальные устройства; не число физических дисков."
+
+msgid "Completed block reads"
+msgstr "Завершённые чтения блоков"
+
+msgid "Sum of completed reads across diskstats rows, including partitions; overlapping counters can double-count I/O."
+msgstr "Сумма завершённых чтений по записям diskstats, включая разделы; возможен повторный учёт операций."
+
+msgid "Completed block writes"
+msgstr "Завершённые записи блоков"
+
+msgid "Sum of completed writes across diskstats rows, including partitions; not bytes written or flash wear."
+msgstr "Сумма завершённых записей по записям diskstats, включая разделы; не объём записи и не износ флеш-памяти."
+
+msgid "Block I/O in progress"
+msgstr "Текущие операции блочного ввода-вывода"
+
+msgid "Sum of in-flight operations across diskstats rows at scan time, including partitions; not a latency test."
+msgstr "Сумма незавершённых операций по записям diskstats на момент проверки, включая разделы; не измерение задержки."
+
+msgid "Weak Wi-Fi associations"
+msgstr "Подключения Wi-Fi со слабым сигналом"
+
+msgid "AP station associations reporting signal at or below -75 dBm. Threshold is indicative; complete data from at most four APs are required."
+msgstr "Подключения к AP с уровнем сигнала не выше −75 дБм. Порог ориентировочный; нужны полные данные максимум четырёх AP."
+
+msgid "Wi-Fi transmission retries"
+msgstr "Повторные передачи Wi-Fi"
+
+msgid "Sum of station TX retry counters for current AP associations. Historical totals, not a retry rate; complete data required."
+msgstr "Сумма счётчиков повторных TX текущих подключений к AP. Накопительные значения, не доля повторов; нужны полные данные."
+
+msgid "TCP listeners on SSH port 22"
+msgstr "Слушающие сокеты SSH (22)"
+
+msgid "Local TCP listeners on standard SSH port 22; custom ports, bind scope and WAN reachability are not checked."
+msgstr "Локальные слушающие TCP-сокеты порта SSH 22; нестандартные порты, адрес привязки и доступ с WAN не проверяются."
+
+msgid "TCP listeners on HTTP port 80"
+msgstr "Слушающие сокеты HTTP (80)"
+
+msgid "Local TCP listeners on port 80. The application and external exposure are not established."
+msgstr "Локальные слушающие TCP-сокеты порта 80. Приложение и внешний доступ не устанавливаются."
+
+msgid "TCP listeners on HTTPS port 443"
+msgstr "Слушающие сокеты HTTPS (443)"
+
+msgid "Local TCP listeners on port 443. Certificate, application and external exposure are not established."
+msgstr "Локальные слушающие TCP-сокеты порта 443. Сертификат, приложение и внешний доступ не проверяются."
+
+msgid "UPnP service instances"
+msgstr "Экземпляры службы UPnP"
+
+msgid "Number of running miniupnpd instances reported by procd. No inference about mappings or Internet exposure."
+msgstr "Число работающих экземпляров miniupnpd по данным procd. Пробросы и доступ из интернета не определяются."
+
+msgid "WAN zones with input ACCEPT"
+msgstr "Зоны WAN с входящей политикой ACCEPT"
+
+msgid "Number of configured zones named wan with explicit input ACCEPT. Review positive counts; this is not a live exposure test."
+msgstr "Число настроенных зон с именем wan и явной политикой input ACCEPT. При ненулевом значении проверьте настройки; это не проверка внешней доступности."
+
+msgid "Configured firewall redirects"
+msgstr "Настроенные перенаправления Firewall"
+
+msgid "Number of configured redirect sections, including disabled ones; not a count of open ports."
+msgstr "Число секций redirect в конфигурации, включая отключённые; не число открытых портов."
+
+msgid "Inactive Steer outputs"
+msgstr "Неактивные выходы Steer"
+
+msgid "Outputs explicitly reported down by Steer; standby outputs may be intentional."
+msgstr "Выходы, явно отмеченные Steer как неактивные; резервные выходы могут быть штатными."
+
+msgid "WireGuard peer entries"
+msgstr "Записи пиров WireGuard"
+
+msgid "Count of peer entries returned by latest-handshakes; no public keys or endpoints are exported."
+msgstr "Число записей пиров в latest-handshakes; ключи и адреса не экспортируются."
+
+msgid "Recent WireGuard handshakes"
+msgstr "Недавние рукопожатия WireGuard"
+
+msgid "Peers with a recorded handshake within 180 seconds; idle peers need not handshake and this is not a connectivity test."
+msgstr "Пиры с рукопожатием за последние 180 секунд; неактивным пирам оно не обязательно, это не проверка доступности."
+
+msgid "Running Podkop instances"
+msgstr "Работающие экземпляры Podkop"
+
+msgid "Number of running procd instances from the existing Podkop observation; not a tunnel test."
+msgstr "Число работающих экземпляров procd из существующей проверки Podkop; не тест туннеля."
+
+msgid "Running Zapret instances"
+msgstr "Работающие экземпляры Zapret"
+
+msgid "Running procd instances of the standard zapret or zapret2 services; other service names are not checked."
+msgstr "Работающие экземпляры procd стандартных служб zapret или zapret2; другие имена служб не проверяются."
+
+msgid "Recent OOM log entries"
+msgstr "Недавние записи OOM"
+
+msgid "Number of matching OOM-related lines in the last 200 kernel log lines; not a lifetime kill count."
+msgstr "Число строк с признаками OOM в последних 200 строках журнала ядра; не накопительный счётчик завершений."
+
+msgid "Recent network driver log entries"
+msgstr "Недавние ошибки сетевых драйверов"
+
+msgid "Number of matching NETDEV WATCHDOG or transmit timeout lines in the last 200 kernel log lines; not a full log audit."
+msgstr "Число строк NETDEV WATCHDOG или таймаута передачи в последних 200 строках журнала ядра; не полный аудит журнала."
+
+msgid "Nightfall DNS Observer entries"
+msgstr "Записи Nightfall DNS Observer"
+
+msgid "Count of unexpired entries in the standard volatile IPv4/general Observer map; absence or empty map does not prove a fault."
+msgstr "Число неистёкших записей стандартной временной карты DNS Observer; отсутствие карты или записей не доказывает сбой."
+
+msgid "Nightfall Telegram storage component"
+msgstr "Компонент хранилища Nightfall Telegram"
+
+msgid "Presence of the standard Telegram storage helper; does not establish bot status, routing or API connectivity."
+msgstr "Наличие стандартного модуля хранилища Telegram; не подтверждает работу бота, маршрута или API."
+
+msgid "Review related measurements and the technical source. Do not change settings based on a single observation."
+msgstr "Сопоставьте связанные измерения и технический источник. Не меняйте настройки по одному наблюдению."
+
+msgid "IPv4 FAILED"
+msgstr "IPv4: FAILED"
+
+msgid "IPv4 INCOMPLETE"
+msgstr "IPv4: INCOMPLETE"
+
+msgid "IPv6 FAILED"
+msgstr "IPv6: FAILED"
+
+msgid "IPv6 INCOMPLETE"
+msgstr "IPv6: INCOMPLETE"

@@ -1,5 +1,22 @@
 # История изменений
 
+## v0.3.0 — Advanced Network & Security
+
+### Русский
+- **Добавлено:** 25 локальных проверок (100 всего): PSI, энтропия, diskstats, Wi-Fi, локальные сокеты, политики WAN, VPN, журналы и интеграции.
+- **Улучшено:** детализация IPv4/IPv6 FAILED/INCOMPLETE в карточке соседей.
+- **Добавлено:** автоматическая загрузка APK/IPK и SHA256SUMS с официального GitHub и установка по явной команде `install.sh --github [vX.Y.Z]`.
+- **Совместимость:** сохранены отчёты 37/45/55/75, прежний RPC/ACL, отсутствие фоновых процессов.
+- **Ограничения:** новая версия публикуется как предварительная до аппаратной проверки. Сокеты и конфигурация не доказывают внешнюю доступность; VPN-счётчики не доказывают прохождение трафика.
+
+### English
+- **Added:** 25 passive checks (100 total): PSI, entropy, diskstats, Wi-Fi, listeners, WAN policy, VPN, logs and integrations.
+- **Added:** explicit `install.sh --github [vX.Y.Z]` automatic download, SHA-256 verification and installation from the official GitHub release.
+- **Compatibility:** archived 37/45/55/75-check reports retained; RPC/ACL unchanged; no background processes.
+- **Limitations:** prerelease pending hardware verification; local listeners, configuration and VPN counters are not connectivity tests.
+
+---
+
 ## v0.2.0 — 17.12.2026
 
 ### Русский

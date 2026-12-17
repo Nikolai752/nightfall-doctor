@@ -76,6 +76,11 @@ class ScanTest(unittest.TestCase):
             .replace('/proc/vmstat', str(self.proc / 'vmstat')).replace('/proc/sys/fs/file-nr', str(self.proc / 'file-nr'))
             .replace('/proc/net/snmp', str(self.proc / 'net/snmp')).replace('/proc/net/netstat', str(self.proc / 'net/netstat'))
             .replace('/proc/sys/net/ipv4/ip_forward', str(self.proc / 'ip_forward')).replace('/proc/sys/net/ipv6/conf/all/forwarding', str(self.proc / 'ipv6_forwarding'))
+            .replace('/proc/pressure/', str(self.proc / 'pressure') + '/').replace('/proc/diskstats', str(self.proc / 'diskstats'))
+            .replace('/proc/sys/kernel/random/entropy_avail', str(self.proc / 'entropy_avail'))
+            .replace('/tmp/nightfall/dns-observer.map', str(self.base / 'observer.map'))
+            .replace('/usr/libexec/nightfall-tg-store-lib', str(self.base / 'tg-store'))
+            .replace('/etc/init.d/miniupnpd', str(self.base / 'miniupnpd')).replace('/etc/init.d/zapret', str(self.base / 'zapret'))
             .replace('/tmp/dhcp.leases', str(self.base / 'dhcp.leases'))
             .replace('/proc/net/udp', str(self.proc / 'net/udp'))
             .replace('/proc/net/tcp', str(self.proc / 'net/tcp'))
@@ -106,10 +111,10 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(result['version'], '0.2.0')
-        self.assertEqual(len(result['checks']), 75)
+        self.assertEqual(result['version'], '0.3.0')
+        self.assertEqual(len(result['checks']), 100)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 75)
+        self.assertEqual(len(checks), 100)
         return result, checks
 
     def test_local(self):
@@ -137,23 +142,53 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['usb']['code'], 'usb_none')
         self.assertFalse((self.base / 'calls').exists())
 
+    def test_v030(self):
+        (self.proc / 'pressure').mkdir()
+        for kind in ('cpu','memory','io'):
+            (self.proc / 'pressure' / kind).write_text('some avg10=1.25 avg60=0.00 avg300=0.00 total=42\n')
+        (self.proc / 'entropy_avail').write_text('256\n')
+        (self.proc / 'diskstats').write_text('8 0 SECRET 10 0 0 0 20 0 0 0 2 0 0\n')
+        (self.base / 'observer.map').write_text('192.0.2.1|SECRET|1797600000|192.0.2.2|SECRET\n')
+        (self.base / 'tg-store').touch()
+        self.stub('uci', 'printf "%s\\n" "firewall.@zone[0]=zone" "firewall.@zone[0].name=wan" "firewall.@zone[0].input=ACCEPT" "firewall.@redirect[0]=redirect"')
+        self.stub('dmesg', 'printf "%s\\n" "Out of memory: Killed process SECRET" "NETDEV WATCHDOG: SECRET"')
+        self.stub('wg', 'case "$*" in "show interfaces") echo wg0;; "show all latest-handshakes") printf "wg0 SECRET 1797499990\\nwg0 SECRET 0\\n";; *) exit 1;; esac')
+        _, c = self.scan()
+        expected = {"cpu_pressure":125,"memory_pressure":125,"io_pressure":125,"entropy":256,"block_entries":1,"block_reads":10,"block_writes":20,"block_inflight":2,"wan_accept":1,"firewall_redirects":1,"wg_peers":2,"wg_recent":1,"oom_log":1,"network_log":1,"observer_entries":1,"telegram_component":1}
+        for name, value in expected.items():
+            self.assertEqual(c[name]['value'], value, name)
+        self.assertEqual(c['wan_accept']['status'],'warning')
+        self.assertEqual(c['oom_log']['status'],'warning')
+        self.assertFalse((self.base / 'calls').exists())
+        (self.proc / 'pressure/cpu').write_text('some avg10=101.00\n')
+        (self.proc / 'diskstats').write_text('SECRET\n')
+        _, c = self.scan()
+        self.assertEqual(c['cpu_pressure']['status'],'unknown')
+        self.assertEqual(c['block_reads']['status'],'unknown')
+
     def test_priority_network(self):
         for name, rows in {
             'udp': [('0035','07'),('0043','07'),('0035','01')],
             'udp6': [('0223','07'),('0035','07')],
-            'tcp': [('0035','0A'),('0035','01')], 'tcp6': []
+            'tcp': [('0035','0A'),('0035','01'),('0016','0A'),('0050','0A'),('01BB','0A')], 'tcp6': []
         }.items():
             (self.proc / 'net' / name).write_text('sl local_address rem_address st\n' + ''.join(
                 f'{i}: 00000000:{port} 00000000:0000 {state}\n' for i,(port,state) in enumerate(rows)))
         (self.base / 'dhcp.leases').write_text('1797600000 aa:bb:cc:dd:ee:ff 192.0.2.1 SECRET *\n1797400000 aa:bb:cc:dd:ee:ee 192.0.2.2 SECRET *\n0 aa:bb:cc:dd:ee:aa 192.0.2.3 SECRET *\n')
         self.stub('jsonfilter', 'case "$2" in "@.l3_device") echo eth0;; "@[*].disabled") printf "false\\ntrue\\n";; "@[*].pending") printf "false\\nfalse\\n";; *) while IFS= read -r state; do printf "%s\\n" "$state"; done;; esac')
-        self.stub('iw', 'case "$*" in dev) printf "phy#0\\n Interface wlan0\\n  type AP\\n  channel 1 (2412 MHz), width: 20 MHz\\n Interface wlan1\\n  type managed\\n  channel 36 (5180 MHz), width: 80 MHz\\n";; "dev wlan0 station dump") printf "Station aa:bb:cc:dd:ee:ff (on wlan0)\\nStation aa:bb:cc:dd:ee:ee (on wlan0)\\n";; *) exit 1;; esac')
+        self.stub('iw', 'case "$*" in dev) printf "phy#0\\n Interface wlan0\\n  type AP\\n  channel 1 (2412 MHz), width: 20 MHz\\n Interface wlan1\\n  type managed\\n  channel 36 (5180 MHz), width: 80 MHz\\n";; "dev wlan0 station dump") printf "Station aa:bb:cc:dd:ee:ff (on wlan0)\\n signal: -80 dBm\\n tx retries: 17\\nStation aa:bb:cc:dd:ee:ee (on wlan0)\\n signal: -55 dBm\\n tx retries: 3\\n";; *) exit 1;; esac')
         self.stub('ip', 'case "$*" in "-4 route show table main") printf "default via SECRET\\n192.0.2.0/24 dev eth0\\n";; "-6 route show table main") echo "fe80::/64 dev eth0";; "-4 rule show"|"-6 rule show") printf "0: from all lookup local\\n32766: from all lookup main\\n";; "-4 neigh show") echo "192.0.2.2 dev eth0 FAILED";; "-6 neigh show") echo "fe80::1 dev eth0 INCOMPLETE";; "-4 addr show dev eth0 scope global") echo " inet 192.0.2.1/24 scope global eth0";; "-6 addr show dev eth0 scope global") :;; "-4 route show default") echo "default via SECRET";; *) :;; esac')
         result, c = self.scan()
         expected = {"wifi_disabled":1,"wifi_pending":0,"wifi_ap":1,"wifi_sta":1,"wifi_channels":2,"wifi_clients":2,"wifi_width":80,"dns_udp":2,"dns_tcp":1,"dhcp4_socket":1,"dhcp6_socket":1,"dhcp_leases":2,"dhcp_expired":1,"routes4":2,"routes6":1,"rules4":2,"rules6":2,"neighbors_unresolved":2,"wan_addresses4":1,"wan_addresses6":0}
         for name, value in expected.items():
             self.assertEqual(c[name]['value'], value, name)
         self.assertEqual(c['wan_addresses6']['status'], 'unknown')
+        self.assertEqual(c['neighbors_unresolved']['details'], {'failed4':1,'incomplete4':0,'failed6':0,'incomplete6':1})
+        self.assertEqual(c['wifi_weak']['value'],1)
+        self.assertEqual(c['wifi_weak']['status'],'warning')
+        self.assertEqual(c['wifi_retries']['value'],20)
+        for name in ('ssh_port','http_port','https_port'):
+            self.assertEqual(c[name]['value'],1,name)
         self.assertNotIn('192.0.2.', json.dumps(result))
         self.assertNotIn('aa:bb:', json.dumps(result))
         self.assertNotIn('wlan0', json.dumps(result))
@@ -162,7 +197,7 @@ class ScanTest(unittest.TestCase):
         (self.proc / 'net/udp6').unlink()
         (self.base / 'dhcp.leases').write_text('SECRET\n')
         _, c = self.scan()
-        for name in ('wifi_ap','wifi_clients','dns_udp','dhcp6_socket','dhcp_leases','dhcp_expired'):
+        for name in ('wifi_ap','wifi_clients','wifi_weak','wifi_retries','dns_udp','dhcp6_socket','dhcp_leases','dhcp_expired'):
             self.assertEqual(c[name]['status'], 'unknown', name)
         self.assertEqual(c['dhcp4_socket']['value'],1)
 

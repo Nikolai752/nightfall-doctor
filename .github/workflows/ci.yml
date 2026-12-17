@@ -19,6 +19,7 @@ jobs:
           busybox ash install.sh --help
           busybox ash uninstall.sh --help
           python3 tests/test_scan.py
+          python3 tests/test_install.py
       - name: JavaScript syntax and menu JSON
         run: |
           node tests/test_view.js

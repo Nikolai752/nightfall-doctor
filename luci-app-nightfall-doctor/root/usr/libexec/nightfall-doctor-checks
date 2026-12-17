@@ -531,7 +531,9 @@ check_logs() {
     local raw count buckets
     if command -v timeout >/dev/null 2>&1 && command -v dmesg >/dev/null 2>&1 && command -v tail >/dev/null 2>&1 &&
        raw=$(timeout 2 dmesg 2>/dev/null); then
-        count=$(printf '%s\n' "$raw" | tail -n 200 | awk '{
+        kernel_tail=$(printf '%s\n' "$raw" | tail -n 200)
+        kernel_tail_available=1
+        count=$(printf '%s\n' "$kernel_tail" | awk '{
             s=tolower($0); if(s ~ /buffer i\/o error|blk_update_request: i\/o error|end_request: i\/o error|critical medium error|ext4-fs error|ubifs error|exfat-fs.*error/) n++
         } END{print n+0}')
         if is_uint "$count"; then
@@ -561,6 +563,7 @@ check_optional_service() {
     outcome=0; boolean_state "$states" || outcome=$?
     counts=$(boolean_counts "$states")
     running=${counts%% *}; instances=${counts#* }
+    if [ "$id" = podkop ] && is_uint "$running"; then podkop_running_total=$running; fi
     case "$outcome" in
         0) emit "$id" ok vpn_service_running null "running=$running" "instances=$instances" ;;
         1) emit "$id" unknown optional_stopped null "running=$running" "instances=$instances" ;;
@@ -588,6 +591,7 @@ check_vpn() {
         else
             local total
             total=$(printf '%s\n' "$state" | awk '$0=="true"||$0=="1"||$0=="false"||$0=="0"{n++}END{print n+0}')
+            steer_down_total=$((total-count))
             if [ "$count" -eq 0 ]; then emit steer unknown steer_no_up null "outputs_total=$total"
             else emit steer ok steer_up_count "$count" "outputs_total=$total"; fi
         fi
@@ -895,21 +899,34 @@ EOF
     if is_uint "$width" && [ "$width" -gt 0 ]; then emit wifi_width ok wifi_width_mhz "$width"
     else priority_unknown wifi_width; fi
     if ! is_uint "$ap" || [ "$ap" -gt 4 ]; then priority_unknown wifi_clients; return; fi
-    if [ "$ap" = 0 ]; then emit wifi_clients ok wifi_client_count 0; return; fi
+    if [ "$ap" = 0 ]; then wifi_weak_total=0; wifi_retry_total=0; emit wifi_clients ok wifi_client_count 0; return; fi
     names=$(printf '%s\n' "$output" | awk '$1=="Interface"{name=$2;next}$1=="type"&&$2=="AP"&&NF==2{print name}')
     count=0
+    local raw metrics weak retry weak_valid=1 retry_valid=1 weak_sum=0 retry_sum=0
     # Names are derived only from iw and checked before invocation; never evaluated.
     for name in $names; do
         case "$name" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) bad=1; break;; esac
         [ "${#name}" -le 15 ] || { bad=1; break; }
         count=$((count+1))
         [ "$count" -le "$ap" ] || { bad=1; break; }
-        if ! n=$(timeout 1 iw dev "$name" station dump 2>/dev/null); then bad=1; break; fi
-        n=$(printf '%s\n' "$n" | awk '$1=="Station"{if(NF<2)bad=1;else n++}END{if(!bad)print n+0}')
+        if ! raw=$(timeout 1 iw dev "$name" station dump 2>/dev/null); then bad=1; break; fi
+        n=$(printf '%s\n' "$raw" | awk '$1=="Station"{if(NF<2)bad=1;else n++}END{if(!bad)print n+0}')
+        # Count only complete per-station measurements; no identifiers leave this function.
+        metrics=$(printf '%s\n' "$raw" | awk '
+            $1=="Station"{stations++;sig=0;ret=0;next}
+            stations&&$1=="signal:"&&!sig&&$2~/^-[0-9]+$/&&$2+0>=-127&&$2+0<=0{sig=1;signals++;if($2+0<=-75)weak++}
+            stations&&$1=="tx"&&$2=="retries:"&&!ret&&$3~/^[0-9]+$/&&length($3)<=10{ret=1;retries++;sum+=$3}
+            END{printf "%s %s\n",(stations==signals?weak+0:"x"),(stations==retries&&sum<=9999999999?sprintf("%.0f",sum):"x")}')
+        weak=${metrics%% *}; retry=${metrics#* }
+        if is_uint "$weak"; then weak_sum=$((weak_sum+weak)); else weak_valid=0; fi
+        if is_uint "$retry"; then retry_sum=$(awk -v a="$retry_sum" -v b="$retry" 'BEGIN{printf "%.0f\n",a+b}'); else retry_valid=0; fi
         is_uint "$n" || { bad=1; break; }
         sum=$((sum+n))
     done
-    if [ "$bad" = 0 ] && [ "$count" = "$ap" ]; then emit_counter wifi_clients wifi_client_count "$sum"
+    if [ "$bad" = 0 ] && [ "$count" = "$ap" ]; then
+        emit_counter wifi_clients wifi_client_count "$sum"
+        [ "$weak_valid" = 0 ] || wifi_weak_total=$weak_sum
+        [ "$retry_valid" = 0 ] || wifi_retry_total=$retry_sum
     else priority_unknown wifi_clients; fi
 }
 socket_count() {
@@ -967,8 +984,20 @@ check_priority_routing() {
     a=$(timeout 1 ip -4 neigh show 2>/dev/null) || valid=0
     b=$(timeout 1 ip -6 neigh show 2>/dev/null) || valid=0
     if [ "$valid" = 1 ]; then
-        n=$(printf '%s\n%s\n' "$a" "$b" | awk 'NF&&($NF=="FAILED"||$NF=="INCOMPLETE"){n++}END{print n+0}')
-        emit_counter neighbors_unresolved neighbor_unresolved_count "$n"
+        local v4f v4i v6f v6i
+        n=$(printf '%s\n' "$a" | awk '{for(i=1;i<=NF;i++){if($i=="FAILED"){f++;break}if($i=="INCOMPLETE"){p++;break}}}END{print f+0,p+0}')
+        IFS=' ' read -r v4f v4i <<EOF
+$n
+EOF
+        n=$(printf '%s\n' "$b" | awk '{for(i=1;i<=NF;i++){if($i=="FAILED"){f++;break}if($i=="INCOMPLETE"){p++;break}}}END{print f+0,p+0}')
+        IFS=' ' read -r v6f v6i <<EOF
+$n
+EOF
+        if is_uint "$v4f" && is_uint "$v4i" && is_uint "$v6f" && is_uint "$v6i"; then
+            n=$(awk -v a="$v4f" -v b="$v4i" -v c="$v6f" -v d="$v6i" 'BEGIN{printf "%.0f\n",a+b+c+d}')
+            if is_uint "$n"; then emit neighbors_unresolved ok neighbor_unresolved_count "$n" "failed4=$v4f" "incomplete4=$v4i" "failed6=$v6f" "incomplete6=$v6i"
+            else priority_unknown neighbors_unresolved; fi
+        else priority_unknown neighbors_unresolved; fi
     else priority_unknown neighbors_unresolved; fi
     case "$wan_device" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) valid=0;; *) valid=1;; esac
     [ "${#wan_device}" -le 15 ] || valid=0
@@ -978,4 +1007,107 @@ check_priority_routing() {
             emit_presence_count "wan_addresses$family" "wan_address${family}_count" "$n"
         else priority_unknown "wan_addresses$family"; fi
     done
+}
+
+# v0.3: passive, bounded observations, with no raw configuration or identifiers exported.
+pressure_bp() {
+    awk '$1=="some"{for(i=2;i<=NF;i++)if($i~/^avg10=[0-9]+(\.[0-9]+)?$/){split($i,a,"=");if(a[2]+0<=100)printf "%.0f\n",a[2]*100;exit}}' "$1" 2>/dev/null
+}
+optional_running_count() {
+    local service="$1" reply states totals
+    command -v ubus >/dev/null 2>&1 && command -v jsonfilter >/dev/null 2>&1 || return 1
+    reply=$(ubus -t 1 call service list "{\"name\":\"$service\"}" 2>/dev/null) || return 1
+    states=$(printf '%s\n' "$reply" | jsonfilter -e "@.$service.instances[*].running" 2>/dev/null) || return 1
+    totals=$(boolean_counts "$states")
+    [ -n "$totals" ] || return 1
+    printf '%s\n' "${totals%% *}"
+}
+check_v030() {
+    local n kind values entries reads writes inflight raw a b now total recent
+    for kind in cpu memory io; do
+        n=$(pressure_bp "/proc/pressure/$kind")
+        emit_counter "${kind}_pressure" "${kind}_pressure_bp" "$n"
+    done
+    n=$(cat /proc/sys/kernel/random/entropy_avail 2>/dev/null)
+    emit_counter entropy entropy_bits "$n"
+    values=$(awk '
+        NF==0{next}
+        NF<14||$1!~/^[0-9]+$/||$2!~/^[0-9]+$/||$4!~/^[0-9]+$/||$8!~/^[0-9]+$/||$12!~/^[0-9]+$/{bad=1;next}
+        {n++;r+=$4;w+=$8;i+=$12}
+        END{if(!bad&&n)printf "%d %.0f %.0f %.0f\n",n,r,w,i;else exit 1}' /proc/diskstats 2>/dev/null) || values=''
+    IFS=' ' read -r entries reads writes inflight <<EOF
+$values
+EOF
+    emit_counter block_entries block_entry_count "$entries"
+    emit_counter block_reads block_read_count "$reads"
+    emit_counter block_writes block_write_count "$writes"
+    emit_counter block_inflight block_inflight_count "$inflight"
+    if is_uint "$wifi_weak_total"; then
+        if [ "$wifi_weak_total" -gt 0 ]; then emit wifi_weak warning wifi_weak_count "$wifi_weak_total"
+        else emit wifi_weak ok wifi_weak_count 0; fi
+    else priority_unknown wifi_weak; fi
+    emit_counter wifi_retries wifi_retry_count "$wifi_retry_total"
+    n=$(socket_count 0016 0A /proc/net/tcp /proc/net/tcp6); emit_counter ssh_port ssh_listener_count "$n"
+    n=$(socket_count 0050 0A /proc/net/tcp /proc/net/tcp6); emit_counter http_port http_listener_count "$n"
+    n=$(socket_count 01BB 0A /proc/net/tcp /proc/net/tcp6); emit_counter https_port https_listener_count "$n"
+    if [ -e /etc/init.d/miniupnpd ]; then
+        n=$(optional_running_count miniupnpd); emit_counter upnp upnp_running_count "$n"
+    else emit upnp skipped optional_absent; fi
+    values=''
+    if command -v timeout >/dev/null 2>&1 && command -v uci >/dev/null 2>&1 &&
+        raw=$(timeout 1 uci -q show firewall 2>/dev/null); then
+        values=$(printf '%s\n' "$raw" | awk -v q="'" '
+            function val(s){if(substr(s,1,1)==q&&substr(s,length(s),1)==q)return substr(s,2,length(s)-2);return s}
+            /^firewall\./{
+                i=index($0,"=");if(!i)next
+                k=substr($0,1,i-1);v=val(substr($0,i+1))
+                n=split(k,part,/\./);if(part[1]!="firewall"||part[2]=="")next
+                section=part[1]"."part[2]
+                if(n==2){if(v=="zone")zones[section]=1;else if(v=="redirect")redirects++;seen++}
+                if(n==3&&part[3]=="name")name[section]=v
+                if(n==3&&part[3]=="input")input[section]=v
+            }
+            END{if(seen){for(k in zones)if(name[k]=="wan"){wan++;if(toupper(input[k])=="ACCEPT")accept++}
+                printf "%s %d\n",(wan?accept+0:"x"),redirects}}')
+    fi
+    a=${values%% *}; b=${values#* }
+    if is_uint "$a"; then
+        if [ "$a" -gt 0 ]; then emit wan_accept warning wan_accept_count "$a"; else emit wan_accept ok wan_accept_count 0; fi
+    else priority_unknown wan_accept; fi
+    emit_counter firewall_redirects firewall_redirect_count "$b"
+    if command -v steer >/dev/null 2>&1; then emit_counter steer_down steer_down_count "$steer_down_total"; else emit steer_down skipped optional_absent; fi
+    if ! command -v wg >/dev/null 2>&1; then
+        emit wg_peers skipped optional_absent; emit wg_recent skipped optional_absent
+    elif command -v timeout >/dev/null 2>&1 && raw=$(timeout 1 wg show all latest-handshakes 2>/dev/null); then
+        now=$(date +%s 2>/dev/null)
+        values=$(printf '%s\n' "$raw" | awk -v now="$now" '
+            NF==0{next}
+            NF!=3||$3!~/^[0-9]+$/||length($3)>10{bad=1;next}
+            {n++;if($3+0>0&&$3+0<=now&&now-$3<=180)recent++}
+            END{if(!bad)printf "%d %s\n",n,(now>=1700000000&&now<=4102444800?recent+0:"x")}') 
+        total=${values%% *}; recent=${values#* }
+        emit_counter wg_peers wg_peer_count "$total"; emit_counter wg_recent wg_recent_count "$recent"
+    else priority_unknown wg_peers; priority_unknown wg_recent; fi
+    if [ -e /etc/init.d/podkop ]; then emit_counter podkop_instances podkop_running_count "$podkop_running_total"; else emit podkop_instances skipped optional_absent; fi
+    if [ -e /etc/init.d/zapret ] || [ -e /etc/init.d/zapret2 ]; then
+        a=0;b=0
+        if [ -e /etc/init.d/zapret ]; then a=$(optional_running_count zapret); fi
+        if [ -e /etc/init.d/zapret2 ]; then b=$(optional_running_count zapret2); fi
+        if is_uint "$a" && is_uint "$b"; then n=$((a+b)); emit_counter zapret zapret_running_count "$n"; else priority_unknown zapret; fi
+    else emit zapret skipped optional_absent; fi
+    if [ "$kernel_tail_available" = 1 ]; then
+        n=$(printf '%s\n' "$kernel_tail" | awk '{s=tolower($0);if(s~/out of memory:|oom-kill:|invoked oom-killer|memory cgroup out of memory/)n++}END{print n+0}')
+        if is_uint "$n" && [ "$n" -gt 0 ]; then emit oom_log warning oom_log_count "$n"; else emit_counter oom_log oom_log_count "$n"; fi
+        n=$(printf '%s\n' "$kernel_tail" | awk '{s=tolower($0);if(s~/netdev watchdog:|transmit queue.*timed out|tx timeout/)n++}END{print n+0}')
+        if is_uint "$n" && [ "$n" -gt 0 ]; then emit network_log warning network_log_count "$n"; else emit_counter network_log network_log_count "$n"; fi
+    else priority_unknown oom_log; priority_unknown network_log; fi
+    now=$(date +%s 2>/dev/null)
+    if is_uint "$now" && [ "$now" -ge 1700000000 ] && [ "$now" -le 4102444800 ] &&
+        command -v timeout >/dev/null 2>&1 && [ -f /tmp/nightfall/dns-observer.map ] && [ ! -L /tmp/nightfall/dns-observer.map ]; then
+        n=$(timeout 1 awk -F'|' -v now="$now" 'NF==0{next}NF<4||$3!~/^[0-9]+$/||length($3)>10{bad=1;next}$3+0>now{n++}END{if(!bad)print n+0;else exit 1}' /tmp/nightfall/dns-observer.map 2>/dev/null)
+        emit_counter observer_entries observer_entry_count "$n"
+    else priority_unknown observer_entries; fi
+    if [ -f /usr/libexec/nightfall-tg-store-lib ] && [ ! -L /usr/libexec/nightfall-tg-store-lib ]; then
+        emit telegram_component ok telegram_component_present 1
+    else emit telegram_component skipped optional_absent; fi
 }
