@@ -1,5 +1,25 @@
 # История изменений
 
+## v0.2.0 — готовится / unreleased
+
+### Русский
+
+- **Добавлено:** восемь проверок — шлюз, часы, uptime, разброс RTT, MTU WAN, RX/TX ошибки и drops, время DNS, Ethernet. Всего 45 проверок в девяти категориях.
+- **Добавлено:** четыре вкладки подробного окна, числовые детали, связанные проверки, источники измерений, логический обзор подключения.
+- **Улучшено:** обработка ответов BusyBox ping, раздельное отображение накопленных счётчиков и текущего статуса, перенос длинных названий на мобильных экранах.
+- **Совместимость:** старые сохранённые 37-пунктовые отчёты не переписываются; новые сведения строго валидируются, без новых RPC-методов и сырых данных.
+- **Ограничения:** MTU пути, точная синхронизация NTP, фактический VPN-маршрут и длительный джиттер не проверяются; аппаратные тесты новой версии остаются обязательными.
+
+### English
+
+- **Added:** eight checks — gateway, clock, uptime, RTT variation, WAN MTU, RX/TX error/drop counters, DNS elapsed time and Ethernet. 45 checks in nine categories.
+- **Added:** four detail panes, recorded numeric evidence, related checks, technical sources and logical connection overview.
+- **Improved:** BusyBox ping reply parsing, distinction between cumulative counters and live status, mobile wrapping.
+- **Compatibility:** existing 37-check browser archives remain intact; new fields are allowlisted without new RPC methods or raw data.
+- **Limitations:** no path MTU, verified NTP synchronization, actual VPN path or long-term jitter testing. New device validation remains required.
+
+---
+
 ## v0.1.0 — 17.12.2026
 
 ### Русский

@@ -1,6 +1,6 @@
 # Nightfall Doctor
 
-![Nightfall Doctor — 37 checks, nine categories](docs/assets/banner.svg)
+![Nightfall Doctor — 45 checks, nine categories](docs/assets/banner.svg)
 
 [![CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -24,10 +24,22 @@ First release: [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/
 
 ## Features
 
+> **v0.2.0 Advanced Diagnostics — release candidate.** 45 checks, expanded detail windows, related evidence and a logical connection overview. The published package remains [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0). See the [draft release notes](docs/RELEASE-NOTES-v0.2.0.md); device validation of the new build is pending.
+
+### New in v0.2.0
+
+- 45 checks instead of 37: gateway, clock, uptime, RTT variation, WAN MTU, interface error/drop counters, DNS response time and observable Ethernet links.
+- Four detail panes per check: Details, History, Analysis and Technical. Recorded measurements and related checks come from the selected report.
+- Logical WAN → default route → gateway → public ICMP → DNS overview, not a traceroute or proof of client/VPN routing.
+- Existing 0.1.0/0.1.0-dev reports retain their original 37 results; missing measurements are never fabricated.
+- No addresses, device names, VPN keys or raw logs in exported JSON. Clock plausibility is not NTP synchronization, cumulative counters are not live packet loss, and configured MTU is not path MTU.
+
+### Base capabilities
+
 - Local checks: available `/overlay` space (when separately mounted), available RAM, IPv4/IPv6 default routes in the main table, presence of `apk`/`opkg` and `ubus` executables.
 - Local WAN/LAN interface status (standard logical names only), and presence of the standard inet fw4 table. Missing interfaces are unknown, and table presence is not proof of firewall safety.
 - Local procd instance state for dnsmasq and odhcpd, and aggregate netifd radio state. Missing or intentionally disabled radios are not treated as faults. This does not establish DHCP lease delivery or AP functionality.
-- Optional active checks: router-originated ICMP to `1.1.1.1` and DNS lookup of `example.com` using the router resolver. Each uses a four-second timeout when available.
+- Optional active checks: router-originated ICMP to `1.1.1.1`, DNS lookup of `example.com` using the router resolver, and a short bounded gateway probe when a unique IPv4 main-table next-hop is available. RTT variation and DNS time reuse existing probes.
 - Narrow rpcd API, LuCI page under **Status → Nightfall Doctor**, explicit scan buttons, JSON export with fixed fields and no raw system logs, addresses, tokens or configuration dumps.
 - No automatic fixes, configuration writes or package modifications during a scan. No router-side persistent data or background activity.
 
@@ -60,7 +72,7 @@ Responsive status cards, a coverage indicator, categorized checks and issue/unve
 
 Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
 
-Compact check tiles open a detail dialog. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; opt-in browser storage survives a page reload; no router-side history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
+Compact check tiles open a four-pane detail dialog with recorded measurements, related checks, explanations, recommendations and technical sources. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; opt-in browser storage survives a page reload; no router-side history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
 
 ## Compatibility
 

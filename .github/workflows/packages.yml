@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       prepare_release:
-        description: 'Prepare draft v0.1.0 after both package builds succeed (main only)'
+        description: 'Prepare draft v0.2.0 after both package builds succeed (main only)'
         type: boolean
         default: false
 permissions:
@@ -83,21 +83,28 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: nightfall-doctor-*
           path: release-input
+      - name: Verify main CI for the exact release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" --jq '.workflow_runs | map(select(.head_branch == "main" and .conclusion == "success")) | length' | grep -Eq '^[1-9][0-9]*$'
       - name: Verify and prepare release assets
         run: |
           set -eu
-          grep -qx 'PKG_VERSION:=0.1.0' luci-app-nightfall-doctor/Makefile
+          grep -qx 'PKG_VERSION:=0.2.0' luci-app-nightfall-doctor/Makefile
           mkdir release-dist
           (cd release-input/nightfall-doctor-25.12.6-apk && sha256sum -c SHA256SUMS)
           (cd release-input/nightfall-doctor-24.10.7-ipk && sha256sum -c SHA256SUMS)
-          cp release-input/nightfall-doctor-25.12.6-apk/luci-app-nightfall-doctor-0.1.0-r1.apk release-dist/
-          cp release-input/nightfall-doctor-24.10.7-ipk/luci-app-nightfall-doctor_0.1.0-r1_all.ipk release-dist/
+          cp release-input/nightfall-doctor-25.12.6-apk/luci-app-nightfall-doctor-0.2.0-r1.apk release-dist/
+          cp release-input/nightfall-doctor-24.10.7-ipk/luci-app-nightfall-doctor_0.2.0-r1_all.ipk release-dist/
           cp install.sh uninstall.sh release-dist/
           (cd release-dist && sha256sum *.apk *.ipk install.sh uninstall.sh > SHA256SUMS)
       - name: Create draft release for owner review
@@ -105,16 +112,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          if gh release view v0.1.0 >/dev/null 2>&1; then
-            echo 'Release v0.1.0 already exists; refusing to replace it.' >&2
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            echo 'Release v0.2.0 already exists; refusing to replace it.' >&2
             exit 1
           fi
-          existing=$(git ls-remote --tags origin refs/tags/v0.1.0)
+          existing=$(git ls-remote --tags origin refs/tags/v0.2.0)
           if [ -n "$existing" ]; then
-            echo 'Tag v0.1.0 already exists; review it manually before creating a release.' >&2
+            echo 'Tag v0.2.0 already exists; review it manually before creating a release.' >&2
             exit 1
           fi
-          gh release create v0.1.0 --target "$GITHUB_SHA" --draft \
-            --title "Nightfall Doctor v0.1.0" \
-            --notes-file docs/RELEASE-NOTES-v0.1.0.md \
+          gh release create v0.2.0 --target "$GITHUB_SHA" --draft \
+            --title "Nightfall Doctor v0.2.0" \
+            --notes-file docs/RELEASE-NOTES-v0.2.0.md \
             release-dist/*

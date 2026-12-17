@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
   <title id="title">Nightfall Doctor — OpenWrt diagnostics</title>
-  <desc id="desc">37 checks, nine categories, read-only diagnostics. Official project mark.</desc>
+  <desc id="desc">45 checks, nine categories, read-only diagnostics. Official project mark.</desc>
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#122038"/><stop offset="1" stop-color="#164b59"/>
@@ -27,14 +27,14 @@
     <text x="54" y="192" fill="#d8eaf2" font-size="26" font-weight="500">Диагностический центр роутера</text>
     <text x="55" y="225" fill="#a8c8d6" font-size="18">Read-only router diagnostics · No background daemon</text>
     <rect x="54" y="269" width="172" height="39" rx="19" fill="#25495b" stroke="#56828f"/>
-    <text x="140" y="294" fill="#e1f3f9" font-size="16" font-weight="600" text-anchor="middle">v0.1.0</text>
+    <text x="140" y="294" fill="#e1f3f9" font-size="16" font-weight="600" text-anchor="middle">v0.2.0</text>
     <rect x="239" y="269" width="195" height="39" rx="19" fill="#25495b" stroke="#56828f"/>
     <text x="336" y="294" fill="#e1f3f9" font-size="16" text-anchor="middle">APK / IPK</text>
     <rect x="447" y="269" width="189" height="39" rx="19" fill="#25495b" stroke="#56828f"/>
     <text x="541" y="294" fill="#e1f3f9" font-size="16" text-anchor="middle">RU / EN</text>
     <g transform="translate(862 41)">
       <rect width="366" height="82" rx="14" fill="#132f40" stroke="#396979"/>
-      <text x="23" y="51" fill="#84efd6" font-size="44" font-weight="700">37</text>
+      <text x="23" y="51" fill="#84efd6" font-size="44" font-weight="700">45</text>
       <text x="110" y="37" fill="#f1f8fb" font-size="19" font-weight="600">Проверок</text>
       <text x="110" y="61" fill="#a8c8d6" font-size="14">Diagnostic checks</text>
     </g>
