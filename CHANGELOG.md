@@ -1,5 +1,25 @@
 # История изменений
 
+## v0.2.0 — 17.12.2026
+
+### Русский
+
+- **Добавлено:** 38 новых проверок: 8 базовых, 10 системных/TCP и 20 Wi-Fi, DNS/DHCP и маршрутизации. Всего 75 в девяти категориях.
+- **Добавлено:** четыре вкладки подробного окна, числовые детали, связанные проверки, источники измерений, логический обзор подключения.
+- **Улучшено:** обработка ответов BusyBox ping, раздельное отображение накопленных счётчиков и текущего статуса, перенос длинных названий на мобильных экранах.
+- **Совместимость:** старые сохранённые 37-пунктовые отчёты не переписываются; новые сведения строго валидируются, без новых RPC-методов и сырых данных.
+- **Ограничения:** MTU пути, точная синхронизация NTP, фактический VPN-маршрут и длительный джиттер не проверяются; APK и 75 CLI-результатов подтверждены на OpenWrt 25.12.6; нативный IPK и новый UI на устройстве ещё не проверены.
+
+### English
+
+- **Added:** 38 new checks: 8 baseline, 10 system/TCP and 20 Wi-Fi, DNS/DHCP and routing checks. 75 checks in nine categories.
+- **Added:** four detail panes, recorded numeric evidence, related checks, technical sources and logical connection overview.
+- **Improved:** BusyBox ping reply parsing, distinction between cumulative counters and live status, mobile wrapping.
+- **Compatibility:** existing 37-check browser archives remain intact; new fields are allowlisted without new RPC methods or raw data.
+- **Limitations:** no path MTU, verified NTP synchronization, actual VPN path or long-term jitter testing. APK upgrade and all 75 CLI results confirmed on OpenWrt 25.12.6; native IPK and real-device UI remain unverified.
+
+---
+
 ## v0.1.0 — 17.12.2026
 
 ### Русский
@@ -49,3 +69,11 @@
 - Does not change router settings or run a background collector.
 - VPN, routes and service status are diagnostic indicators, not guarantees of end-to-end connectivity.
 - APK tested on OpenWrt 25.12.6; IPK built for 24.10.7 but native IPK testing is still pending.
+
+Дополнительные 10 локальных проверок: задачи ядра, ожидание I/O, OOM, изменённые страницы памяти, использование файловых дескрипторов ядра, TCP-сокеты, повторные передачи TCP, TCP ListenDrops, пересылка IPv4 и IPv6. Накопительные счётчики не доказывают текущую неисправность; в истории сохраняется и ранний тестовый отчёт из 45 проверок.
+
+Ten additional local checks: kernel tasks, blocked tasks, OOM kills, dirty memory, kernel file handle usage, local TCP sockets, TCP retransmissions, TCP ListenDrops, IPv4 and IPv6 forwarding. Cumulative counters do not establish current faults. Earlier 45-check development reports are accepted only in saved history.
+
+Ещё 20 приоритетных локальных проверок: 7 Wi-Fi (отключённые и переходные радио, AP/STA, рабочие частоты, подключения станций, ширина канала), 6 DNS/DHCP (UDP/TCP DNS, DHCPv4/v6 сокеты, действующие и истёкшие аренды), 7 маршрутизации (основные таблицы и policy rules IPv4/IPv6, не разрешённые соседи, адреса WAN). Только агрегаты; без внешних запросов, сканирования эфира или выгрузки идентификаторов. При отсутствии инструментов, неполных данных или альтернативной конфигурации не делается вывод о неисправности. Сохранённые тестовые отчёты из 45 и 55 пунктов сохраняют исходное содержимое.
+
+Twenty further passive priority checks: seven Wi-Fi (disabled/pending radios, AP/STA interfaces, operating frequencies, station associations, width), six DNS/DHCP (DNS UDP/TCP sockets, DHCPv4/v6 sockets, current/expired leases), seven routing (IPv4/IPv6 main tables and policy rules, unresolved neighbors, WAN address counts). Aggregate-only, no external probes, RF scan or identifier export. Missing tools or partial evidence are not treated as faults. Saved 45- and 55-check development reports retain their original contents.

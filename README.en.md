@@ -1,6 +1,6 @@
 # Nightfall Doctor
 
-![Nightfall Doctor — 37 checks, nine categories](docs/assets/banner.svg)
+![Nightfall Doctor — 75 checks, nine categories](docs/assets/banner.svg)
 
 [![CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -24,10 +24,22 @@ First release: [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/
 
 ## Features
 
+> **[v0.2.0 Advanced Diagnostics](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0)** — 75 checks, expanded detail windows and connection overview. APK upgrade and all 75 CLI results were verified on OpenWrt 25.12.6 (0.64 s local, 5.91 s network). Native IPK, real-device UI and worst-case RPC timeouts remain unverified. [Release notes](docs/RELEASE-NOTES-v0.2.0.md).
+
+### New in v0.2.0
+
+- 38 new checks: 8 baseline network/system measurements, 10 system/TCP indicators and 20 Wi-Fi, DNS/DHCP and routing observations.
+- Four detail panes per check: Details, History, Analysis and Technical. Recorded measurements and related checks come from the selected report.
+- Logical WAN → default route → gateway → public ICMP → DNS overview, not a traceroute or proof of client/VPN routing.
+- Existing 0.1.0/0.1.0-dev reports retain their original 37 results; missing measurements are never fabricated.
+- No addresses, device names, VPN keys or raw logs in exported JSON. Clock plausibility is not NTP synchronization, cumulative counters are not live packet loss, and configured MTU is not path MTU.
+
+### Base capabilities
+
 - Local checks: available `/overlay` space (when separately mounted), available RAM, IPv4/IPv6 default routes in the main table, presence of `apk`/`opkg` and `ubus` executables.
 - Local WAN/LAN interface status (standard logical names only), and presence of the standard inet fw4 table. Missing interfaces are unknown, and table presence is not proof of firewall safety.
 - Local procd instance state for dnsmasq and odhcpd, and aggregate netifd radio state. Missing or intentionally disabled radios are not treated as faults. This does not establish DHCP lease delivery or AP functionality.
-- Optional active checks: router-originated ICMP to `1.1.1.1` and DNS lookup of `example.com` using the router resolver. Each uses a four-second timeout when available.
+- Optional active checks: router-originated ICMP to `1.1.1.1`, DNS lookup of `example.com` using the router resolver, and a short bounded gateway probe when a unique IPv4 main-table next-hop is available. RTT variation and DNS time reuse existing probes.
 - Narrow rpcd API, LuCI page under **Status → Nightfall Doctor**, explicit scan buttons, JSON export with fixed fields and no raw system logs, addresses, tokens or configuration dumps.
 - No automatic fixes, configuration writes or package modifications during a scan. No router-side persistent data or background activity.
 
@@ -60,7 +72,7 @@ Responsive status cards, a coverage indicator, categorized checks and issue/unve
 
 Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
 
-Compact check tiles open a detail dialog. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; opt-in browser storage survives a page reload; no router-side history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
+Compact check tiles open a four-pane detail dialog with recorded measurements, related checks, explanations, recommendations and technical sources. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; opt-in browser storage survives a page reload; no router-side history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
 
 ## Compatibility
 
@@ -68,14 +80,14 @@ Target releases: OpenWrt 24.10 (opkg) and 25.12 (apk), with LuCI and rpcd instal
 
 ## Package installation
 
-Download the matching package from [release v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0) and transfer it to `/tmp` on your router.
+Download the matching package from [release v0.2.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0) and transfer it to `/tmp` on your router.
 
 | OpenWrt | Package | Device validation |
 | --- | --- | --- |
-| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor-0.1.0-r1.apk) | Tested on 25.12.6 |
-| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor_0.1.0-r1_all.ipk) | SDK 24.10.7; native installation pending |
+| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/luci-app-nightfall-doctor-0.2.0-r1.apk) | Tested on 25.12.6 |
+| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/luci-app-nightfall-doctor_0.2.0-r1_all.ipk) | SDK 24.10.7; native installation pending |
 
-[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/uninstall.sh)
+[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/uninstall.sh)
 
 Verify its SHA-256 against a trusted checksum before installation. Do not disable signature verification globally or add temporary build keys to the system trust store.
 
@@ -122,3 +134,7 @@ Release readiness: [checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), [SDK
 
 Recognized BusyBox crond routine launch messages logged at cron.err are excluded from the error count and reported separately. Other error-level entries, including Steer warnings, remain visible.
 
+
+Ten additional local checks: kernel tasks, blocked tasks, OOM kills, dirty memory, kernel file handle usage, local TCP sockets, TCP retransmissions, TCP ListenDrops, IPv4 and IPv6 forwarding. Cumulative counters do not establish current faults. Earlier 45-check development reports are accepted only in saved history.
+
+Twenty further passive priority checks: seven Wi-Fi (disabled/pending radios, AP/STA interfaces, operating frequencies, station associations, width), six DNS/DHCP (DNS UDP/TCP sockets, DHCPv4/v6 sockets, current/expired leases), seven routing (IPv4/IPv6 main tables and policy rules, unresolved neighbors, WAN address counts). Aggregate-only, no external probes, RF scan or identifier export. Missing tools or partial evidence are not treated as faults. Saved 45- and 55-check development reports retain their original contents.

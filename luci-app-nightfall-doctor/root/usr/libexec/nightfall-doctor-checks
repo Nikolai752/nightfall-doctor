@@ -29,16 +29,25 @@ check_storage() {
         available=''
     fi
     if is_uint "$available"; then
-        emit storage "$(storage_status "$available")" overlay_kib "$available"
+        local total used
+        total=$(printf '%s\n' "$disk" | awk 'NR==2 {print $2}')
+        used=$(printf '%s\n' "$disk" | awk 'NR==2 {print $3}')
+        if is_uint "$total" && is_uint "$used" && [ "$available" -le "$total" ] && [ "$used" -le "$total" ]; then
+            emit storage "$(storage_status "$available")" overlay_kib "$available" "total_kib=$total" "used_kib=$used"
+        else emit storage "$(storage_status "$available")" overlay_kib "$available"; fi
     else
         emit storage unknown overlay_unavailable
     fi
 }
 
 check_memory() {
+    local total
     memory=$(awk '/^MemAvailable:/ {print $2; exit}' /proc/meminfo 2>/dev/null)
+    total=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null)
     if is_uint "$memory"; then
-        emit memory "$(memory_status "$memory")" memory_kib "$memory"
+        if is_uint "$total" && [ "$total" -gt 0 ] && [ "$memory" -le "$total" ]; then
+            emit memory "$(memory_status "$memory")" memory_kib "$memory" "total_kib=$total" "used_kib=$((total-memory))"
+        else emit memory "$(memory_status "$memory")" memory_kib "$memory"; fi
     else
         emit memory unknown memory_unavailable
     fi
@@ -47,6 +56,7 @@ check_memory() {
 check_routes() {
     for family in 4 6; do
         if command -v timeout >/dev/null 2>&1 && routes=$(timeout 2 ip -"$family" route show default 2>/dev/null); then
+            [ "$family" != 4 ] || gateway_routes=$routes
             # Reject blackhole, unreachable, prohibit and throw routes as usable defaults.
             if printf '%s\n' "$routes" | awk '$1=="default" || ($1=="unicast" && $2=="default") { found=1 } END { exit !found }'; then
                 emit "route$family" ok default_present
@@ -79,9 +89,9 @@ check_components() {
 }
 
 check_network() {
-    local output rc loss latency id
+    local output rc loss latency id before after elapsed jitter range min max counts sent received
     if [ "$active" = 0 ]; then
-        for id in ping dns latency loss; do emit "$id" skipped active_disabled; done
+        for id in ping dns latency loss jitter dns_latency; do emit "$id" skipped active_disabled; done
         return
     fi
     if command -v timeout >/dev/null 2>&1 && command -v ping >/dev/null 2>&1; then
@@ -96,21 +106,56 @@ check_network() {
         }')
         if [ "$rc" = 0 ] || { is_uint "$loss" && [ "$loss" -lt 10000 ]; }; then emit ping ok ping_reply
         else emit ping warning ping_no_reply; fi
+        counts=$(printf '%s\n' "$output" | awk '/packets transmitted/ && $1=="3" && $4~/^[0-3]$/ {print $1,$4}')
+        sent=${counts%% *}; received=${counts#* }
+        range=$(printf '%s\n' "$output" | awk -F' = ' '/min\/avg\/max/ && NF==2 {split($2,a,"/");sub(/[[:space:]]+ms$/,"",a[3]);if(a[1]~/^[0-9]+([.][0-9]+)?$/&&a[3]~/^[0-9]+([.][0-9]+)?$/&&a[1]+0<=a[2]+0&&a[2]+0<=a[3]+0&&a[3]+0<=10000)printf "%.0f %.0f\n",a[1]*1000,a[3]*1000}')
+        min=${range%% *}; max=${range#* }
         if is_uint "$loss"; then
-            if [ "$loss" -gt 0 ]; then emit loss warning packet_loss "$loss"
-            else emit loss ok packet_loss "$loss"; fi
+            if [ "$loss" -gt 0 ]; then emit loss warning packet_loss "$loss" "sent=$sent" "received=$received"
+            else emit loss ok packet_loss "$loss" "sent=$sent" "received=$received"; fi
         else emit loss unknown probe_summary_unavailable; fi
         if is_uint "$latency"; then
-            if [ "$latency" -ge 200000 ]; then emit latency warning ping_average_us "$latency"
-            else emit latency ok ping_average_us "$latency"; fi
+            if [ "$latency" -ge 200000 ]; then emit latency warning ping_average_us "$latency" "min_us=$min" "max_us=$max"
+            else emit latency ok ping_average_us "$latency" "min_us=$min" "max_us=$max"; fi
         else emit latency unknown probe_summary_unavailable; fi
+        # Mean absolute difference between consecutive received ICMP RTTs.
+        jitter=$(printf '%s\n' "$output" | awk '
+            /(icmp_seq|seq)=/ && /time=/ {
+                seq=""; ms=""
+                for(i=1;i<=NF;i++){
+                    if($i~/^(icmp_seq|seq)=[0-9]+$/){seq=$i;sub(/^(icmp_seq|seq)=/,"",seq)}
+                    if($i~/^time=[0-9]+([.][0-9]+)?$/ && $(i+1)=="ms"){ms=$i;sub(/^time=/,"",ms)}
+                }
+                if(seq=="" || ms=="" || ms+0>10000) next
+                if(have && seq+0==prevseq+1){d=ms-prev; if(d<0)d=-d;sum+=d;pairs++}
+                prevseq=seq+0;prev=ms+0;have=1
+            }
+            END{if(pairs>0 && pairs<=2)printf "%.0f %d\n",sum*1000/pairs,pairs}')
+        if [ -n "$jitter" ]; then
+            elapsed=${jitter%% *}; id=${jitter#* }
+            if is_uint "$elapsed" && is_uint "$id"; then emit jitter ok rtt_variation_us "$elapsed" "pairs=$id"
+            else emit jitter unknown variation_unavailable; fi
+        else emit jitter unknown variation_unavailable; fi
     else
-        for id in ping latency loss; do emit "$id" unknown probe_unavailable; done
+        for id in ping latency loss jitter; do emit "$id" unknown probe_unavailable; done
     fi
     if command -v timeout >/dev/null 2>&1 && command -v nslookup >/dev/null 2>&1; then
-        if timeout 4 nslookup example.com >/dev/null 2>&1; then emit dns ok dns_reply
-        else emit dns warning dns_no_reply; fi
-    else emit dns unknown probe_unavailable; fi
+        before=$(monotonic_seconds)
+        if timeout 4 nslookup example.com >/dev/null 2>&1; then
+            after=$(monotonic_seconds)
+            emit dns ok dns_reply
+            elapsed=$(awk -v b="$before" -v a="$after" 'BEGIN{if(b~/^[0-9]+([.][0-9]+)?$/ && a~/^[0-9]+([.][0-9]+)?$/ && a+0>=b+0 && (a-b)<=5)printf "%.0f\n",(a-b)*1000}')
+            if is_uint "$elapsed"; then
+                emit dns_latency ok dns_elapsed_ms "$elapsed"
+            else emit dns_latency unknown dns_timing_unavailable; fi
+        else
+            emit dns warning dns_no_reply
+            emit dns_latency unknown dns_timing_unavailable
+        fi
+    else
+        emit dns unknown probe_unavailable
+        emit dns_latency unknown probe_unavailable
+    fi
 }
 
 
@@ -130,6 +175,9 @@ check_interfaces() {
         if ! state=$(printf '%s\n' "$reply" | jsonfilter -e '@.up' 2>/dev/null); then
             emit "$iface" unknown interface_unavailable
             continue
+        fi
+        if [ "$iface" = wan ]; then
+            wan_device=$(printf '%s\n' "$reply" | jsonfilter -e '@.l3_device' 2>/dev/null) || wan_device=''
         fi
         case "$state" in
             true|1) emit "$iface" ok interface_up ;;
@@ -170,7 +218,7 @@ boolean_state() {
 }
 
 check_services() {
-    local service reply states outcome
+    local service reply states outcome counts running instances
     for service in dnsmasq odhcpd; do
         if ! command -v ubus >/dev/null 2>&1 || ! command -v jsonfilter >/dev/null 2>&1; then
             emit "$service" unknown service_tools_unavailable
@@ -186,10 +234,12 @@ check_services() {
         fi
         outcome=0
         boolean_state "$states" || outcome=$?
+        counts=$(boolean_counts "$states")
+        running=${counts%% *}; instances=${counts#* }
         case "$outcome" in
-            0) emit "$service" ok service_running ;;
-            1) emit "$service" warning service_stopped ;;
-            2) emit "$service" warning service_partial ;;
+            0) emit "$service" ok service_running null "running=$running" "instances=$instances" ;;
+            1) emit "$service" warning service_stopped null "running=$running" "instances=$instances" ;;
+            2) emit "$service" warning service_partial null "running=$running" "instances=$instances" ;;
             *) emit "$service" unknown service_unavailable ;;
         esac
     done
@@ -198,7 +248,7 @@ check_services() {
 # netifd reports radio setup, not AP beaconing or client connectivity.
 # Do not assume a down radio is a fault: it may be deliberately disabled.
 check_wireless() {
-    local reply states outcome
+    local reply states outcome counts running instances
     if ! command -v ubus >/dev/null 2>&1 || ! command -v jsonfilter >/dev/null 2>&1; then
         emit wireless unknown wireless_tools_unavailable
         return
@@ -208,12 +258,15 @@ check_wireless() {
         emit wireless unknown wireless_unavailable
         return
     fi
+    wireless_reply=$reply
     outcome=0
     boolean_state "$states" || outcome=$?
+    counts=$(boolean_counts "$states")
+    running=${counts%% *}; instances=${counts#* }
     case "$outcome" in
-        0) emit wireless ok wireless_all_up ;;
-        1) emit wireless unknown wireless_all_down ;;
-        2) emit wireless unknown wireless_mixed ;;
+        0) emit wireless ok wireless_all_up null "radios_up=$running" "radios_total=$instances" ;;
+        1) emit wireless unknown wireless_all_down null "radios_up=$running" "radios_total=$instances" ;;
+        2) emit wireless unknown wireless_mixed null "radios_up=$running" "radios_total=$instances" ;;
         *) emit wireless unknown wireless_unavailable ;;
     esac
 }
@@ -235,25 +288,26 @@ check_load() {
     if ! is_uint "$value"; then
         emit load unknown load_unavailable
     elif [ "$value" -ge 100 ]; then
-        emit load warning load_per_cpu "$value"
+        emit load warning load_per_cpu "$value" "cpus=$cpus"
     else
-        emit load ok load_per_cpu "$value"
+        emit load ok load_per_cpu "$value" "cpus=$cpus"
     fi
 }
 
 # Thermal zones may measure different components. Report only the highest
 # readable nonnegative millidegree value, not a guessed CPU temperature.
 check_temperature() {
-    local zone raw max=''
+    local zone raw max='' sensors=0
     for zone in /sys/class/thermal/thermal_zone*/temp; do
         [ -r "$zone" ] || continue
         IFS= read -r raw < "$zone" || continue
         is_uint "$raw" || continue
         [ "$raw" -le 200000 ] || continue
+        sensors=$((sensors+1))
         if [ -z "$max" ] || [ "$raw" -gt "$max" ]; then max=$raw; fi
     done
     if [ -n "$max" ]; then
-        emit temperature ok thermal_millidegrees "$max"
+        emit temperature ok thermal_millidegrees "$max" "sensors=$sensors"
     else
         emit temperature unknown thermal_unavailable
     fi
@@ -278,16 +332,16 @@ check_conntrack() {
     if ! is_uint "$pct"; then
         emit conntrack unknown conntrack_unavailable
     elif [ "$pct" -ge 9500 ]; then
-        emit conntrack critical conntrack_basis_points "$pct"
+        emit conntrack critical conntrack_basis_points "$pct" "entries=$count" "limit=$limit"
     elif [ "$pct" -ge 8000 ]; then
-        emit conntrack warning conntrack_basis_points "$pct"
+        emit conntrack warning conntrack_basis_points "$pct" "entries=$count" "limit=$limit"
     else
-        emit conntrack ok conntrack_basis_points "$pct"
+        emit conntrack ok conntrack_basis_points "$pct" "entries=$count" "limit=$limit"
     fi
 }
 
 check_tmp() {
-    local disk free
+    local disk free total used
     if awk '$2=="/tmp" && $3=="tmpfs" { found=1 } END { exit !found }' /proc/mounts 2>/dev/null &&
        command -v timeout >/dev/null 2>&1 && disk=$(timeout 2 df -Pk /tmp 2>/dev/null); then
         free=$(printf '%s\n' "$disk" | awk 'NR==2 {print $4}')
@@ -295,7 +349,11 @@ check_tmp() {
         free=''
     fi
     if is_uint "$free"; then
-        emit tmp "$(storage_status "$free")" tmp_kib "$free"
+        total=$(printf '%s\n' "$disk" | awk 'NR==2 {print $2}')
+        used=$(printf '%s\n' "$disk" | awk 'NR==2 {print $3}')
+        if is_uint "$total" && is_uint "$used" && [ "$free" -le "$total" ] && [ "$used" -le "$total" ]; then
+            emit tmp "$(storage_status "$free")" tmp_kib "$free" "total_kib=$total" "used_kib=$used"
+        else emit tmp "$(storage_status "$free")" tmp_kib "$free"; fi
     else
         emit tmp unknown tmp_unavailable
     fi
@@ -437,7 +495,7 @@ check_inode_swap() {
     elif [ "$total" -eq 0 ]; then emit swap skipped optional_absent
     else
         used=$(awk -v t="$total" -v f="$free" 'BEGIN{printf "%d\n",(t-f)*100/t}')
-        if is_uint "$used"; then emit swap ok swap_percent "$used"
+        if is_uint "$used"; then emit swap ok swap_percent "$used" "total_kib=$total" "free_kib=$free" "used_kib=$((total-free))"
         else emit swap unknown swap_unavailable; fi
     fi
 }
@@ -493,7 +551,7 @@ check_logs() {
 }
 
 check_optional_service() {
-    local id="$1" service="$2" marker="$3" reply states outcome
+    local id="$1" service="$2" marker="$3" reply states outcome counts running instances
     if [ ! -e "$marker" ]; then emit "$id" skipped optional_absent; return; fi
     if ! command -v ubus >/dev/null 2>&1 || ! command -v jsonfilter >/dev/null 2>&1 ||
        ! reply=$(ubus -t 1 call service list "{\"name\":\"$service\"}" 2>/dev/null) ||
@@ -501,10 +559,12 @@ check_optional_service() {
         emit "$id" unknown optional_state_unknown; return
     fi
     outcome=0; boolean_state "$states" || outcome=$?
+    counts=$(boolean_counts "$states")
+    running=${counts%% *}; instances=${counts#* }
     case "$outcome" in
-        0) emit "$id" ok vpn_service_running ;;
-        1) emit "$id" unknown optional_stopped ;;
-        2) emit "$id" unknown optional_partial ;;
+        0) emit "$id" ok vpn_service_running null "running=$running" "instances=$instances" ;;
+        1) emit "$id" unknown optional_stopped null "running=$running" "instances=$instances" ;;
+        2) emit "$id" unknown optional_partial null "running=$running" "instances=$instances" ;;
         *) emit "$id" unknown optional_state_unknown ;;
     esac
 }
@@ -525,8 +585,12 @@ check_vpn() {
     else
         count=$(printf '%s\n' "$state" | awk '$0=="true" || $0=="1"{n++} $0!="true" && $0!="1" && $0!="false" && $0!="0"{bad=1} END{if(!bad) print n+0}')
         if ! is_uint "$count"; then emit steer unknown optional_state_unknown
-        elif [ "$count" -eq 0 ]; then emit steer unknown steer_no_up
-        else emit steer ok steer_up_count "$count"; fi
+        else
+            local total
+            total=$(printf '%s\n' "$state" | awk '$0=="true"||$0=="1"||$0=="false"||$0=="0"{n++}END{print n+0}')
+            if [ "$count" -eq 0 ]; then emit steer unknown steer_no_up null "outputs_total=$total"
+            else emit steer ok steer_up_count "$count" "outputs_total=$total"; fi
+        fi
     fi
     check_optional_service podkop podkop /etc/init.d/podkop
     check_optional_service openvpn openvpn /etc/init.d/openvpn
@@ -574,4 +638,344 @@ log_summary() {
         return
     fi
     printf '%s\n' "$buckets" | awk '{printf "{\"schema\":1,\"available\":true,\"cron\":%d,\"steer\":%d,\"other\":%d,\"cron_routine\":%d}\n",$1,$2,$3,$4}'
+}
+
+
+# v0.2: bounded additional diagnostics, no background polling or arbitrary targets.
+monotonic_seconds() {
+    awk 'NR==1 && $1~/^[0-9]+([.][0-9]+)?$/ && $1+0<=9999999999 {print $1}' /proc/uptime 2>/dev/null
+}
+
+check_gateway() {
+    local target gateway device output metrics sent received loss min avg max
+    if [ "$active" = 0 ]; then emit gateway skipped active_disabled; return; fi
+    if ! command -v timeout >/dev/null 2>&1 || ! command -v ping >/dev/null 2>&1; then
+        emit gateway unknown probe_unavailable; return
+    fi
+    # Exactly one ordinary IPv4 default in the main table with a numeric
+    # next-hop and a safe interface name. No selection among multipath routes.
+    target=$(printf '%s\n' "$gateway_routes" | awk '
+        $1=="default" || ($1=="unicast" && $2=="default") {
+            n++; v=""; d=""; bad=0
+            for(i=1;i<=NF;i++){
+                if($i=="via"){if(v!="")bad=1;v=$(i+1)}
+                if($i=="dev"){if(d!="")bad=1;d=$(i+1)}
+                if($i=="nexthop")bad=1
+            }
+            if(!bad && split(v,a,/\./)==4 && d~/^[A-Za-z0-9_.:-]+$/ && length(d)<=15 && d!="." && d!=".." && d!~/^-/){
+                valid=1
+                for(j=1;j<=4;j++) if(a[j]!~/^(0|[1-9][0-9]*)$/ || a[j]+0>255)valid=0
+                if(valid && v!="0.0.0.0" && v!="255.255.255.255"){g=v;dev=d}
+            }
+        }
+        END{if(n==1 && g!="")print g,dev}')
+    if [ -z "$target" ]; then emit gateway unknown gateway_unavailable; return; fi
+    gateway=${target%% *}; device=${target#* }
+    output=$(timeout 4 ping -c 3 -W 1 -w 3 -I "$device" "$gateway" 2>/dev/null) || :
+    metrics=$(printf '%s\n' "$output" | awk '
+        /packets transmitted/ {if($1=="3" && $4~/^[0-3]$/){s=$1;r=$4}}
+        /min\/avg\/max/ {
+            split($0,b," = ");split(b[2],a,"/");sub(/[[:space:]]+ms$/,"",a[3])
+            if(a[1]~/^[0-9]+([.][0-9]+)?$/ && a[2]~/^[0-9]+([.][0-9]+)?$/ && a[3]~/^[0-9]+([.][0-9]+)?$/ && a[1]+0<=a[2]+0 && a[2]+0<=a[3]+0 && a[3]+0<=10000){lo=a[1];av=a[2];hi=a[3];valid=1}
+        }
+        END {
+            if(s==3 && r==0)print "3 0 10000 0 0 0"
+            else if(s==3 && r>0 && valid)printf "3 %d %.0f %.0f %.0f %.0f\n",r,(3-r)*10000/3,lo*1000,av*1000,hi*1000
+        }')
+    if [ -z "$metrics" ]; then emit gateway unknown gateway_unavailable; return; fi
+    IFS=' ' read -r sent received loss min avg max <<EOF
+$metrics
+EOF
+    if [ "$received" = 0 ]; then
+        emit gateway unknown gateway_no_reply null "sent=$sent" "received=$received" "loss_bp=$loss"
+    elif [ "$loss" -gt 0 ]; then
+        emit gateway warning gateway_average_us "$avg" "sent=$sent" "received=$received" "loss_bp=$loss" "min_us=$min" "max_us=$max"
+    else
+        emit gateway ok gateway_average_us "$avg" "sent=$sent" "received=$received" "loss_bp=$loss" "min_us=$min" "max_us=$max"
+    fi
+}
+
+check_clock_uptime() {
+    local epoch uptime reply states running instances
+    epoch=$(date +%s 2>/dev/null) || epoch=''
+    running=''; instances=''
+    if command -v ubus >/dev/null 2>&1 && command -v jsonfilter >/dev/null 2>&1 &&
+       reply=$(ubus -t 2 call service list '{"name":"sysntpd"}' 2>/dev/null) &&
+       states=$(printf '%s\n' "$reply" | jsonfilter -e '@.sysntpd.instances[*].running' 2>/dev/null); then
+        running=$(printf '%s\n' "$states" | awk '$0=="true"||$0=="1"{n++} $0!="true"&&$0!="1"&&$0!="false"&&$0!="0"{bad=1} END{if(!bad)print n+0}')
+        instances=$(printf '%s\n' "$states" | awk '$0=="true"||$0=="1"||$0=="false"||$0=="0"{n++}END{if(n)print n}')
+    fi
+    if ! is_uint "$epoch"; then emit clock unknown clock_unavailable
+    elif [ "$epoch" -lt 1700000000 ] || [ "$epoch" -gt 4102444800 ]; then
+        emit clock warning clock_implausible "$epoch" "ntp_running=$running" "ntp_instances=$instances"
+    else
+        emit clock ok clock_plausible "$epoch" "ntp_running=$running" "ntp_instances=$instances"
+    fi
+    uptime=$(awk 'NR==1&&$1~/^[0-9]+([.][0-9]+)?$/&&$1+0<=9999999999{printf "%.0f\n",int($1)}' /proc/uptime 2>/dev/null)
+    if is_uint "$uptime"; then emit uptime ok uptime_seconds "$uptime"
+    else emit uptime unknown uptime_unavailable; fi
+}
+
+check_link_mtu() {
+    local mtu
+    case "$wan_device" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) emit mtu unknown mtu_unavailable; return ;; esac
+    if [ "${#wan_device}" -gt 15 ]; then emit mtu unknown mtu_unavailable; return; fi
+    mtu=$(cat "/sys/class/net/$wan_device/mtu" 2>/dev/null) || mtu=''
+    if is_uint "$mtu" && [ "$mtu" -ge 68 ] && [ "$mtu" -le 65535 ]; then
+        emit mtu ok wan_mtu_bytes "$mtu"
+    else emit mtu unknown mtu_unavailable; fi
+}
+
+check_interface_counters() {
+    local counters rx tx rd td count total
+    counters=$(awk -F: 'NF==2 {
+        name=$1;gsub(/^[[:space:]]+|[[:space:]]+$/,"",name)
+        if(name=="lo")next
+        row=$2;sub(/^[[:space:]]+/,"",row);n=split(row,a,/[[:space:]]+/)
+        if(n<16 || a[3]!~/^[0-9]+$/ || a[4]!~/^[0-9]+$/ || a[11]!~/^[0-9]+$/ || a[12]!~/^[0-9]+$/){bad=1;next}
+        rx+=a[3];rd+=a[4];tx+=a[11];td+=a[12];count++
+        if(count>256)bad=1
+    } END{if(!bad && count && rx+tx+rd+td<=9999999999)printf "%.0f %.0f %.0f %.0f %d %.0f\n",rx,tx,rd,td,count,rx+tx+rd+td}' /proc/net/dev 2>/dev/null)
+    if [ -z "$counters" ]; then emit interface_errors unknown counters_unavailable; return; fi
+    IFS=' ' read -r rx tx rd td count total <<EOF
+$counters
+EOF
+    emit interface_errors ok net_error_counters "$total" "rx_errors=$rx" "tx_errors=$tx" "rx_dropped=$rd" "tx_dropped=$td" "interfaces=$count"
+}
+
+check_ethernet() {
+    local port kind carrier speed duplex physical total=0 up=0 min='' half=0 bad=0 speeds=0 duplexes=0
+    for port in /sys/class/net/*; do
+        [ -d "$port" ] || continue
+        [ ! -e "$port/wireless" ] && [ ! -e "$port/phy80211" ] || continue
+        if [ ! -e "$port/device" ]; then
+            physical=$(cat "$port/phys_port_name" 2>/dev/null) || continue
+            [ -n "$physical" ] || continue
+        fi
+        kind=$(cat "$port/type" 2>/dev/null) || continue
+        [ "$kind" = 1 ] || continue
+        carrier=$(cat "$port/carrier" 2>/dev/null) || continue
+        case "$carrier" in 0|1) ;; *) continue ;; esac
+        total=$((total+1))
+        if [ "$total" -gt 32 ]; then bad=1; break; fi
+        [ "$carrier" = 1 ] || continue
+        up=$((up+1))
+        speed=$(cat "$port/speed" 2>/dev/null) || speed=''
+        duplex=$(cat "$port/duplex" 2>/dev/null) || duplex=''
+        if is_uint "$speed" && [ "$speed" -gt 0 ] && [ "$speed" -le 1000000 ]; then
+            speeds=$((speeds+1))
+            if [ -z "$min" ] || [ "$speed" -lt "$min" ]; then min=$speed; fi
+        fi
+        case "$duplex" in half) half=$((half+1)); duplexes=$((duplexes+1));; full) duplexes=$((duplexes+1));; esac
+    done
+    if [ "$bad" = 1 ] || [ "$total" = 0 ]; then emit ethernet unknown ethernet_unavailable
+    elif [ "$up" = 0 ]; then emit ethernet unknown ethernet_no_link null "ports_total=$total" "ports_up=0"
+    else
+        [ "$speeds" = "$up" ] || min=''
+        [ "$duplexes" = "$up" ] || half=''
+        emit ethernet ok ethernet_links "$up" "ports_total=$total" "ports_up=$up" "speed_min_mbps=$min" "half_duplex=$half"
+    fi
+}
+
+# Aggregate booleans only; no instance identifiers or configuration fields.
+boolean_counts() {
+    printf '%s\n' "$1" | awk '$0=="true"||$0=="1"{y++;n++;next}$0=="false"||$0=="0"{n++;next}{bad=1}END{if(!bad&&n)print y+0,n}'
+}
+
+# Local aggregate counters only. A missing or malformed source is unknown.
+emit_counter() {
+    local id="$1" code="$2" n="$3"
+    if is_uint "$n"; then emit "$id" ok "$code" "$n"
+    else emit "$id" unknown aggregate_unavailable; fi
+}
+# Linux SNMP/netstat export adjacent header and value rows; require matching fields.
+read_net_counter() {
+    awk -v group="$2:" -v field="$3" '
+        $1==group {
+            if (!header) {
+                for(i=2;i<=NF;i++) if($i==field) col=i
+                fields=NF; header=1; next
+            }
+            if (NF==fields && col>0) print $col
+            exit
+        }' "$1" 2>/dev/null
+}
+check_extra_aggregates() {
+    local n family id
+    n=$(awk 'NR==1 && $4~/^[0-9]+\/[0-9]+$/ {split($4,a,"/");print a[2]}' /proc/loadavg 2>/dev/null)
+    emit_counter tasks task_count "$n"
+    n=$(awk '$1=="procs_blocked" {print $2;exit}' /proc/stat 2>/dev/null)
+    emit_counter blocked_tasks blocked_task_count "$n"
+    n=$(awk '$1=="oom_kill" {print $2;exit}' /proc/vmstat 2>/dev/null)
+    emit_counter oom oom_kill_count "$n"
+    n=$(awk '$1=="Dirty:" && $3=="kB" {print $2;exit}' /proc/meminfo 2>/dev/null)
+    emit_counter dirty_memory dirty_memory_kib "$n"
+    # file-max can be much larger than the report integer range. Export ratio only.
+    n=$(awk 'NR==1 && NF==3 && $1~/^[0-9]+$/ && $2~/^[0-9]+$/ && $3~/^[0-9]+$/ && length($1)<=19 && length($2)<=19 && length($3)<=19 && $3+0>0 && $1+0>=$2+0 && $1-$2<=$3+0 {printf "%.0f\n",10000*($1-$2)/$3}' /proc/sys/fs/file-nr 2>/dev/null)
+    if is_uint "$n" && [ "$n" -le 10000 ]; then
+        if [ "$n" -ge 9500 ]; then emit file_handles critical file_handle_bp "$n"
+        elif [ "$n" -ge 8000 ]; then emit file_handles warning file_handle_bp "$n"
+        else emit file_handles ok file_handle_bp "$n"; fi
+    else emit file_handles unknown aggregate_unavailable; fi
+    n=$(read_net_counter /proc/net/snmp Tcp CurrEstab)
+    emit_counter tcp_established tcp_established_count "$n"
+    n=$(read_net_counter /proc/net/snmp Tcp RetransSegs)
+    emit_counter tcp_retransmits tcp_retransmit_count "$n"
+    n=$(read_net_counter /proc/net/netstat TcpExt ListenDrops)
+    emit_counter tcp_listen_drops tcp_listen_drop_count "$n"
+    for family in 4 6; do
+        case "$family" in
+            4) n=$(cat /proc/sys/net/ipv4/ip_forward 2>/dev/null);;
+            6) n=$(cat /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null);;
+        esac
+        id="forward$family"
+        case "$n" in
+            1) emit "$id" ok forwarding_state 1;;
+            0) emit "$id" unknown forwarding_state 0;;
+            *) emit "$id" unknown aggregate_unavailable;;
+        esac
+    done
+}
+
+# Priority network checks are passive. Never export names, addresses, SSIDs or leases.
+priority_unknown() { emit "$1" unknown aggregate_unavailable; }
+# A zero socket/address count is not a failure (e.g. bridge-only router).
+emit_presence_count() {
+    if ! is_uint "$3"; then priority_unknown "$1"
+    elif [ "$3" = 0 ]; then emit "$1" unknown "$2" 0
+    else emit "$1" ok "$2" "$3"; fi
+}
+wireless_flag_count() {
+    local states totals
+    [ -n "$wireless_reply" ] || return 1
+    states=$(printf '%s\n' "$wireless_reply" | jsonfilter -e "$1" 2>/dev/null) || return 1
+    totals=$(boolean_counts "$states")
+    [ -n "$totals" ] || return 1
+    # Require coverage of all radios, not just those with this optional field.
+    [ "${totals#* }" = "$2" ] || return 1
+    printf '%s\n' "${totals%% *}"
+}
+check_priority_wifi() {
+    local states totals total n output stats ap sta channels width names name count sum=0 bad=0
+    if [ -n "$wireless_reply" ]; then
+        states=$(printf '%s\n' "$wireless_reply" | jsonfilter -e '@[*].up' 2>/dev/null) || states=''
+        totals=$(boolean_counts "$states")
+        total=${totals#* }
+    else total=''; fi
+    if is_uint "$total"; then
+        n=$(wireless_flag_count '@[*].disabled' "$total")
+        emit_counter wifi_disabled wifi_disabled_count "$n"
+        n=$(wireless_flag_count '@[*].pending' "$total")
+        emit_counter wifi_pending wifi_pending_count "$n"
+    else priority_unknown wifi_disabled; priority_unknown wifi_pending; fi
+    if ! command -v timeout >/dev/null 2>&1 || ! command -v iw >/dev/null 2>&1 ||
+        ! output=$(timeout 1 iw dev 2>/dev/null); then
+        for n in wifi_ap wifi_sta wifi_channels wifi_clients wifi_width; do priority_unknown "$n"; done
+        return
+    fi
+    stats=$(printf '%s\n' "$output" | awk '
+        $1=="Interface" {iface++; typed=0; next}
+        $1=="type" && iface && !typed {typed=1; seen++; if($2=="AP"&&NF==2)ap++; if($2=="managed"&&NF==2)sta++}
+        $1=="channel" && iface {
+            freq=$3; sub(/^\(/,"",freq)
+            if(freq~/^[0-9]+$/ && freq+0>=2000 && freq+0<=100000) f[freq]=1
+            for(i=1;i<NF;i++) if($i=="width:"&&$(i+1)~/^[0-9]+$/&&$(i+1)+0<=320&&$(i+1)+0>width)width=$(i+1)+0
+        }
+        END {if(iface==seen){for(k in f)c++;printf "%d %d %d %d\n",ap,sta,c,width}}')
+    if [ -z "$stats" ]; then
+        for n in wifi_ap wifi_sta wifi_channels wifi_clients wifi_width; do priority_unknown "$n"; done
+        return
+    fi
+    IFS=' ' read -r ap sta channels width <<EOF
+$stats
+EOF
+    emit_counter wifi_ap wifi_ap_count "$ap"
+    emit_counter wifi_sta wifi_sta_count "$sta"
+    emit_counter wifi_channels wifi_channel_count "$channels"
+    if is_uint "$width" && [ "$width" -gt 0 ]; then emit wifi_width ok wifi_width_mhz "$width"
+    else priority_unknown wifi_width; fi
+    if ! is_uint "$ap" || [ "$ap" -gt 4 ]; then priority_unknown wifi_clients; return; fi
+    if [ "$ap" = 0 ]; then emit wifi_clients ok wifi_client_count 0; return; fi
+    names=$(printf '%s\n' "$output" | awk '$1=="Interface"{name=$2;next}$1=="type"&&$2=="AP"&&NF==2{print name}')
+    count=0
+    # Names are derived only from iw and checked before invocation; never evaluated.
+    for name in $names; do
+        case "$name" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) bad=1; break;; esac
+        [ "${#name}" -le 15 ] || { bad=1; break; }
+        count=$((count+1))
+        [ "$count" -le "$ap" ] || { bad=1; break; }
+        if ! n=$(timeout 1 iw dev "$name" station dump 2>/dev/null); then bad=1; break; fi
+        n=$(printf '%s\n' "$n" | awk '$1=="Station"{if(NF<2)bad=1;else n++}END{if(!bad)print n+0}')
+        is_uint "$n" || { bad=1; break; }
+        sum=$((sum+n))
+    done
+    if [ "$bad" = 0 ] && [ "$count" = "$ap" ]; then emit_counter wifi_clients wifi_client_count "$sum"
+    else priority_unknown wifi_clients; fi
+}
+socket_count() {
+    local port="$1" state="$2"
+    shift 2
+    # The caller supplies only fixed procfs paths. Missing families are unknown.
+    local path
+    for path in "$@"; do [ -r "$path" ] || return 1; done
+    awk -v port="$port" -v state="$state" '
+        FNR==1 {if($1!="sl"||$2!="local_address"||$4!="st")bad=1; headers++;next}
+        NF==0 {next}
+        {if(NF<4||$2!~/^[0-9A-Fa-f]+:[0-9A-Fa-f]+$/||$4!~/^[0-9A-Fa-f][0-9A-Fa-f]$/){bad=1;next}
+         split($2,a,":");if(toupper(a[2])==port&&toupper($4)==state)n++}
+        END{if(!bad&&headers==ARGC-1)print n+0;else exit 1}' "$@" 2>/dev/null
+}
+check_priority_dns() {
+    local n now counts current expired
+    n=$(socket_count 0035 07 /proc/net/udp /proc/net/udp6)
+    emit_presence_count dns_udp dns_udp_count "$n"
+    n=$(socket_count 0035 0A /proc/net/tcp /proc/net/tcp6)
+    emit_presence_count dns_tcp dns_tcp_count "$n"
+    n=$(socket_count 0043 07 /proc/net/udp)
+    emit_presence_count dhcp4_socket dhcp4_socket_count "$n"
+    n=$(socket_count 0223 07 /proc/net/udp6)
+    emit_presence_count dhcp6_socket dhcp6_socket_count "$n"
+    now=$(date +%s 2>/dev/null)
+    if is_uint "$now" && [ "$now" -ge 1700000000 ] && [ "$now" -le 4102444800 ] &&
+        command -v timeout >/dev/null 2>&1 && [ -f /tmp/dhcp.leases ]; then
+        counts=$(timeout 1 awk -v now="$now" '
+            NF==0{next}
+            NF!=5||$1!~/^[0-9]+$/||length($1)>10||$2!~/^[0-9A-Fa-f:]+$/||$3!~/^[0-9.]+$/{bad=1;next}
+            {if($1+0==0||$1+0>now)current++;else expired++}
+            END{if(!bad)printf "%d %d\n",current,expired;else exit 1}' /tmp/dhcp.leases 2>/dev/null) || counts=''
+        current=${counts%% *}; expired=${counts#* }
+        emit_counter dhcp_leases dhcp_lease_count "$current"
+        emit_counter dhcp_expired dhcp_expired_count "$expired"
+    else priority_unknown dhcp_leases; priority_unknown dhcp_expired; fi
+}
+check_priority_routing() {
+    local family output n routes rules a b valid=1
+    if ! command -v timeout >/dev/null 2>&1 || ! command -v ip >/dev/null 2>&1; then
+        for n in routes4 routes6 rules4 rules6 neighbors_unresolved wan_addresses4 wan_addresses6; do priority_unknown "$n"; done
+        return
+    fi
+    for family in 4 6; do
+        if output=$(timeout 1 ip -"$family" route show table main 2>/dev/null); then
+            n=$(printf '%s\n' "$output" | awk 'NF&&$1!="nexthop"{n++}END{print n+0}')
+            emit_counter "routes$family" "route${family}_count" "$n"
+        else priority_unknown "routes$family"; fi
+        if output=$(timeout 1 ip -"$family" rule show 2>/dev/null); then
+            n=$(printf '%s\n' "$output" | awk 'NF{if($1~/^[0-9]+:$/)n++;else bad=1}END{if(!bad)print n+0}')
+            emit_counter "rules$family" "rule${family}_count" "$n"
+        else priority_unknown "rules$family"; fi
+    done
+    a=$(timeout 1 ip -4 neigh show 2>/dev/null) || valid=0
+    b=$(timeout 1 ip -6 neigh show 2>/dev/null) || valid=0
+    if [ "$valid" = 1 ]; then
+        n=$(printf '%s\n%s\n' "$a" "$b" | awk 'NF&&($NF=="FAILED"||$NF=="INCOMPLETE"){n++}END{print n+0}')
+        emit_counter neighbors_unresolved neighbor_unresolved_count "$n"
+    else priority_unknown neighbors_unresolved; fi
+    case "$wan_device" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) valid=0;; *) valid=1;; esac
+    [ "${#wan_device}" -le 15 ] || valid=0
+    for family in 4 6; do
+        if [ "$valid" = 1 ] && output=$(timeout 1 ip -"$family" addr show dev "$wan_device" scope global 2>/dev/null); then
+            n=$(printf '%s\n' "$output" | awk -v kind="$( [ "$family" = 4 ] && echo inet || echo inet6 )" '$1==kind{n++}END{print n+0}')
+            emit_presence_count "wan_addresses$family" "wan_address${family}_count" "$n"
+        else priority_unknown "wan_addresses$family"; fi
+    done
 }

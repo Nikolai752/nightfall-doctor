@@ -7,10 +7,10 @@ const validate = new Function('_', 'rpc', 'view',
     source.replace('return view.extend({', 'return validateReport;\n/* return view.extend({') + '\n*/'
 )(x => x, { declare: () => () => {} }, {});
 const report = {
-    schema: 1, version: '0.1.0', active: false, extra: 'SECRET',
+    schema: 1, version: '0.2.0', active: false, extra: 'SECRET',
     checks: [
         { id: 'storage', status: 'ok', code: 'overlay_kib', value: 8192, secret: 'SECRET' },
-        { id: 'memory', status: 'ok', code: 'memory_kib', value: 65536 },
+        { id: 'memory', status: 'ok', code: 'memory_kib', value: 65536, details:{total_kib:262144,used_kib:196608,private:'SECRET'} },
         { id: 'route4', status: 'ok', code: 'default_present', value: null },
         { id: 'route6', status: 'warning', code: 'default_absent', value: null },
         { id: 'packages', status: 'ok', code: 'apk_present', value: null },
@@ -45,13 +45,65 @@ const report = {
         {"id":"steer","status":"unknown","code":"steer_no_up","value":null},
         {"id":"podkop","status":"unknown","code":"optional_state_unknown","value":null},
         {"id":"openvpn","status":"unknown","code":"optional_state_unknown","value":null},
-        {"id":"collector","status":"unknown","code":"optional_state_unknown","value":null}
+        {"id":"collector","status":"unknown","code":"optional_state_unknown","value":null},
+        {"id":"gateway","status":"skipped","code":"active_disabled","value":null},
+        {"id":"clock","status":"unknown","code":"clock_unavailable","value":null},
+        {"id":"uptime","status":"unknown","code":"uptime_unavailable","value":null},
+        {"id":"jitter","status":"skipped","code":"active_disabled","value":null},
+        {"id":"mtu","status":"unknown","code":"mtu_unavailable","value":null},
+        {"id":"interface_errors","status":"unknown","code":"counters_unavailable","value":null},
+        {"id":"dns_latency","status":"skipped","code":"active_disabled","value":null},
+        {"id":"ethernet","status":"unknown","code":"ethernet_unavailable","value":null},
+        {"id":"tasks","status":"ok","code":"task_count","value":0},
+        {"id":"blocked_tasks","status":"ok","code":"blocked_task_count","value":0},
+        {"id":"oom","status":"ok","code":"oom_kill_count","value":0},
+        {"id":"dirty_memory","status":"ok","code":"dirty_memory_kib","value":0},
+        {"id":"file_handles","status":"ok","code":"file_handle_bp","value":0},
+        {"id":"tcp_established","status":"ok","code":"tcp_established_count","value":0},
+        {"id":"tcp_retransmits","status":"ok","code":"tcp_retransmit_count","value":0},
+        {"id":"tcp_listen_drops","status":"ok","code":"tcp_listen_drop_count","value":0},
+        {"id":"forward4","status":"ok","code":"forwarding_state","value":1},
+        {"id":"forward6","status":"ok","code":"forwarding_state","value":1},
+        {"id":"wifi_disabled","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_pending","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_ap","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_sta","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_channels","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_clients","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_width","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"dns_udp","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"dns_tcp","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"dhcp4_socket","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"dhcp6_socket","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"dhcp_leases","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"dhcp_expired","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"routes4","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"routes6","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"rules4","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"rules6","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"neighbors_unresolved","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wan_addresses4","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wan_addresses6","status":"unknown","code":"aggregate_unavailable","value":null}
     ]
 };
+const prior = JSON.parse(JSON.stringify(report)); prior.checks = prior.checks.slice(0,45);
+assert.throws(()=>validate(prior));
+assert.equal(validate(prior,true).checks.length,45);
+const prior55 = JSON.parse(JSON.stringify(report)); prior55.checks = prior55.checks.slice(0,55);
+assert.throws(()=>validate(prior55));
+assert.equal(validate(prior55,true).checks.length,55);
+const priority = JSON.parse(JSON.stringify(report));
+Object.assign(priority.checks.find(c=>c.id==='wifi_width'),{status:'ok',code:'wifi_width_mhz',value:80});
+Object.assign(priority.checks.find(c=>c.id==='dns_udp'),{status:'unknown',code:'dns_udp_count',value:0});
+assert.equal(validate(priority).checks.find(c=>c.id==='wifi_width').value,80);
+Object.assign(priority.checks.find(c=>c.id==='dns_udp'),{status:'ok'}); assert.throws(()=>validate(priority));
 const sanitized = validate(report);
-assert.equal(sanitized.checks.length, 37);
+assert.equal(sanitized.checks.length, 75);
 assert.equal(sanitized.checks[5].value, null);
 assert.ok(!JSON.stringify(sanitized).includes('SECRET'));
+assert.deepEqual(sanitized.checks[1].details,{total_kib:262144,used_kib:196608});
+const invalidDetails=JSON.parse(JSON.stringify(report)); invalidDetails.checks[1].details={total_kib:100,used_kib:200};
+assert.equal(validate(invalidDetails).checks[1].details,undefined);
 for (const mutate of [
     r => { r.schema = 2; },
     r => { r.version = 'unknown'; },
@@ -83,7 +135,14 @@ active.active = true;
 active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null };
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
 for (const id of ['latency','loss']) Object.assign(active.checks.find(c=>c.id===id), { status:'unknown', code:'probe_summary_unavailable' });
+for (const [id,code] of [['gateway','gateway_unavailable'],['jitter','variation_unavailable'],['dns_latency','dns_timing_unavailable']]) Object.assign(active.checks.find(c=>c.id===id),{status:'unknown',code});
 assert.equal(validate(active).active, true);
+const measured=JSON.parse(JSON.stringify(active));
+Object.assign(measured.checks.find(c=>c.id==='gateway'),{status:'ok',code:'gateway_average_us',value:4200,details:{sent:3,received:3,loss_bp:0,min_us:3800,max_us:4700,secret:'SECRET'}});
+assert.deepEqual(validate(measured).checks.find(c=>c.id==='gateway').details,{sent:3,received:3,loss_bp:0,min_us:3800,max_us:4700});
+for(const [id,code,value] of [['gateway','gateway_average_us',10000001],['mtu','wan_mtu_bytes',67],['dns_latency','dns_elapsed_ms',5001],['clock','clock_plausible',1000],['ethernet','ethernet_links',33]]) {
+    const bad=JSON.parse(JSON.stringify(active)); Object.assign(bad.checks.find(c=>c.id===id),{status:'ok',code,value}); assert.throws(()=>validate(bad));
+}
 const optionalIPv6 = JSON.parse(JSON.stringify(active));
 optionalIPv6.checks[3] = { id: 'route6', status: 'unknown', code: 'ipv6_default_unverified', value: null };
 assert.equal(validate(optionalIPv6).checks[3].status, 'unknown');
@@ -134,7 +193,7 @@ async function testRender() {
     assert.equal(local.textContent, 'Локальная диагностика');
     assert.equal(download.disabled, true);
     assert.equal(action('repeat').disabled, true);
-    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.1.0').length, 1);
+    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.2.0').length, 1);
     assert.equal(health().attrs['data-health'], 'unknown');
     local.click();
     assert.equal(local.disabled, true);
@@ -145,8 +204,8 @@ async function testRender() {
     assert.equal(download.disabled, false);
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
-    assert.equal(checks().length, 37);
-    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 7);
+    assert.equal(checks().length, 75);
+    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 17);
     assert.ok(textOf(rendered).includes('55.0 °C'));
     assert.ok(textOf(rendered).includes('25%'));
     assert.ok(textOf(rendered).includes('0,83%'));
@@ -158,6 +217,15 @@ async function testRender() {
     assert.equal(modal.open, true);
     assert.equal(modal.attrs['data-modal-check'], 'memory');
     assert.ok(textOf(modal).includes('MemAvailable'));
+    const pane = name => findAll(modal,n=>n.attrs['data-detail-pane']===name)[0];
+    const tab = name => findAll(modal,n=>n.attrs['data-detail-tab']===name)[0];
+    assert.equal(pane('details').hidden,false);
+    assert.ok(textOf(pane('details')).includes('256.0 МиБ'));
+    assert.equal(pane('history').hidden,true);
+    tab('technical').click(); assert.equal(pane('technical').hidden,false); assert.ok(textOf(pane('technical')).includes('/proc/meminfo'));
+    tab('analysis').click(); assert.equal(pane('analysis').hidden,false);
+    tab('history').click(); assert.equal(pane('history').hidden,false);
+    assert.equal(calls.length,1);
     assert.ok(textOf(modal).includes('Повторите диагностику'));
     assert.equal(findAll(modal, n => n.tag === 'polyline').length, 0);
     findAll(modal, n => n.attrs['data-modal-close'])[0].click();
@@ -168,7 +236,7 @@ async function testRender() {
     assert.equal(findAll(modal, n => n.attrs['data-history']).length, 0);
     findAll(modal, n => n.attrs['data-modal-close'])[0].click();
     assert.ok(!textOf(rendered).includes('null'), 'LuCI E() stringifies null children');
-    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 16);
+    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 26);
     assert.equal(health().attrs['data-health'], 'warning');
     assert.ok(!textOf(rendered).includes('SECRET'));
     assert.equal(action('repeat').disabled, false);
@@ -195,24 +263,24 @@ async function testRender() {
     assert.equal(filter.value, 'warning');
     assert.equal(card('warning').attrs['aria-pressed'], 'true');
     card('warning').click();
-    assert.equal(checks().length, 37);
+    assert.equal(checks().length, 75);
     card('critical').click();
     assert.equal(checks().length, 0);
     card('critical').click();
-    assert.equal(checks().length, 37);
+    assert.equal(checks().length, 75);
     filter.change('issues');
     assert.equal(checks().length, 2);
     filter.change('unverified');
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 49);
     language.change('en');
     assert.equal(local.textContent, 'Local checks');
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 49);
     assert.equal(calls.length, 1);
     filter.change('all');
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
-    assert.equal(checks().length, 37);
+    assert.equal(checks().length, 75);
     assert.equal(download.disabled, false);
     action('repeat').click();
     await new Promise(resolve => setImmediate(resolve));
@@ -276,5 +344,10 @@ assert.equal(helpers.formatMeasurement('usb_free_kib',30706176,x=>x,'en'),'29.3 
 
 const legacyReport = JSON.parse(JSON.stringify(active));
 legacyReport.version = '0.1.0-dev';
+legacyReport.checks=legacyReport.checks.slice(0,37);
 assert.throws(() => validate(legacyReport));
 assert.equal(helpers.decodeArchive(JSON.stringify([{time:1797500000000,elapsed:100,report:legacyReport}]),1797500001000)[0].report.version,'0.1.0-dev');
+
+legacyReport.version='0.1.0';
+assert.equal(helpers.decodeArchive(JSON.stringify([{time:1797500000000,elapsed:100,report:legacyReport}]),1797500001000)[0].report.checks.length,37);
+assert.throws(()=>validate(legacyReport));

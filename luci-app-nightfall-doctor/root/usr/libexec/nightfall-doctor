@@ -16,12 +16,28 @@ esac
 
 . /usr/libexec/nightfall-doctor-checks || exit 1
 
-printf '{"schema":1,"version":"0.1.0","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
+printf '{"schema":1,"version":"0.2.0","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
 first=1
 emit() {
     [ "$first" = 1 ] || printf ','
     first=0
-    printf '{"id":"%s","status":"%s","code":"%s","value":%s}' "$1" "$2" "$3" "${4:-null}"
+    local item key number separator=''
+    printf '{"id":"%s","status":"%s","code":"%s","value":%s' "$1" "$2" "$3" "${4:-null}"
+    if [ "$#" -gt 4 ]; then
+        shift 4
+        printf ',"details":{'
+        for item in "$@"; do
+            key=${item%%=*}; number=${item#*=}
+            case "$key" in total_kib|used_kib|free_kib|cpus|sensors|entries|limit|running|instances|radios_up|radios_total|outputs_total|ntp_running|ntp_instances|sent|received|loss_bp|min_us|max_us|pairs|rx_errors|tx_errors|rx_dropped|tx_dropped|interfaces|ports_total|ports_up|speed_min_mbps|half_duplex) ;;
+                *) continue ;;
+            esac
+            is_uint "$number" || continue
+            printf '%s"%s":%s' "$separator" "$key" "$number"
+            separator=,
+        done
+        printf '}'
+    fi
+    printf '}'
 }
 
 check_storage
@@ -36,14 +52,26 @@ check_usb_mounts
 check_usb_details
 check_extroot
 check_inode_swap
+gateway_routes=''
+wan_device=''
+wireless_reply=''
 check_routes
 check_components
 check_network
 check_interfaces
+check_gateway
+check_clock_uptime
+check_link_mtu
+check_interface_counters
+check_ethernet
 check_firewall
 check_services
 check_wireless
 check_logs
 check_vpn
 check_collector
+check_extra_aggregates
+check_priority_wifi
+check_priority_dns
+check_priority_routing
 printf ']}\n'

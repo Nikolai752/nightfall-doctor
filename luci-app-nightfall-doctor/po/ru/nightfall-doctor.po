@@ -888,3 +888,453 @@ msgstr "Записи уровня ошибки среди последних 200
 
 msgid "Current Steer warnings can be compared with the Steer output check; a log entry alone does not establish a current outage."
 msgstr "Сопоставьте предупреждения Steer с проверкой его выходов: сама запись журнала не подтверждает текущий сбой."
+
+msgid "Gateway reachability"
+msgstr "Доступность шлюза"
+
+msgid "System clock"
+msgstr "Системное время"
+
+msgid "Router uptime"
+msgstr "Время работы"
+
+msgid "RTT variation"
+msgstr "Разброс задержки"
+
+msgid "WAN MTU"
+msgstr "MTU интерфейса WAN"
+
+msgid "Interface errors and drops"
+msgstr "Ошибки и потери интерфейсов"
+
+msgid "DNS response time"
+msgstr "Время ответа DNS"
+
+msgid "Ethernet links"
+msgstr "Соединения Ethernet"
+
+msgid "A bounded three-packet probe to the unique IPv4 main-table next-hop. This does not verify the actual path of client or VPN traffic."
+msgstr "Ограниченная проба из трёх пакетов до единственного шлюза IPv4 в основной таблице. Фактический маршрут клиентского или VPN-трафика не подтверждён."
+
+msgid "The selected gateway did not answer ICMP. It may filter ICMP even while forwarding traffic."
+msgstr "Выбранный шлюз не ответил на ICMP. Он может фильтровать ICMP и при этом передавать трафик."
+
+msgid "No unique suitable gateway or reliable probe summary is available."
+msgstr "Нет единственного подходящего шлюза или достоверной сводки измерения."
+
+msgid "The router clock is within the indicative 2023–2100 range. NTP synchronization and actual time accuracy are not verified."
+msgstr "Часы роутера находятся в ориентировочном диапазоне 2023–2100 гг. Синхронизация NTP и точность времени не подтверждены."
+
+msgid "The router clock is outside the indicative 2023–2100 range. Check time synchronization and certificates."
+msgstr "Часы роутера вне ориентировочного диапазона 2023–2100 гг. Проверьте синхронизацию времени и сертификаты."
+
+msgid "The router clock could not be read."
+msgstr "Не удалось прочитать системное время."
+
+msgid "Elapsed time since the current kernel boot. Reboot causes and past uptime are not known."
+msgstr "Время с момента текущей загрузки ядра. Причины перезагрузок и предыдущие периоды работы неизвестны."
+
+msgid "Kernel uptime is unavailable."
+msgstr "Время работы ядра недоступно."
+
+msgid "Mean absolute RTT difference between consecutive ICMP replies in the existing short probe, not a long-term jitter estimate."
+msgstr "Средняя абсолютная разница RTT соседних ответов в существующей короткой ICMP-пробе, а не долгосрочная оценка джиттера."
+
+msgid "Not enough consecutive ICMP replies with readable timestamps."
+msgstr "Недостаточно последовательных ответов ICMP с доступными измерениями времени."
+
+msgid "Configured MTU of the reported WAN layer-three device. Path MTU and fragmentation have not been tested."
+msgstr "Настроенный MTU устройства WAN третьего уровня. MTU сетевого пути и фрагментация не проверялись."
+
+msgid "A readable WAN layer-three MTU is unavailable."
+msgstr "MTU устройства WAN третьего уровня недоступен."
+
+msgid "Cumulative RX/TX errors and drops of visible non-loopback interfaces. Totals can include virtual interfaces and historical events; they are not current packet loss."
+msgstr "Накопленные ошибки и отброшенные RX/TX пакеты видимых интерфейсов, кроме loopback. Учитываются и виртуальные интерфейсы, и прошлые события; это не текущие потери пакетов."
+
+msgid "Interface counters are incomplete or outside the supported numeric range."
+msgstr "Счётчики интерфейсов неполны или выходят за допустимый диапазон."
+
+msgid "Elapsed time of the existing successful system resolver lookup, including process overhead and possible cache hits."
+msgstr "Время существующего успешного запроса системного DNS-резолвера с учётом накладных расходов процесса и возможного кэша."
+
+msgid "No successful timed DNS lookup with a reliable monotonic clock."
+msgstr "Нет успешного замера DNS с достоверными монотонными часами."
+
+msgid "Number of active observable physical Ethernet links. Some switch ports and drivers may not expose link information."
+msgstr "Количество активных наблюдаемых физических соединений Ethernet. Некоторые порты коммутаторов и драйверы не предоставляют такие сведения."
+
+msgid "No active link among observable Ethernet ports. Unused ports may be intentionally disconnected."
+msgstr "Среди наблюдаемых Ethernet-портов нет активных соединений. Неиспользуемые порты могут быть намеренно отключены."
+
+msgid "No sufficiently readable physical Ethernet link information."
+msgstr "Недостаточно доступных сведений о физических соединениях Ethernet."
+
+msgid "Total capacity"
+msgstr "Общий объём"
+
+msgid "Used or unavailable"
+msgstr "Занято или недоступно"
+
+msgid "Free space"
+msgstr "Свободно"
+
+msgid "Online CPU cores"
+msgstr "Ядер CPU онлайн"
+
+msgid "Readable thermal sensors"
+msgstr "Доступных термодатчиков"
+
+msgid "Current entries"
+msgstr "Текущих записей"
+
+msgid "Configured limit"
+msgstr "Настроенный лимит"
+
+msgid "Running instances"
+msgstr "Активных экземпляров"
+
+msgid "Reported instances"
+msgstr "Обнаруженных экземпляров"
+
+msgid "Active radios"
+msgstr "Активных радиомодулей"
+
+msgid "Reported radios"
+msgstr "Обнаруженных радиомодулей"
+
+msgid "Reported outputs"
+msgstr "Обнаружено выходов"
+
+msgid "Running sysntpd instances"
+msgstr "Активных экземпляров sysntpd"
+
+msgid "Reported sysntpd instances"
+msgstr "Обнаруженных экземпляров sysntpd"
+
+msgid "Packets sent"
+msgstr "Отправлено пакетов"
+
+msgid "Replies received"
+msgstr "Получено ответов"
+
+msgid "Probe packet loss"
+msgstr "Потери в пробе"
+
+msgid "Minimum RTT"
+msgstr "Минимальный RTT"
+
+msgid "Maximum RTT"
+msgstr "Максимальный RTT"
+
+msgid "Consecutive reply pairs"
+msgstr "Пар соседних ответов"
+
+msgid "RX errors"
+msgstr "Ошибки RX"
+
+msgid "TX errors"
+msgstr "Ошибки TX"
+
+msgid "RX drops"
+msgstr "Отброшено RX"
+
+msgid "TX drops"
+msgstr "Отброшено TX"
+
+msgid "Observed interfaces"
+msgstr "Наблюдаемых интерфейсов"
+
+msgid "Observable ports"
+msgstr "Наблюдаемых портов"
+
+msgid "Active links"
+msgstr "Активных соединений"
+
+msgid "Minimum reported link speed"
+msgstr "Минимальная скорость соединения"
+
+msgid "Half-duplex active links"
+msgstr "Активных полудуплексных соединений"
+
+msgid "Compare related results before changing settings; missing evidence is not proof of failure."
+msgstr "Сопоставьте связанные результаты до изменения настроек. Отсутствие данных не доказывает неисправность."
+
+msgid "Check the configured time service and system clock; do not disable certificate validation."
+msgstr "Проверьте службу времени и системные часы. Не отключайте проверку сертификатов."
+
+msgid "Compare repeat measurements; a single short probe or historical counter does not establish a fault."
+msgstr "Сопоставьте повторные измерения. Одна короткая проба или накопленный счётчик не доказывают неисправность."
+
+msgid "No active links"
+msgstr "Нет активных соединений"
+
+msgid "B"
+msgstr "Б"
+
+msgid "Mbit/s"
+msgstr "Мбит/с"
+
+msgid "d"
+msgstr "д"
+
+msgid "h"
+msgstr "ч"
+
+msgid "min"
+msgstr "мин"
+
+msgid "History"
+msgstr "История"
+
+msgid "Analysis"
+msgstr "Анализ"
+
+msgid "Technical"
+msgstr "Техническое"
+
+msgid "Related checks"
+msgstr "Связанные проверки"
+
+msgid "Recorded measurements"
+msgstr "Зафиксированные измерения"
+
+msgid "No additional numeric fields were recorded."
+msgstr "Дополнительные числовые поля не были зафиксированы."
+
+msgid "Source and scope"
+msgstr "Источник и область проверки"
+
+msgid "Diagnostic result code"
+msgstr "Код результата диагностики"
+
+msgid "Reported status"
+msgstr "Статус проверки"
+
+msgid "Read-only evidence from this report. No new diagnostic probe is launched when opening a card."
+msgstr "Данные этого отчёта, только чтение. Открытие карточки не запускает новую диагностическую пробу."
+
+msgid "Connection overview"
+msgstr "Состояние подключения"
+
+msgid "Logical evidence, not a verified traffic path."
+msgstr "Логические признаки, а не подтверждённый маршрут трафика."
+
+msgid "Connection overview is not a verdict for clients or VPN traffic."
+msgstr "Схема подключения не является заключением о доступности сети у клиентов или VPN."
+
+msgid "Recorded in the selected report"
+msgstr "Зафиксировано в выбранном отчёте"
+
+msgid "Available share"
+msgstr "Доля доступного"
+
+msgid "Occupied share"
+msgstr "Доля занятого"
+
+msgid "Router clock is displayed in the browser time zone."
+msgstr "Время роутера отображается в часовом поясе браузера."
+
+msgid "Diagnostic details"
+msgstr "Детали"
+
+msgid "Kernel tasks"
+msgstr "Задачи ядра"
+
+msgid "Total scheduler entities from loadavg, including threads; not just processes."
+msgstr "Общее число планируемых задач из loadavg, включая потоки; не только процессы."
+
+msgid "Blocked tasks"
+msgstr "Заблокированные задачи"
+
+msgid "Current tasks waiting for I/O in the kernel; a single sample does not establish a fault."
+msgstr "Текущее число задач, ожидающих ввода-вывода в ядре; один замер не доказывает неисправность."
+
+msgid "OOM kills"
+msgstr "Завершения OOM"
+
+msgid "Cumulative OOM kills since boot; review memory pressure and recent logs if the counter grows."
+msgstr "Накопительный счётчик завершений OOM с момента загрузки; при росте проверьте память и свежие журналы."
+
+msgid "Dirty memory"
+msgstr "Изменённые страницы памяти"
+
+msgid "Memory pages awaiting writeback; compare repeated measurements and storage status."
+msgstr "Страницы памяти, ожидающие записи; сравните повторные замеры и состояние накопителей."
+
+msgid "Kernel file handle usage"
+msgstr "Использование файловых дескрипторов ядра"
+
+msgid "Allocated file handles minus unused handles relative to the system-wide limit; not a per-process limit."
+msgstr "Выделенные файловые дескрипторы за вычетом неиспользуемых относительно системного лимита; не лимит отдельного процесса."
+
+msgid "TCP established sockets"
+msgstr "Установленные TCP-соединения"
+
+msgid "TCP sockets in ESTABLISHED or CLOSE-WAIT on the router itself; forwarded client connections are not included."
+msgstr "TCP-сокеты в ESTABLISHED или CLOSE-WAIT на самом роутере; транзитные подключения клиентов не учитываются."
+
+msgid "TCP retransmissions"
+msgstr "Повторные передачи TCP"
+
+msgid "Cumulative local TCP retransmitted segments since boot; this is not a current packet loss rate."
+msgstr "Накопительное число повторно переданных локальных TCP-сегментов с загрузки; это не текущий процент потерь."
+
+msgid "TCP listen drops"
+msgstr "Отброшенные TCP-подключения"
+
+msgid "Cumulative local TCP listen drops since boot; compare successive samples before concluding there is congestion."
+msgstr "Накопительное число локальных TCP ListenDrops с загрузки; сравните последовательные замеры перед выводом о перегрузке."
+
+msgid "IPv4 forwarding"
+msgstr "Пересылка IPv4"
+
+msgid "Kernel forwarding flag (1 enabled, 0 disabled). Disabled can be intentional on an access point; actual routing is not verified."
+msgstr "Флаг пересылки ядра (1 — включено, 0 — выключено). Отключение может быть штатным на точке доступа; фактическая маршрутизация не проверяется."
+
+msgid "IPv6 forwarding"
+msgstr "Пересылка IPv6"
+
+msgid "Kernel forwarding flag (1 enabled, 0 disabled). IPv6 forwarding is optional; actual routing is not verified."
+msgstr "Флаг пересылки ядра (1 — включено, 0 — выключено). Пересылка IPv6 необязательна; фактическая маршрутизация не проверяется."
+
+msgid "The local kernel counter is missing, malformed or outside the supported numeric range."
+msgstr "Локальный счётчик ядра отсутствует, некорректен или выходит за поддерживаемый диапазон."
+
+msgid "Compare repeated measurements and related checks; a single historical counter does not establish a fault."
+msgstr "Сравните повторные замеры и связанные проверки; один накопительный счётчик не доказывает неисправность."
+
+msgid "Review file handle consumption before changing system limits."
+msgstr "Проверьте потребление файловых дескрипторов перед изменением системных лимитов."
+
+msgid "Check whether forwarding is intended for this device; do not change routing based on this flag alone."
+msgstr "Уточните, должна ли пересылка работать на этом устройстве; не меняйте маршрутизацию только на основании флага."
+
+msgid "Kernel forwarding flag (1 enabled, 0 disabled). Disabled can be intentional; actual routing is not verified."
+msgstr "Флаг пересылки ядра (1 — включено, 0 — выключено). Отключение может быть штатным; фактическая маршрутизация не проверяется."
+
+msgid "Disabled Wi-Fi radios"
+msgstr "Отключённые радиомодули"
+
+msgid "Number of radios explicitly marked disabled by netifd; intentional disabling is not a fault."
+msgstr "Число радиомодулей, явно отключённых по данным netifd; штатное отключение не является неисправностью."
+
+msgid "Pending Wi-Fi radios"
+msgstr "Радиомодули в переходном состоянии"
+
+msgid "Number of radios marked pending by netifd. Repeat the scan if this persists."
+msgstr "Число радиомодулей в переходном состоянии по данным netifd. Повторите проверку, если состояние сохраняется."
+
+msgid "Wi-Fi access point interfaces"
+msgstr "Интерфейсы точек доступа Wi-Fi"
+
+msgid "Number of AP-mode interfaces visible to iw; this does not prove that clients can connect."
+msgstr "Число интерфейсов в режиме AP по данным iw; доступность подключения клиентов не подтверждается."
+
+msgid "Wi-Fi station interfaces"
+msgstr "Клиентские интерфейсы Wi-Fi"
+
+msgid "Number of managed-mode interfaces visible to iw; association or upstream connectivity is not verified."
+msgstr "Число интерфейсов в клиентском режиме по данным iw; подключение к вышестоящей сети не проверяется."
+
+msgid "Operating Wi-Fi frequencies"
+msgstr "Рабочие частоты Wi-Fi"
+
+msgid "Number of distinct reported operating frequencies, not a scan of nearby networks or interference."
+msgstr "Число различных рабочих частот; соседние сети и помехи не сканируются."
+
+msgid "Wi-Fi station associations"
+msgstr "Подключения клиентов Wi-Fi"
+
+msgid "Sum of observed station associations across up to four AP interfaces. This is not a count of unique devices; partial results are not reported."
+msgstr "Сумма наблюдаемых подключений к максимум четырём AP-интерфейсам. Это не число уникальных устройств; неполный результат не отображается."
+
+msgid "Widest Wi-Fi channel"
+msgstr "Максимальная ширина канала Wi-Fi"
+
+msgid "Largest reported channel width in MHz. This is not actual throughput or a channel quality measurement."
+msgstr "Максимальная заявленная ширина канала в МГц. Это не измерение скорости или качества канала."
+
+msgid "DNS UDP sockets"
+msgstr "Сокеты DNS UDP"
+
+msgid "Number of local unconnected UDP sockets on port 53 in readable IPv4 and IPv6 socket tables; the serving interface and reachability are not verified."
+msgstr "Число локальных UDP-сокетов без установленного соединения на порту 53 в доступных таблицах IPv4 и IPv6; интерфейс и доступность не проверяются."
+
+msgid "DNS TCP listeners"
+msgstr "Слушающие сокеты DNS TCP"
+
+msgid "Number of local listening TCP sockets on port 53 in readable IPv4 and IPv6 tables; this does not prove DNS responses."
+msgstr "Число локальных слушающих TCP-сокетов на порту 53 в доступных таблицах IPv4 и IPv6; наличие ответов DNS не подтверждается."
+
+msgid "DHCPv4 server sockets"
+msgstr "Сокеты сервера DHCPv4"
+
+msgid "Number of local unconnected IPv4 UDP sockets on port 67. A zero count may be normal when DHCP is served elsewhere."
+msgstr "Число локальных IPv4 UDP-сокетов без установленного соединения на порту 67. Ноль может быть нормой, если DHCP работает на другом устройстве."
+
+msgid "DHCPv6 server sockets"
+msgstr "Сокеты сервера DHCPv6"
+
+msgid "Number of local unconnected IPv6 UDP sockets on port 547. DHCPv6 is optional and SLAAC can work without it."
+msgstr "Число локальных IPv6 UDP-сокетов без установленного соединения на порту 547. DHCPv6 необязателен, SLAAC может работать без него."
+
+msgid "Current DHCPv4 leases"
+msgstr "Действующие аренды DHCPv4"
+
+msgid "Unexpired or infinite leases in the default dnsmasq lease file. Not a count of online clients; custom lease paths are not searched."
+msgstr "Неистёкшие и бессрочные аренды в стандартном файле dnsmasq. Это не число клиентов онлайн; нестандартные пути не проверяются."
+
+msgid "Expired DHCPv4 lease entries"
+msgstr "Истёкшие записи аренды DHCPv4"
+
+msgid "Expired entries still present in the default lease file. This is not evidence that DHCP failed."
+msgstr "Истёкшие записи, ещё присутствующие в стандартном файле аренды. Это не доказательство сбоя DHCP."
+
+msgid "IPv4 main-table routes"
+msgstr "Маршруты IPv4 в основной таблице"
+
+msgid "Number of rows in the IPv4 main routing table, including non-default routes. This is not a path or connectivity test."
+msgstr "Число записей основной таблицы маршрутизации IPv4, включая маршруты не по умолчанию. Это не проверка пути или доступности."
+
+msgid "IPv6 main-table routes"
+msgstr "Маршруты IPv6 в основной таблице"
+
+msgid "Number of rows in the IPv6 main routing table. An empty table may be intentional."
+msgstr "Число записей основной таблицы маршрутизации IPv6. Пустая таблица может быть штатной."
+
+msgid "IPv4 policy routing rules"
+msgstr "Правила policy routing IPv4"
+
+msgid "Number of kernel IPv4 routing rules, including standard rules. Rule contents and VPN traffic paths are not verified."
+msgstr "Число правил маршрутизации IPv4 ядра, включая стандартные правила. Содержимое правил и путь VPN-трафика не проверяются."
+
+msgid "IPv6 policy routing rules"
+msgstr "Правила policy routing IPv6"
+
+msgid "Number of kernel IPv6 routing rules, including standard rules. Rule contents are not exported or verified."
+msgstr "Число правил маршрутизации IPv6 ядра, включая стандартные правила. Содержимое правил не экспортируется и не проверяется."
+
+msgid "Unresolved network neighbors"
+msgstr "Не разрешённые сетевые соседи"
+
+msgid "Combined IPv4 and IPv6 neighbor entries in FAILED or INCOMPLETE state. Transient or stale entries can occur during normal operation."
+msgstr "Суммарное число соседей IPv4 и IPv6 в состояниях FAILED или INCOMPLETE. Временные и устаревшие записи возможны при штатной работе."
+
+msgid "WAN IPv4 addresses"
+msgstr "IPv4-адреса WAN"
+
+msgid "Number of global-scope IPv4 addresses on the netifd WAN L3 device. Global scope does not mean public; no address is exported."
+msgstr "Число IPv4-адресов области global на L3-устройстве WAN. Global не означает публичный адрес; адреса не экспортируются."
+
+msgid "WAN IPv6 addresses"
+msgstr "IPv6-адреса WAN"
+
+msgid "Number of global-scope IPv6 addresses on the netifd WAN L3 device; WAN6 may use a different device and delegated prefixes are not checked."
+msgstr "Число IPv6-адресов области global на L3-устройстве WAN; WAN6 может использовать другое устройство, делегированные префиксы не проверяются."
+
+msgid "Compare these local observations with related checks; missing or zero data can be normal depending on router configuration."
+msgstr "Сопоставьте локальные наблюдения со связанными проверками; отсутствие данных или нулевое значение может быть штатным в зависимости от конфигурации роутера."
+
+msgid "MHz"
+msgstr "МГц"
