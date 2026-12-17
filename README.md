@@ -9,7 +9,7 @@
 
 **Русский** · [English](README.en.md)
 
-> Кандидат в `v0.1.0`, публичный релиз ещё не опубликован. На OpenWrt 25.12.6 подтверждены 37 проверок, установка/удаление APK и визуальная совместимость с телефоном и стандартной темой LuCI. SDK собрал APK/IPK; установка IPK на 24.10 ещё требует испытаний.
+> Первый выпуск [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0) от 17.12.2026. На OpenWrt 25.12.6 подтверждены 37 проверок, установка/удаление APK и визуальная совместимость с телефоном и стандартной темой LuCI. SDK собрал APK/IPK; установка IPK на 24.10 ещё требует испытаний.
 
 <p align="center">
   <a href="docs/screenshots/README.md"><img src="docs/screenshots/overview-preview.webp" alt="Nightfall Doctor v0.1.0 — реальный интерфейс на ПК и телефоне" width="100%"></a>
@@ -18,7 +18,7 @@
 <p align="center">
   <a href="docs/screenshots/README.md">Все скриншоты</a> ·
   <a href="#совместимость">Совместимость</a> ·
-  <a href="#установка-из-пакета-кандидат-в-релиз">Установка</a> ·
+  <a href="#установка-из-пакета">Установка</a> ·
   <a href="CHANGELOG.md">История изменений</a>
 </p>
 
@@ -82,9 +82,18 @@ Nightfall Doctor работает независимо от [Nightfall OpenWrt](
 
 Целевые версии: OpenWrt 24.10 (opkg) и 25.12 (apk). Требуется LuCI с rpcd. Диагностическое ядро написано на POSIX shell с использованием стандартных утилит OpenWrt; отдельные бинарники для разных архитектур не нужны. Аппаратно проверена OpenWrt 25.12.6; 24.10 остаётся целевой версией.
 
-## Установка из пакета (кандидат в релиз)
+## Установка из пакета
 
-Скачайте архив тестовой сборки из [GitHub Actions](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/packages.yml), распакуйте на ПК и перенесите подходящий пакет в /tmp роутера. На OpenWrt 25.12 нужен APK, на 24.10 — IPK. Сверьте SHA-256 с опубликованной контрольной суммой из доверенного источника. Неподписанный APK допускается только при осознанном тестировании. Не добавляйте временные ключи сборки в доверенные ключи системы.
+Скачайте подходящий пакет из [релиза v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0) и перенесите его в `/tmp` роутера.
+
+| OpenWrt | Пакет | Проверка на устройстве |
+| --- | --- | --- |
+| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor-0.1.0-r1.apk) | 25.12.6 — проверено |
+| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor_0.1.0-r1_all.ipk) | SDK 24.10.7; нативная установка ещё не испытана |
+
+[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/uninstall.sh)
+
+Сверьте SHA-256 с опубликованной контрольной суммой из доверенного источника. Неподписанный APK допускается только при осознанном тестировании. Не добавляйте временные ключи сборки в доверенные ключи системы.
 
 Для установки локального файла используйте `sh install.sh /tmp/ИМЯ_ПАКЕТА SHA256` из исходников соответствующей версии. Для проверенного тестового APK без доверенной подписи допускается явный ключ `--allow-unsigned`. Скрипт проверяет контрольную сумму и не перезаписывает ручную установку. Для удаления пакетной версии — `sh uninstall.sh` либо штатные `apk del luci-app-nightfall-doctor` / `opkg remove luci-app-nightfall-doctor`. История браузера очищается отдельно.
 

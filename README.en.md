@@ -9,7 +9,7 @@
 
 **Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
 
-Status: `0.1.0` release candidate, not yet published. Russian-first UI with English language selector. OpenWrt 25.12.6 diagnostics, APK installation/removal/reinstallation, and SDK APK/IPK builds have been verified. The tester confirmed the mobile interface and default LuCI theme look good; native IPK installation on 24.10 and browser-specific history restoration remain pending.
+First release: [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0), 17 December 2026. Russian-first UI with English language selector. OpenWrt 25.12.6 diagnostics, APK installation/removal/reinstallation, and SDK APK/IPK builds have been verified. The tester confirmed the mobile interface and default LuCI theme look good; native IPK installation on 24.10 and browser-specific history restoration remain pending.
 
 <p align="center">
   <a href="docs/screenshots/README.md"><img src="docs/screenshots/overview-preview.webp" alt="Nightfall Doctor v0.1.0 — actual desktop and mobile dashboard" width="100%"></a>
@@ -18,7 +18,7 @@ Status: `0.1.0` release candidate, not yet published. Russian-first UI with Engl
 <p align="center">
   <a href="docs/screenshots/README.md">All screenshots</a> ·
   <a href="#compatibility">Compatibility</a> ·
-  <a href="#package-installation-release-candidate">Installation</a> ·
+  <a href="#package-installation">Installation</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -66,9 +66,18 @@ Compact check tiles open a detail dialog. Numeric checks show a chart and min/me
 
 Target releases: OpenWrt 24.10 (opkg) and 25.12 (apk), with LuCI and rpcd installed. The APK is noarch and the IPK is all; there are no architecture-specific executables. Native APK tests passed on OpenWrt 25.12.6; native IPK tests on 24.10 are still pending.
 
-## Package installation (release candidate)
+## Package installation
 
-Download the matching test package from [GitHub Actions](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/packages.yml), extract the archive on your computer, and transfer the APK or IPK to `/tmp` on the router. Verify its SHA-256 against a trusted checksum before installation. Do not disable signature verification globally or add temporary build keys to the system trust store.
+Download the matching package from [release v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0) and transfer it to `/tmp` on your router.
+
+| OpenWrt | Package | Device validation |
+| --- | --- | --- |
+| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor-0.1.0-r1.apk) | Tested on 25.12.6 |
+| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor_0.1.0-r1_all.ipk) | SDK 24.10.7; native installation pending |
+
+[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/uninstall.sh)
+
+Verify its SHA-256 against a trusted checksum before installation. Do not disable signature verification globally or add temporary build keys to the system trust store.
 
 For local package installation, use `sh install.sh /tmp/PACKAGE SHA256` with the independently verified digest. Explicit `--allow-unsigned` is intended only for trusted local APK testing. The script refuses unmanaged Doctor files; uninstall the matching manual build first. Use `sh uninstall.sh` to remove the packaged copy. See [package test and ACL checklist](docs/PACKAGE-TEST.md).
 
