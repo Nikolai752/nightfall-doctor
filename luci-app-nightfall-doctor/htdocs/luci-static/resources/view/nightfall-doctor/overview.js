@@ -243,7 +243,7 @@ function validateDetails(c) {
     if (!ordered('used_kib','total_kib') || !ordered('free_kib','total_kib') ||
         !ordered('received','sent') || !ordered('ports_up','ports_total') || !ordered('half_duplex','ports_up') ||
         !ordered('min_us','max_us') || !ordered('running','instances') || !ordered('ntp_running','ntp_instances') || !ordered('radios_up','radios_total')) return {};
-    if (c.code === 'gateway_average_us' && ((own(result,'min_us') && c.value < result.min_us) || (own(result,'max_us') && c.value > result.max_us))) return {};
+    if ((c.code === 'gateway_average_us' || c.code === 'ping_average_us') && ((own(result,'min_us') && c.value < result.min_us) || (own(result,'max_us') && c.value > result.max_us))) return {};
     return result;
 }
 function validateReport(data, allowLegacy) {
@@ -700,6 +700,7 @@ function initialLanguage() {
 function recommendation(c) {
     if (c.code === 'thermal_millidegrees') return 'Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated.';
     if (c.code === 'active_disabled') return 'Run network checks to test this item.';
+    if (c.code === 'gateway_average_us' && c.status === 'warning') return 'Repeat a network scan and compare with other connectivity tests before changing routing.';
     if (['gateway_no_reply','gateway_unavailable','variation_unavailable','dns_timing_unavailable','mtu_unavailable','ethernet_no_link','ethernet_unavailable'].indexOf(c.code) >= 0) return 'Compare related results before changing settings; missing evidence is not proof of failure.';
     if (c.code === 'clock_implausible') return 'Check the configured time service and system clock; do not disable certificate validation.';
     if (c.code === 'net_error_counters' || c.code === 'rtt_variation_us') return 'Compare repeat measurements; a single short probe or historical counter does not establish a fault.';
@@ -1036,7 +1037,7 @@ return view.extend({
                 return E('div', {'class':'nfd-detail-pair'},[E('span',{},r[0]), E('strong',{},r[1])]);
             })));
             else detailContent.push(E('p', {'class':'nfd-muted'},tr('No additional numeric fields were recorded.')));
-            if ((c.id === 'memory' || c.id === 'storage') && c.details && c.details.total_kib > 0 && c.value !== null && c.value <= c.details.total_kib) {
+            if (['memory','storage','tmp'].indexOf(c.id) >= 0 && c.details && c.details.total_kib > 0 && c.value !== null && c.value <= c.details.total_kib) {
                 var pct = Math.max(0,Math.min(100,c.value/c.details.total_kib*100));
                 detailContent.push(E('div',{'class':'nfd-detail-share'},[E('span',{},tr('Available share')+': '+pct.toFixed(1)+'%'),E('div',{'class':'nfd-progress'},[E('div',{'class':'nfd-progress-fill',style:'width:'+pct+'%'})])]));
             }
