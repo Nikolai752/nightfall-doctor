@@ -36,8 +36,8 @@ class ScanTest(unittest.TestCase):
         self.stub('df', "printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/test 10000 2000 8000 20%% /overlay\\n'")
         self.stub('ip', 'if [ "$1" = -4 ]; then echo "default via SECRET"; fi')
         self.stub('apk', 'exit 0')
-        self.stub('ubus', 'case "$4" in network.interface.wan) echo true ;; network.interface.lan) echo false ;; *) exit 1 ;; esac')
-        self.stub('jsonfilter', 'read -r state; printf "%s\\n" "$state"')
+        self.stub('ubus', 'case "$4:$5:$6" in network.interface.wan:status:) echo true ;; network.interface.lan:status:) echo false ;; service:list:*dnsmasq*) printf "true\\ntrue\\n" ;; service:list:*odhcpd*) echo false ;; network.wireless:status:) printf "true\\nfalse\\n" ;; *) exit 1 ;; esac')
+        self.stub('jsonfilter', 'while IFS= read -r state; do printf "%s\\n" "$state"; done')
         self.stub('nft', 'printf "table inet fw4\\ntable inet SECRET\\n"')
         self.stub('timeout', 'shift; exec "$@"')
         self.stub('ping', f'echo ping >> "{self.base}/calls"; echo SECRET; exit 0')
@@ -53,9 +53,9 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(len(result['checks']), 11)
+        self.assertEqual(len(result['checks']), 14)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 11)
+        self.assertEqual(len(checks), 14)
         return result, checks
 
     def test_local(self):
@@ -71,6 +71,9 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['wan']['code'], 'interface_up')
         self.assertEqual(c['lan']['code'], 'interface_down')
         self.assertEqual(c['firewall']['code'], 'fw4_present')
+        self.assertEqual(c['dnsmasq']['code'], 'service_running')
+        self.assertEqual(c['odhcpd']['code'], 'service_stopped')
+        self.assertEqual(c['wireless']['code'], 'wireless_mixed')
         self.assertFalse((self.base / 'calls').exists())
 
     def test_active(self):
@@ -86,7 +89,7 @@ class ScanTest(unittest.TestCase):
         for name in ('ip', 'apk', 'ubus', 'timeout'):
             (self.bin / name).unlink()
         _, c = self.scan('--network')
-        for name in ('storage', 'memory', 'route4', 'route6', 'packages', 'ubus', 'ping', 'dns', 'wan', 'lan', 'firewall'):
+        for name in ('storage', 'memory', 'route4', 'route6', 'packages', 'ubus', 'ping', 'dns', 'wan', 'lan', 'firewall', 'dnsmasq', 'odhcpd', 'wireless'):
             self.assertEqual(c[name]['status'], 'unknown', name)
 
     def test_opkg_and_thresholds(self):
@@ -139,6 +142,25 @@ class ScanTest(unittest.TestCase):
         _, c = self.scan()
         self.assertEqual(c['lan']['code'], 'interface_tools_unavailable')
         self.assertEqual(c['firewall']['code'], 'firewall_tools_unavailable')
+
+    def test_service_mixed_and_radios_up(self):
+        self.stub('ubus', 'case "$4:$6" in service:*dnsmasq*) printf "true\\nfalse\\n" ;; service:*odhcpd*) exit 0 ;; network.wireless:) printf "true\\ntrue\\n" ;; *) exit 1 ;; esac')
+        _, c = self.scan()
+        self.assertEqual(c['dnsmasq']['code'], 'service_partial')
+        self.assertEqual(c['odhcpd']['code'], 'service_unavailable')
+        self.assertEqual(c['wireless']['code'], 'wireless_all_up')
+
+    def test_service_and_radio_unknown(self):
+        self.stub('ubus', 'case "$4" in service) printf "true\\nSECRET\\n" ;; network.wireless) printf "false\\nfalse\\n" ;; *) exit 1 ;; esac')
+        _, c = self.scan()
+        self.assertEqual(c['dnsmasq']['status'], 'unknown')
+        self.assertEqual(c['odhcpd']['status'], 'unknown')
+        self.assertEqual(c['wireless']['code'], 'wireless_all_down')
+        self.assertEqual(c['wireless']['status'], 'unknown')
+        (self.bin / 'jsonfilter').unlink()
+        _, c = self.scan()
+        self.assertEqual(c['dnsmasq']['code'], 'service_tools_unavailable')
+        self.assertEqual(c['wireless']['code'], 'wireless_tools_unavailable')
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')

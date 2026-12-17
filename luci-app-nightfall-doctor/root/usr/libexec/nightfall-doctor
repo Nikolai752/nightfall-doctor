@@ -29,4 +29,6 @@ check_components
 check_network
 check_interfaces
 check_firewall
+check_services
+check_wireless
 printf ']}\n'

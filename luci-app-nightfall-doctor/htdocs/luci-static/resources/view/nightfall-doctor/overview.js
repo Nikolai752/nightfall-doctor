@@ -7,6 +7,7 @@ var localScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan' })
 var networkScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan_network' });
 
 var labels = {
+    dnsmasq: _('dnsmasq service (DNS/DHCP)'), odhcpd: _('odhcpd service (DHCPv6/RA)'), wireless: _('Wi-Fi radio state'),
     storage: _('Writable flash'), memory: _('Available memory'),
     route4: _('IPv4 default route'), route6: _('IPv6 default route'),
     packages: _('Package manager'), ubus: _('ubus utility'),
@@ -18,6 +19,16 @@ var statuses = {
     unknown: _('Unknown'), skipped: _('Not checked')
 };
 var messages = {
+    service_tools_unavailable: _('ubus or jsonfilter is unavailable; service state was not checked.'),
+    service_unavailable: _('No readable registered service instances. This service may be absent, disabled or replaced by another implementation.'),
+    service_running: _('All reported service instances are running according to procd. DNS and DHCP functionality is not established by this check.'),
+    service_stopped: _('All reported service instances are stopped. Inspect the service and logs if it is expected to run.'),
+    service_partial: _('Some reported service instances are stopped. Check whether this is intentional.'),
+    wireless_tools_unavailable: _('ubus or jsonfilter is unavailable; radio state was not checked.'),
+    wireless_unavailable: _('No readable radio states. The device may have no Wi-Fi or use another implementation.'),
+    wireless_all_up: _('All reported radios are up according to netifd. Access point and client connectivity are not tested.'),
+    wireless_all_down: _('All reported radios are down. Wi-Fi may be intentionally disabled; inspect wireless settings if needed.'),
+    wireless_mixed: _('Some reported radios are up and others are down. Check whether this matches your configuration.'),
     interface_tools_unavailable: _('ubus or jsonfilter is unavailable; interface state was not checked.'),
     interface_unavailable: _('The standard logical interface is missing or its state cannot be read. Check the interface name in Network → Interfaces.'),
     interface_up: _('The logical interface is up according to netifd. This does not prove connectivity.'),
@@ -50,7 +61,10 @@ var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 // Each check accepts only its own known codes and matching status/value shape.
 // Numeric measurements are bounded by the shell scanner's decimal contract.
 var interfaceRules = { interface_up: ['ok'], interface_down: ['warning'], interface_unavailable: ['unknown'], interface_tools_unavailable: ['unknown'] };
+var serviceRules = { service_running: ['ok'], service_stopped: ['warning'], service_partial: ['warning'], service_unavailable: ['unknown'], service_tools_unavailable: ['unknown'] };
 var rules = {
+    dnsmasq: serviceRules, odhcpd: serviceRules,
+    wireless: { wireless_all_up: ['ok'], wireless_all_down: ['unknown'], wireless_mixed: ['unknown'], wireless_unavailable: ['unknown'], wireless_tools_unavailable: ['unknown'] },
     wan: interfaceRules, lan: interfaceRules,
     firewall: { fw4_present: ['ok'], fw4_absent: ['warning'], firewall_unavailable: ['unknown'], firewall_tools_unavailable: ['unknown'] },
     storage: { overlay_kib: ['ok', 'warning', 'critical'], overlay_unavailable: ['unknown'] },
