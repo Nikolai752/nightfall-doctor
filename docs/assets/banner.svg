@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+  <title id="title">Nightfall Doctor — OpenWrt diagnostics</title>
+  <desc id="desc">37 checks, nine categories, read-only diagnostics. Official project mark.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#122038"/><stop offset="1" stop-color="#164b59"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#1b2b51"/><stop offset="1" stop-color="#155e70"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#90d5d4" stroke-opacity=".07"/>
+    </pattern>
+  </defs>
+  <rect x="1" y="1" width="1278" height="358" rx="26" fill="url(#background)" stroke="#397083"/>
+  <rect x="2" y="2" width="1276" height="356" rx="25" fill="url(#grid)"/>
+  <path d="M831 0V360" stroke="#7ab6bd" stroke-opacity=".19"/>
+  <g transform="translate(52 48) scale(1.55)">
+    <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#mark)" stroke="#61abb9" stroke-width=".6"/>
+    <path d="M37 12a20 20 0 1 0 15 31A21 21 0 0 1 37 12Z" fill="#dcecff"/>
+    <path d="M11 33h12l5-9 7 18 5-9h13" fill="none" stroke="#52e2b9" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M49 10v10m-5-5h10" stroke="#a8fff0" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <text x="177" y="85" fill="#86e4cf" font-size="16" font-weight="600" letter-spacing="3">OPENWRT · LUCI</text>
+    <text x="173" y="131" fill="#f3f8fd" font-size="57" font-weight="750">Nightfall Doctor</text>
+    <text x="54" y="192" fill="#d8eaf2" font-size="26" font-weight="500">Диагностический центр роутера</text>
+    <text x="55" y="225" fill="#a8c8d6" font-size="18">Read-only router diagnostics · No background daemon</text>
+    <rect x="54" y="269" width="172" height="39" rx="19" fill="#25495b" stroke="#56828f"/>
+    <text x="140" y="294" fill="#e1f3f9" font-size="16" font-weight="600" text-anchor="middle">v0.1.0</text>
+    <rect x="239" y="269" width="195" height="39" rx="19" fill="#25495b" stroke="#56828f"/>
+    <text x="336" y="294" fill="#e1f3f9" font-size="16" text-anchor="middle">APK / IPK</text>
+    <rect x="447" y="269" width="189" height="39" rx="19" fill="#25495b" stroke="#56828f"/>
+    <text x="541" y="294" fill="#e1f3f9" font-size="16" text-anchor="middle">RU / EN</text>
+    <g transform="translate(862 41)">
+      <rect width="366" height="82" rx="14" fill="#132f40" stroke="#396979"/>
+      <text x="23" y="51" fill="#84efd6" font-size="44" font-weight="700">37</text>
+      <text x="110" y="37" fill="#f1f8fb" font-size="19" font-weight="600">Проверок</text>
+      <text x="110" y="61" fill="#a8c8d6" font-size="14">Diagnostic checks</text>
+    </g>
+    <g transform="translate(862 137)">
+      <rect width="366" height="82" rx="14" fill="#132f40" stroke="#396979"/>
+      <text x="23" y="51" fill="#84efd6" font-size="44" font-weight="700">9</text>
+      <text x="110" y="37" fill="#f1f8fb" font-size="19" font-weight="600">Категорий</text>
+      <text x="110" y="61" fill="#a8c8d6" font-size="14">Diagnostic categories</text>
+    </g>
+    <g transform="translate(862 233)">
+      <rect width="366" height="82" rx="14" fill="#132f40" stroke="#396979"/>
+      <path d="M24 43h14l8-17 13 34 8-17h21" stroke="#84efd6" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="110" y="37" fill="#f1f8fb" font-size="19" font-weight="600">Только чтение</text>
+      <text x="110" y="61" fill="#a8c8d6" font-size="14">No configuration changes</text>
+    </g>
+  </g>
+</svg>

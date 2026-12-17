@@ -5,6 +5,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      prepare_release:
+        description: 'Prepare draft v0.1.0 after both package builds succeed (main only)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -71,3 +76,45 @@ jobs:
           name: nightfall-doctor-${{ matrix.release }}-${{ matrix.format }}
           path: dist/
           if-no-files-found: error
+
+  draft-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.prepare_release == true
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nightfall-doctor-*
+          path: release-input
+      - name: Verify and prepare release assets
+        run: |
+          set -eu
+          grep -qx 'PKG_VERSION:=0.1.0' luci-app-nightfall-doctor/Makefile
+          mkdir release-dist
+          (cd release-input/nightfall-doctor-25.12.6-apk && sha256sum -c SHA256SUMS)
+          (cd release-input/nightfall-doctor-24.10.7-ipk && sha256sum -c SHA256SUMS)
+          cp release-input/nightfall-doctor-25.12.6-apk/luci-app-nightfall-doctor-0.1.0-r1.apk release-dist/
+          cp release-input/nightfall-doctor-24.10.7-ipk/luci-app-nightfall-doctor_0.1.0-r1_all.ipk release-dist/
+          cp install.sh uninstall.sh release-dist/
+          (cd release-dist && sha256sum *.apk *.ipk install.sh uninstall.sh > SHA256SUMS)
+      - name: Create draft release for owner review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            echo 'Release v0.1.0 already exists; refusing to replace it.' >&2
+            exit 1
+          fi
+          existing=$(git ls-remote --tags origin refs/tags/v0.1.0)
+          if [ -n "$existing" ]; then
+            echo 'Tag v0.1.0 already exists; review it manually before creating a release.' >&2
+            exit 1
+          fi
+          gh release create v0.1.0 --target "$GITHUB_SHA" --draft \
+            --title "Nightfall Doctor v0.1.0" \
+            --notes-file docs/RELEASE-NOTES-v0.1.0.md \
+            release-dist/*

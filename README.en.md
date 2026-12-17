@@ -1,5 +1,7 @@
 # Nightfall Doctor
 
+![Nightfall Doctor — 37 checks, nine categories](docs/assets/banner.svg)
+
 **Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
 
 Status: `0.1.0` release candidate, not yet published. Russian-first UI with English language selector. OpenWrt 25.12.6 diagnostics, APK installation/removal/reinstallation, and SDK APK/IPK builds have been verified. The tester confirmed the mobile interface and default LuCI theme look good; native IPK installation on 24.10 and browser-specific history restoration remain pending.
@@ -18,6 +20,8 @@ A successful ping, DNS lookup or default route is not proof of client connectivi
 Extended local diagnostics: per-core one-minute load (not CPU utilization), maximum readable thermal-zone temperature without universal overheat thresholds, conntrack occupancy, tmpfs free space, overlay mount mode and source type, and USB-backed sd/sr mount entry count. Block-backed overlay does not prove extroot; USB absence is optional.
 
 ## Dashboard
+
+The actual dashboard was visually checked on desktop and phone with the default LuCI theme and Nightfall. A gallery of real screenshots is being prepared; mockups are not used in place of device captures.
 
 Responsive status cards, a coverage indicator, categorized checks and issue/unverified filters. A partial scan never claims full health. JSON exports contain the complete validated report regardless of filtering.
 

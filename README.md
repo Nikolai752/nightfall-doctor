@@ -1,5 +1,7 @@
 # Nightfall Doctor
 
+![Nightfall Doctor — 37 проверок, девять категорий](docs/assets/banner.svg)
+
 [![CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
@@ -29,6 +31,8 @@
 Nightfall Doctor работает независимо от [Nightfall OpenWrt](https://github.com/Nikolai752/nightfall-openwrt). Он предназначен для владельцев OpenWrt с любой темой LuCI, в том числе со стандартной.
 
 ## Интерфейс
+
+Визуальная проверка реального интерфейса выполнена на ПК и телефоне со стандартной темой LuCI и Nightfall. Галерея реальных скриншотов готовится к добавлению; иллюстрации интерфейса не заменяются макетами.
 
 Адаптивные карточки, логотип, сводка состояния и девять категорий проверок. Фильтры позволяют показать только проблемы и предупреждения или непроверенные пункты. Общая оценка не является гарантией безопасности: неполные данные выделяются отдельно. Экспорт всегда включает полный проверенный отчёт, независимо от фильтра.
 
