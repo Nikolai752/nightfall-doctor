@@ -2,18 +2,34 @@
 
 ![Nightfall Doctor — 37 checks, nine categories](docs/assets/banner.svg)
 
+[![CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
+[Русский](README.md) · **English**
+
 **Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
 
 Status: `0.1.0` release candidate, not yet published. Russian-first UI with English language selector. OpenWrt 25.12.6 diagnostics, APK installation/removal/reinstallation, and SDK APK/IPK builds have been verified. The tester confirmed the mobile interface and default LuCI theme look good; native IPK installation on 24.10 and browser-specific history restoration remain pending.
 
-## What works in the prototype
+<p align="center">
+  <a href="docs/screenshots/README.md"><img src="docs/screenshots/overview-preview.webp" alt="Nightfall Doctor v0.1.0 — actual desktop and mobile dashboard" width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/README.md">All screenshots</a> ·
+  <a href="#compatibility">Compatibility</a> ·
+  <a href="#package-installation-release-candidate">Installation</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+## Features
 
 - Local checks: available `/overlay` space (when separately mounted), available RAM, IPv4/IPv6 default routes in the main table, presence of `apk`/`opkg` and `ubus` executables.
 - Local WAN/LAN interface status (standard logical names only), and presence of the standard inet fw4 table. Missing interfaces are unknown, and table presence is not proof of firewall safety.
 - Local procd instance state for dnsmasq and odhcpd, and aggregate netifd radio state. Missing or intentionally disabled radios are not treated as faults. This does not establish DHCP lease delivery or AP functionality.
 - Optional active checks: router-originated ICMP to `1.1.1.1` and DNS lookup of `example.com` using the router resolver. Each uses a four-second timeout when available.
 - Narrow rpcd API, LuCI page under **Status → Nightfall Doctor**, explicit scan buttons, JSON export with fixed fields and no raw system logs, addresses, tokens or configuration dumps.
-- No automatic fixes, configuration writes or package modifications during a scan. No persistent data or background activity.
+- No automatic fixes, configuration writes or package modifications during a scan. No router-side persistent data or background activity.
 
 A successful ping, DNS lookup or default route is not proof of client connectivity or correct policy routing. A missing IPv6 route can be intentional. The package-manager and ubus checks establish presence only, not service health. The space and memory thresholds are indicative and not device-specific.
 
@@ -21,13 +37,40 @@ Extended local diagnostics: per-core one-minute load (not CPU utilization), maxi
 
 ## Dashboard
 
-The actual dashboard was visually checked on desktop and phone with the default LuCI theme and Nightfall. A gallery of real screenshots is being prepared; mockups are not used in place of device captures.
+The actual dashboard was visually checked on desktop and phone with the default LuCI theme and Nightfall. These are device captures of Nightfall Doctor v0.1.0 on OpenWrt 25.12.6, not mockups. Screenshots have been aligned and cropped at UI boundaries; measured values have not been changed.
+
+### Desktop
+
+[![Network diagnostics](docs/screenshots/desktop-network.webp)](docs/screenshots/desktop-network.webp)
+
+[System and storage](docs/screenshots/desktop-system-storage.webp) · [Network, DNS and Wi-Fi](docs/screenshots/desktop-network-dns-wifi.webp) · [VPN, logs and Collector](docs/screenshots/desktop-vpn-logs-collector.webp)
+
+### Mobile
+
+<p align="center">
+  <a href="docs/screenshots/mobile-overview-system.webp"><img src="docs/screenshots/mobile-overview-system.webp" alt="Mobile overview and system" width="48%"></a>
+  <a href="docs/screenshots/mobile-storage-network.webp"><img src="docs/screenshots/mobile-storage-network.webp" alt="Mobile storage and network" width="48%"></a>
+</p>
+
+**[Open the full screenshot gallery →](docs/screenshots/README.md)**
+
+### Controls and findings
 
 Responsive status cards, a coverage indicator, categorized checks and issue/unverified filters. A partial scan never claims full health. JSON exports contain the complete validated report regardless of filtering.
 
 Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
 
 Compact check tiles open a detail dialog. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; opt-in browser storage survives a page reload; no router-side history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
+
+## Compatibility
+
+Target releases: OpenWrt 24.10 (opkg) and 25.12 (apk), with LuCI and rpcd installed. The APK is noarch and the IPK is all; there are no architecture-specific executables. Native APK tests passed on OpenWrt 25.12.6; native IPK tests on 24.10 are still pending.
+
+## Package installation (release candidate)
+
+Download the matching test package from [GitHub Actions](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/packages.yml), extract the archive on your computer, and transfer the APK or IPK to `/tmp` on the router. Verify its SHA-256 against a trusted checksum before installation. Do not disable signature verification globally or add temporary build keys to the system trust store.
+
+For local package installation, use `sh install.sh /tmp/PACKAGE SHA256` with the independently verified digest. Explicit `--allow-unsigned` is intended only for trusted local APK testing. The script refuses unmanaged Doctor files; uninstall the matching manual build first. Use `sh uninstall.sh` to remove the packaged copy. See [package test and ACL checklist](docs/PACKAGE-TEST.md).
 
 ## Development test on a router
 
@@ -46,7 +89,7 @@ Remove this development installation with `sh dev-uninstall.sh` from the same un
 
 ## Build and tests
 
-Copy or link `luci-app-nightfall-doctor` into the applications directory of the LuCI feed in a matching OpenWrt SDK/buildroot. Install the feed package, select it in `make menuconfig`, and build it with the matching OpenWrt toolchain. Package format depends on the selected release (IPK or APK). CI has produced test APK and IPK archives; package lifecycle and release signing/trust are not yet verified.
+Copy or link `luci-app-nightfall-doctor` into the applications directory of the LuCI feed in a matching OpenWrt SDK/buildroot. Install the feed package, select it in `make menuconfig`, and build it with the matching OpenWrt toolchain. Package format depends on the selected release (IPK or APK). CI has produced test APK and IPK archives; native APK installation, removal and reinstallation were verified on OpenWrt 25.12.6. Native IPK installation and trusted release signatures remain unverified.
 
 ```sh
 python3 tests/test_scan.py
@@ -62,7 +105,7 @@ License: Apache-2.0, matching the existing Nightfall OpenWrt project.
 
 An absent usable IPv6 default route in the main table is reported as unknown, not as a confirmed fault. Conntrack occupancy uses procfs reads and hundredths of a percent.
 
-## Experimental expanded build
+## Extended diagnostics
 
 37 checks in nine groups: USB mount aggregates, external USB overlay indication, inode/swap, three-packet ICMP RTT/loss, log error counts, optional WireGuard/Steer/Podkop/OpenVPN detection and Collector freshness. These are bounded, read-only indications, not filesystem repair, tunnel reachability, handshake or route verification. Raw logs and identifiers are not exported. Collector latency history is explicitly requested and kept separate from Doctor manual probes. The interactive chart has an axis, cursor and keyboard/touch range selector. Opt-in browser history retains at most 30 validated reports across reloads; no router-side persistence, automatic polling or cross-device synchronization. Chromium fixture tests cover 1440/390/320 px; real LuCI mobile/default-theme visual validation passed; exact browser version and history restoration remain to be verified.
 
@@ -70,4 +113,3 @@ Release readiness: [checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), [SDK
 
 Recognized BusyBox crond routine launch messages logged at cron.err are excluded from the error count and reported separately. Other error-level entries, including Steer warnings, remain visible.
 
-For local package installation, use `sh install.sh /tmp/PACKAGE SHA256` with the independently verified digest. Explicit `--allow-unsigned` is intended only for trusted local APK testing. The script refuses unmanaged Doctor files; uninstall the matching manual build first. Use `sh uninstall.sh` to remove the packaged copy. See [package test and ACL checklist](docs/PACKAGE-TEST.md).
