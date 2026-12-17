@@ -77,8 +77,8 @@ class ScanTest(unittest.TestCase):
             .replace('/proc/net/snmp', str(self.proc / 'net/snmp')).replace('/proc/net/netstat', str(self.proc / 'net/netstat'))
             .replace('/proc/sys/net/ipv4/ip_forward', str(self.proc / 'ip_forward')).replace('/proc/sys/net/ipv6/conf/all/forwarding', str(self.proc / 'ipv6_forwarding'))
             .replace('/tmp/dhcp.leases', str(self.base / 'dhcp.leases'))
-            .replace('/proc/net/udp6', str(self.proc / 'net/udp6')).replace('/proc/net/udp', str(self.proc / 'net/udp'))
-            .replace('/proc/net/tcp6', str(self.proc / 'net/tcp6')).replace('/proc/net/tcp', str(self.proc / 'net/tcp'))
+            .replace('/proc/net/udp', str(self.proc / 'net/udp'))
+            .replace('/proc/net/tcp', str(self.proc / 'net/tcp'))
             .replace('/proc/uptime', str(self.proc / 'uptime')).replace('/proc/net/dev', str(self.proc / 'net/dev'))
             .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/proc/sys/net/nf_conntrack_max', str(self.proc / 'nf_conntrack_max')).replace('/sys/class/', str(self.sys / 'class') + '/'))
         # Only test copies are rewritten; no production environment overrides.
