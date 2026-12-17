@@ -7,7 +7,7 @@ const validate = new Function('_', 'rpc', 'view',
     source.replace('return view.extend({', 'return validateReport;\n/* return view.extend({') + '\n*/'
 )(x => x, { declare: () => () => {} }, {});
 const report = {
-    schema: 1, version: '0.2.0', active: false, extra: 'SECRET',
+    schema: 1, version: '0.3.0', active: false, extra: 'SECRET',
     checks: [
         { id: 'storage', status: 'ok', code: 'overlay_kib', value: 8192, secret: 'SECRET' },
         { id: 'memory', status: 'ok', code: 'memory_kib', value: 65536, details:{total_kib:262144,used_kib:196608,private:'SECRET'} },
@@ -83,13 +83,38 @@ const report = {
         {"id":"rules6","status":"unknown","code":"aggregate_unavailable","value":null},
         {"id":"neighbors_unresolved","status":"unknown","code":"aggregate_unavailable","value":null},
         {"id":"wan_addresses4","status":"unknown","code":"aggregate_unavailable","value":null},
-        {"id":"wan_addresses6","status":"unknown","code":"aggregate_unavailable","value":null}
+        {"id":"wan_addresses6","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"cpu_pressure","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"memory_pressure","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"io_pressure","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"entropy","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"block_entries","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"block_reads","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"block_writes","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"block_inflight","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_weak","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wifi_retries","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"ssh_port","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"http_port","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"https_port","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"upnp","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wan_accept","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"firewall_redirects","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"steer_down","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wg_peers","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"wg_recent","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"podkop_instances","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"zapret","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"oom_log","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"network_log","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"observer_entries","status":"unknown","code":"aggregate_unavailable","value":null},
+        {"id":"telegram_component","status":"unknown","code":"aggregate_unavailable","value":null}
     ]
 };
-const prior = JSON.parse(JSON.stringify(report)); prior.checks = prior.checks.slice(0,45);
+const prior = JSON.parse(JSON.stringify(report)); prior.version='0.2.0'; prior.checks = prior.checks.slice(0,45);
 assert.throws(()=>validate(prior));
 assert.equal(validate(prior,true).checks.length,45);
-const prior55 = JSON.parse(JSON.stringify(report)); prior55.checks = prior55.checks.slice(0,55);
+const prior55 = JSON.parse(JSON.stringify(report)); prior55.version='0.2.0'; prior55.checks = prior55.checks.slice(0,55);
 assert.throws(()=>validate(prior55));
 assert.equal(validate(prior55,true).checks.length,55);
 const priority = JSON.parse(JSON.stringify(report));
@@ -97,8 +122,11 @@ Object.assign(priority.checks.find(c=>c.id==='wifi_width'),{status:'ok',code:'wi
 Object.assign(priority.checks.find(c=>c.id==='dns_udp'),{status:'unknown',code:'dns_udp_count',value:0});
 assert.equal(validate(priority).checks.find(c=>c.id==='wifi_width').value,80);
 Object.assign(priority.checks.find(c=>c.id==='dns_udp'),{status:'ok'}); assert.throws(()=>validate(priority));
+const prior75=JSON.parse(JSON.stringify(report)); prior75.version='0.2.0'; prior75.checks=prior75.checks.slice(0,75);
+assert.throws(()=>validate(prior75)); assert.equal(validate(prior75,true).checks.length,75);
+const v030=JSON.parse(JSON.stringify(report)); Object.assign(v030.checks.find(c=>c.id==='wan_accept'),{status:'warning',code:'wan_accept_count',value:1}); assert.equal(validate(v030).checks.find(c=>c.id==='wan_accept').value,1); Object.assign(v030.checks.find(c=>c.id==='wan_accept'),{status:'ok'}); assert.throws(()=>validate(v030));
 const sanitized = validate(report);
-assert.equal(sanitized.checks.length, 75);
+assert.equal(sanitized.checks.length, 100);
 assert.equal(sanitized.checks[5].value, null);
 assert.ok(!JSON.stringify(sanitized).includes('SECRET'));
 assert.deepEqual(sanitized.checks[1].details,{total_kib:262144,used_kib:196608});
@@ -193,7 +221,7 @@ async function testRender() {
     assert.equal(local.textContent, 'Локальная диагностика');
     assert.equal(download.disabled, true);
     assert.equal(action('repeat').disabled, true);
-    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.2.0').length, 1);
+    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.3.0').length, 1);
     assert.equal(health().attrs['data-health'], 'unknown');
     local.click();
     assert.equal(local.disabled, true);
@@ -204,7 +232,7 @@ async function testRender() {
     assert.equal(download.disabled, false);
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
-    assert.equal(checks().length, 75);
+    assert.equal(checks().length, 100);
     assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 17);
     assert.ok(textOf(rendered).includes('55.0 °C'));
     assert.ok(textOf(rendered).includes('25%'));
@@ -263,24 +291,24 @@ async function testRender() {
     assert.equal(filter.value, 'warning');
     assert.equal(card('warning').attrs['aria-pressed'], 'true');
     card('warning').click();
-    assert.equal(checks().length, 75);
+    assert.equal(checks().length, 100);
     card('critical').click();
     assert.equal(checks().length, 0);
     card('critical').click();
-    assert.equal(checks().length, 75);
+    assert.equal(checks().length, 100);
     filter.change('issues');
     assert.equal(checks().length, 2);
     filter.change('unverified');
-    assert.equal(checks().length, 49);
+    assert.equal(checks().length, 74);
     language.change('en');
     assert.equal(local.textContent, 'Local checks');
-    assert.equal(checks().length, 49);
+    assert.equal(checks().length, 74);
     assert.equal(calls.length, 1);
     filter.change('all');
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
-    assert.equal(checks().length, 75);
+    assert.equal(checks().length, 100);
     assert.equal(download.disabled, false);
     action('repeat').click();
     await new Promise(resolve => setImmediate(resolve));

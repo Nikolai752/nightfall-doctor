@@ -76,6 +76,11 @@ class ScanTest(unittest.TestCase):
             .replace('/proc/vmstat', str(self.proc / 'vmstat')).replace('/proc/sys/fs/file-nr', str(self.proc / 'file-nr'))
             .replace('/proc/net/snmp', str(self.proc / 'net/snmp')).replace('/proc/net/netstat', str(self.proc / 'net/netstat'))
             .replace('/proc/sys/net/ipv4/ip_forward', str(self.proc / 'ip_forward')).replace('/proc/sys/net/ipv6/conf/all/forwarding', str(self.proc / 'ipv6_forwarding'))
+            .replace('/proc/pressure/', str(self.proc / 'pressure') + '/').replace('/proc/diskstats', str(self.proc / 'diskstats'))
+            .replace('/proc/sys/kernel/random/entropy_avail', str(self.proc / 'entropy_avail'))
+            .replace('/tmp/nightfall/dns-observer.map', str(self.base / 'observer.map'))
+            .replace('/usr/libexec/nightfall-tg-store-lib', str(self.base / 'tg-store'))
+            .replace('/etc/init.d/miniupnpd', str(self.base / 'miniupnpd')).replace('/etc/init.d/zapret', str(self.base / 'zapret'))
             .replace('/tmp/dhcp.leases', str(self.base / 'dhcp.leases'))
             .replace('/proc/net/udp', str(self.proc / 'net/udp'))
             .replace('/proc/net/tcp', str(self.proc / 'net/tcp'))
@@ -106,10 +111,10 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(result['version'], '0.2.0')
-        self.assertEqual(len(result['checks']), 75)
+        self.assertEqual(result['version'], '0.3.0')
+        self.assertEqual(len(result['checks']), 100)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 75)
+        self.assertEqual(len(checks), 100)
         return result, checks
 
     def test_local(self):
@@ -136,6 +141,30 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['overlay_backing']['status'], 'unknown')
         self.assertEqual(c['usb']['code'], 'usb_none')
         self.assertFalse((self.base / 'calls').exists())
+
+    def test_v030(self):
+        (self.proc / 'pressure').mkdir()
+        for kind in ('cpu','memory','io'):
+            (self.proc / 'pressure' / kind).write_text('some avg10=1.25 avg60=0.00 avg300=0.00 total=42\n')
+        (self.proc / 'entropy_avail').write_text('256\n')
+        (self.proc / 'diskstats').write_text('8 0 SECRET 10 0 0 0 20 0 0 0 2 0 0\n')
+        (self.base / 'observer.map').write_text('192.0.2.1|SECRET|1797600000|192.0.2.2|SECRET\n')
+        (self.base / 'tg-store').touch()
+        self.stub('uci', 'printf "%s\\n" "firewall.@zone[0]=zone" "firewall.@zone[0].name=wan" "firewall.@zone[0].input=ACCEPT" "firewall.@redirect[0]=redirect"')
+        self.stub('dmesg', 'printf "%s\\n" "Out of memory: Killed process SECRET" "NETDEV WATCHDOG: SECRET"')
+        self.stub('wg', 'case "$*" in "show interfaces") echo wg0;; "show all latest-handshakes") printf "wg0 SECRET 1797499990\\nwg0 SECRET 0\\n";; *) exit 1;; esac')
+        _, c = self.scan()
+        expected = {"cpu_pressure":125,"memory_pressure":125,"io_pressure":125,"entropy":256,"block_entries":1,"block_reads":10,"block_writes":20,"block_inflight":2,"wan_accept":1,"firewall_redirects":1,"wg_peers":2,"wg_recent":1,"oom_log":1,"network_log":1,"observer_entries":1,"telegram_component":1}
+        for name, value in expected.items():
+            self.assertEqual(c[name]['value'], value, name)
+        self.assertEqual(c['wan_accept']['status'],'warning')
+        self.assertEqual(c['oom_log']['status'],'warning')
+        self.assertFalse((self.base / 'calls').exists())
+        (self.proc / 'pressure/cpu').write_text('some avg10=101.00\n')
+        (self.proc / 'diskstats').write_text('SECRET\n')
+        _, c = self.scan()
+        self.assertEqual(c['cpu_pressure']['status'],'unknown')
+        self.assertEqual(c['block_reads']['status'],'unknown')
 
     def test_priority_network(self):
         for name, rows in {

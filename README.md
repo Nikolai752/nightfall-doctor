@@ -1,6 +1,6 @@
 # Nightfall Doctor
 
-![Nightfall Doctor — 75 проверок, девять категорий](docs/assets/banner.svg)
+![Nightfall Doctor — 100 проверок, девять категорий](docs/assets/banner.svg)
 
 [![CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -23,6 +23,8 @@
 </p>
 
 ## Возможности
+
+> **v0.3.0 — Advanced Network & Security:** 100 проверок, расширенная безопасность, VPN, Wi-Fi, накопители и интеграции. APK/IPK и CI проверяются перед публикацией. Нативное тестирование новых проверок ещё предстоит; предыдущий стабильный выпуск — v0.2.0.
 
 > **[v0.2.0 Advanced Diagnostics](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0)** — 75 проверок, расширенные окна и обзор подключения. На OpenWrt 25.12.6 подтверждены обновление APK и все 75 CLI-результатов (0,64 с локально, 5,91 с сетевая проверка). Нативный IPK, новый интерфейс на реальном телефоне и предельные RPC-таймауты ещё требуют отдельной проверки. [Описание выпуска](docs/RELEASE-NOTES-v0.2.0.md).
 
@@ -95,6 +97,21 @@ Nightfall Doctor работает независимо от [Nightfall OpenWrt](
 Целевые версии: OpenWrt 24.10 (opkg) и 25.12 (apk). Требуется LuCI с rpcd. Диагностическое ядро написано на POSIX shell с использованием стандартных утилит OpenWrt; отдельные бинарники для разных архитектур не нужны. Аппаратно проверена OpenWrt 25.12.6; 24.10 остаётся целевой версией.
 
 ## Установка из пакета
+
+### Автоматическое скачивание и установка v0.3.0
+
+На OpenWrt с LuCI, rpcd, curl и доверенными CA-сертификатами скачайте установщик с официального GitHub, проверьте его содержимое и запустите:
+
+```sh
+curl -fL --proto '=https' --proto-redir '=https' https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.3.0/install.sh -o /tmp/nightfall-doctor-install.sh
+# APK: explicit approval for a verified but untrusted package signature
+sh /tmp/nightfall-doctor-install.sh --allow-unsigned --github v0.3.0
+# IPK: use instead on OpenWrt 24.10
+# sh /tmp/nightfall-doctor-install.sh --github v0.3.0
+```
+
+Установщик выбирает формат APK/IPK, скачивает только указанный тег, сверяет SHA-256 и устанавливает пакет. TLS не отключается; временные файлы удаляются. Контрольная сумма из того же выпуска не заменяет доверенную подпись. Фоновых обновлений нет.
+
 
 Скачайте подходящий пакет из [релиза v0.2.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0) и перенесите его в `/tmp` роутера.
 

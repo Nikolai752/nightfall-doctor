@@ -9,6 +9,31 @@ var logSummary = rpc.declare({ object: 'luci.nightfall-doctor', method: 'log_sum
 var collectorHistory = rpc.declare({ object: 'luci.nightfall-doctor', method: 'collector_history' });
 
 var labels = {
+    cpu_pressure: "CPU pressure (10 s)",
+    memory_pressure: "Memory pressure (10 s)",
+    io_pressure: "I/O pressure (10 s)",
+    entropy: "Available kernel entropy",
+    block_entries: "Block statistics entries",
+    block_reads: "Completed block reads",
+    block_writes: "Completed block writes",
+    block_inflight: "Block I/O in progress",
+    wifi_weak: "Weak Wi-Fi associations",
+    wifi_retries: "Wi-Fi transmission retries",
+    ssh_port: "TCP listeners on SSH port 22",
+    http_port: "TCP listeners on HTTP port 80",
+    https_port: "TCP listeners on HTTPS port 443",
+    upnp: "UPnP service instances",
+    wan_accept: "WAN zones with input ACCEPT",
+    firewall_redirects: "Configured firewall redirects",
+    steer_down: "Inactive Steer outputs",
+    wg_peers: "WireGuard peer entries",
+    wg_recent: "Recent WireGuard handshakes",
+    podkop_instances: "Running Podkop instances",
+    zapret: "Running Zapret instances",
+    oom_log: "Recent OOM log entries",
+    network_log: "Recent network driver log entries",
+    observer_entries: "Nightfall DNS Observer entries",
+    telegram_component: "Nightfall Telegram storage component",
     wifi_disabled: "Disabled Wi-Fi radios",
     wifi_pending: "Pending Wi-Fi radios",
     wifi_ap: "Wi-Fi access point interfaces",
@@ -82,6 +107,31 @@ var statuses = {
     unknown: 'Unknown', skipped: 'Not checked'
 };
 var messages = {
+    cpu_pressure_bp: "Share of time during the last ten seconds when at least one task was waiting for CPU, from Linux PSI; not CPU utilization.",
+    memory_pressure_bp: "Share of time with at least one task stalled on memory during the last ten seconds; requires kernel PSI.",
+    io_pressure_bp: "Share of time with at least one task stalled on I/O during the last ten seconds; not disk utilization.",
+    entropy_bits: "Reported entropy estimate in bits; low values alone do not prove a cryptographic failure.",
+    block_entry_count: "Number of diskstats rows, including partitions and virtual devices; not a physical disk count.",
+    block_read_count: "Sum of completed reads across diskstats rows, including partitions; overlapping counters can double-count I/O.",
+    block_write_count: "Sum of completed writes across diskstats rows, including partitions; not bytes written or flash wear.",
+    block_inflight_count: "Sum of in-flight operations across diskstats rows at scan time, including partitions; not a latency test.",
+    wifi_weak_count: "AP station associations reporting signal at or below -75 dBm. Threshold is indicative; complete data from at most four APs are required.",
+    wifi_retry_count: "Sum of station TX retry counters for current AP associations. Historical totals, not a retry rate; complete data required.",
+    ssh_listener_count: "Local TCP listeners on standard SSH port 22; custom ports, bind scope and WAN reachability are not checked.",
+    http_listener_count: "Local TCP listeners on port 80. The application and external exposure are not established.",
+    https_listener_count: "Local TCP listeners on port 443. Certificate, application and external exposure are not established.",
+    upnp_running_count: "Number of running miniupnpd instances reported by procd. No inference about mappings or Internet exposure.",
+    wan_accept_count: "Number of configured zones named wan with explicit input ACCEPT. Review positive counts; this is not a live exposure test.",
+    firewall_redirect_count: "Number of configured redirect sections, including disabled ones; not a count of open ports.",
+    steer_down_count: "Outputs explicitly reported down by Steer; standby outputs may be intentional.",
+    wg_peer_count: "Count of peer entries returned by latest-handshakes; no public keys or endpoints are exported.",
+    wg_recent_count: "Peers with a recorded handshake within 180 seconds; idle peers need not handshake and this is not a connectivity test.",
+    podkop_running_count: "Number of running procd instances from the existing Podkop observation; not a tunnel test.",
+    zapret_running_count: "Running procd instances of the standard zapret or zapret2 services; other service names are not checked.",
+    oom_log_count: "Number of matching OOM-related lines in the last 200 kernel log lines; not a lifetime kill count.",
+    network_log_count: "Number of matching NETDEV WATCHDOG or transmit timeout lines in the last 200 kernel log lines; not a full log audit.",
+    observer_entry_count: "Count of unexpired entries in the standard volatile IPv4/general Observer map; absence or empty map does not prove a fault.",
+    telegram_component_present: "Presence of the standard Telegram storage helper; does not establish bot status, routing or API connectivity.",
     wifi_disabled_count: "Number of radios explicitly marked disabled by netifd; intentional disabling is not a fault.",
     wifi_pending_count: "Number of radios marked pending by netifd. Repeat the scan if this persists.",
     wifi_ap_count: "Number of AP-mode interfaces visible to iw; this does not prove that clients can connect.",
@@ -238,6 +288,31 @@ var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 var interfaceRules = { interface_up: ['ok'], interface_down: ['warning'], interface_unavailable: ['unknown'], interface_tools_unavailable: ['unknown'] };
 var serviceRules = { service_running: ['ok'], service_stopped: ['warning'], service_partial: ['warning'], service_unavailable: ['unknown'], service_tools_unavailable: ['unknown'] };
 var rules = {
+    cpu_pressure: {cpu_pressure_bp: ["ok"], aggregate_unavailable: ["unknown"]},
+    memory_pressure: {memory_pressure_bp: ["ok"], aggregate_unavailable: ["unknown"]},
+    io_pressure: {io_pressure_bp: ["ok"], aggregate_unavailable: ["unknown"]},
+    entropy: {entropy_bits: ["ok"], aggregate_unavailable: ["unknown"]},
+    block_entries: {block_entry_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    block_reads: {block_read_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    block_writes: {block_write_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    block_inflight: {block_inflight_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    wifi_weak: {wifi_weak_count: ["ok","warning"], aggregate_unavailable: ["unknown"]},
+    wifi_retries: {wifi_retry_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    ssh_port: {ssh_listener_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    http_port: {http_listener_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    https_port: {https_listener_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    upnp: {upnp_running_count: ["ok"], aggregate_unavailable: ["unknown"], optional_absent: ["skipped"]},
+    wan_accept: {wan_accept_count: ["ok","warning"], aggregate_unavailable: ["unknown"]},
+    firewall_redirects: {firewall_redirect_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    steer_down: {steer_down_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    wg_peers: {wg_peer_count: ["ok"], aggregate_unavailable: ["unknown"], optional_absent: ["skipped"]},
+    wg_recent: {wg_recent_count: ["ok"], aggregate_unavailable: ["unknown"], optional_absent: ["skipped"]},
+    podkop_instances: {podkop_running_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    zapret: {zapret_running_count: ["ok"], aggregate_unavailable: ["unknown"], optional_absent: ["skipped"]},
+    oom_log: {oom_log_count: ["ok","warning"], aggregate_unavailable: ["unknown"]},
+    network_log: {network_log_count: ["ok","warning"], aggregate_unavailable: ["unknown"]},
+    observer_entries: {observer_entry_count: ["ok"], aggregate_unavailable: ["unknown"]},
+    telegram_component: {telegram_component_present: ["ok"], aggregate_unavailable: ["unknown"], optional_absent: ["skipped"]},
     wifi_disabled: {wifi_disabled_count: ["ok"], aggregate_unavailable: ["unknown"]},
     wifi_pending: {wifi_pending_count: ["ok"], aggregate_unavailable: ["unknown"]},
     wifi_ap: {wifi_ap_count: ["ok"], aggregate_unavailable: ["unknown"]},
@@ -312,15 +387,17 @@ var rules = {
     ping: { ping_reply: ['ok'], ping_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] },
     dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
 };
-var measurementUnits = { wifi_disabled_count: 'count', wifi_pending_count: 'count', wifi_ap_count: 'count', wifi_sta_count: 'count', wifi_channel_count: 'count', wifi_client_count: 'count', wifi_width_mhz: 'mhz', dns_udp_count: 'count', dns_tcp_count: 'count', dhcp4_socket_count: 'count', dhcp6_socket_count: 'count', dhcp_lease_count: 'count', dhcp_expired_count: 'count', route4_count: 'count', route6_count: 'count', rule4_count: 'count', rule6_count: 'count', neighbor_unresolved_count: 'count', wan_address4_count: 'count', wan_address6_count: 'count',  task_count: 'count', blocked_task_count: 'count', oom_kill_count: 'count', dirty_memory_kib: 'kib', file_handle_bp: 'basis_points', tcp_established_count: 'count', tcp_retransmit_count: 'count', tcp_listen_drop_count: 'count', forwarding_state: 'count',  gateway_average_us: 'us', clock_plausible: 'epoch', clock_implausible: 'epoch', uptime_seconds: 'duration', rtt_variation_us: 'us', wan_mtu_bytes: 'bytes', net_error_counters: 'count', dns_elapsed_ms: 'ms', ethernet_links: 'count', usb_free_kib: 'kib', filesystem_percent: 'percent', swap_percent: 'percent', ping_average_us: 'us', packet_loss: 'basis_points', storage_log_count: 'count', system_error_count: 'count', wg_interfaces: 'count', steer_up_count: 'count', collector_age: 'seconds', collector_stale: 'seconds',  overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
+var measurementUnits = { cpu_pressure_bp: 'basis_points', memory_pressure_bp: 'basis_points', io_pressure_bp: 'basis_points', entropy_bits: 'count', block_entry_count: 'count', block_read_count: 'count', block_write_count: 'count', block_inflight_count: 'count', wifi_weak_count: 'count', wifi_retry_count: 'count', ssh_listener_count: 'count', http_listener_count: 'count', https_listener_count: 'count', upnp_running_count: 'count', wan_accept_count: 'count', firewall_redirect_count: 'count', steer_down_count: 'count', wg_peer_count: 'count', wg_recent_count: 'count', podkop_running_count: 'count', zapret_running_count: 'count', oom_log_count: 'count', network_log_count: 'count', observer_entry_count: 'count', telegram_component_present: 'count',  wifi_disabled_count: 'count', wifi_pending_count: 'count', wifi_ap_count: 'count', wifi_sta_count: 'count', wifi_channel_count: 'count', wifi_client_count: 'count', wifi_width_mhz: 'mhz', dns_udp_count: 'count', dns_tcp_count: 'count', dhcp4_socket_count: 'count', dhcp6_socket_count: 'count', dhcp_lease_count: 'count', dhcp_expired_count: 'count', route4_count: 'count', route6_count: 'count', rule4_count: 'count', rule6_count: 'count', neighbor_unresolved_count: 'count', wan_address4_count: 'count', wan_address6_count: 'count',  task_count: 'count', blocked_task_count: 'count', oom_kill_count: 'count', dirty_memory_kib: 'kib', file_handle_bp: 'basis_points', tcp_established_count: 'count', tcp_retransmit_count: 'count', tcp_listen_drop_count: 'count', forwarding_state: 'count',  gateway_average_us: 'us', clock_plausible: 'epoch', clock_implausible: 'epoch', uptime_seconds: 'duration', rtt_variation_us: 'us', wan_mtu_bytes: 'bytes', net_error_counters: 'count', dns_elapsed_ms: 'ms', ethernet_links: 'count', usb_free_kib: 'kib', filesystem_percent: 'percent', swap_percent: 'percent', ping_average_us: 'us', packet_loss: 'basis_points', storage_log_count: 'count', system_error_count: 'count', wg_interfaces: 'count', steer_up_count: 'count', collector_age: 'seconds', collector_stale: 'seconds',  overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
 var newChecks = ["gateway","clock","uptime","jitter","mtu","interface_errors","dns_latency","ethernet"];
 var detailFields = {"total_kib":["Total capacity","kib"],"used_kib":["Used or unavailable","kib"],"free_kib":["Free space","kib"],"cpus":["Online CPU cores","count"],"sensors":["Readable thermal sensors","count"],"entries":["Current entries","count"],"limit":["Configured limit","count"],"running":["Running instances","count"],"instances":["Reported instances","count"],"radios_up":["Active radios","count"],"radios_total":["Reported radios","count"],"outputs_total":["Reported outputs","count"],"ntp_running":["Running sysntpd instances","count"],"ntp_instances":["Reported sysntpd instances","count"],"sent":["Packets sent","count"],"received":["Replies received","count"],"loss_bp":["Probe packet loss","basis_points"],"min_us":["Minimum RTT","us"],"max_us":["Maximum RTT","us"],"pairs":["Consecutive reply pairs","count"],"rx_errors":["RX errors","count"],"tx_errors":["TX errors","count"],"rx_dropped":["RX drops","count"],"tx_dropped":["TX drops","count"],"interfaces":["Observed interfaces","count"],"ports_total":["Observable ports","count"],"ports_up":["Active links","count"],"speed_min_mbps":["Minimum reported link speed","mbps"],"half_duplex":["Half-duplex active links","count"]};
 var extraChecks = ["tasks","blocked_tasks","oom","dirty_memory","file_handles","tcp_established","tcp_retransmits","tcp_listen_drops","forward4","forward6"];
 var priorityChecks = ["wifi_disabled","wifi_pending","wifi_ap","wifi_sta","wifi_channels","wifi_clients","wifi_width","dns_udp","dns_tcp","dhcp4_socket","dhcp6_socket","dhcp_leases","dhcp_expired","routes4","routes6","rules4","rules6","neighbors_unresolved","wan_addresses4","wan_addresses6"];
 var priorityPresence = ["dns_udp","dns_tcp","dhcp4_socket","dhcp6_socket","wan_addresses4","wan_addresses6"];
+var v030Checks = ["cpu_pressure","memory_pressure","io_pressure","entropy","block_entries","block_reads","block_writes","block_inflight","wifi_weak","wifi_retries","ssh_port","http_port","https_port","upnp","wan_accept","firewall_redirects","steer_down","wg_peers","wg_recent","podkop_instances","zapret","oom_log","network_log","observer_entries","telegram_component"];
+var v030Warnings = ["wifi_weak","wan_accept","oom_log","network_log"];
 var detailAllowed = {"storage":["total_kib","used_kib"],"memory":["total_kib","used_kib"],"load":["cpus"],"temperature":["sensors"],"conntrack":["entries","limit"],"steer":["outputs_total"],"clock":["ntp_running","ntp_instances"],"gateway":["sent","received","loss_bp","min_us","max_us"],"jitter":["pairs"],"interface_errors":["rx_errors","tx_errors","rx_dropped","tx_dropped","interfaces"],"ethernet":["ports_total","ports_up","speed_min_mbps","half_duplex"],"dnsmasq":["running","instances"],"odhcpd":["running","instances"],"podkop":["running","instances"],"openvpn":["running","instances"],"wireless":["radios_up","radios_total"],"tmp":["total_kib","used_kib"],"swap":["total_kib","free_kib","used_kib"],"latency":["min_us","max_us"],"loss":["sent","received"]};
-var checkSources = {"wifi_disabled":"ubus network.wireless status (disabled)","wifi_pending":"ubus network.wireless status (pending)","wifi_ap":"iw dev","wifi_sta":"iw dev","wifi_channels":"iw dev","wifi_clients":"iw dev; iw dev <AP> station dump","wifi_width":"iw dev","dns_udp":"/proc/net/udp; /proc/net/udp6","dns_tcp":"/proc/net/tcp; /proc/net/tcp6","dhcp4_socket":"/proc/net/udp","dhcp6_socket":"/proc/net/udp6","dhcp_leases":"/tmp/dhcp.leases; date +%s","dhcp_expired":"/tmp/dhcp.leases; date +%s","routes4":"ip -4 route show table main","routes6":"ip -6 route show table main","rules4":"ip -4 rule show","rules6":"ip -6 rule show","neighbors_unresolved":"ip -4 neigh show; ip -6 neigh show","wan_addresses4":"netifd WAN l3_device; ip -4 addr show","wan_addresses6":"netifd WAN l3_device; ip -6 addr show","tasks":"/proc/loadavg","blocked_tasks":"/proc/stat","oom":"/proc/vmstat","dirty_memory":"/proc/meminfo","file_handles":"/proc/sys/fs/file-nr","tcp_established":"/proc/net/snmp (Tcp CurrEstab)","tcp_retransmits":"/proc/net/snmp (Tcp RetransSegs)","tcp_listen_drops":"/proc/net/netstat (TcpExt ListenDrops)","forward4":"/proc/sys/net/ipv4/ip_forward","forward6":"/proc/sys/net/ipv6/conf/all/forwarding","storage":"df -Pk /overlay; /proc/mounts","memory":"/proc/meminfo","load":"/proc/loadavg; /proc/stat","temperature":"/sys/class/thermal/thermal_zone*/temp","conntrack":"/proc/sys/net/netfilter/nf_conntrack_count; nf_conntrack_max","tmp":"df -Pk /tmp; /proc/mounts","overlay_mode":"/proc/mounts","overlay_backing":"/proc/mounts","usb":"/proc/mounts; /sys/class/block","usb_free":"df -Pk; /proc/mounts; /sys/class/block","usb_usage":"df -Pk; /proc/mounts; /sys/class/block","usb_fs":"/proc/mounts; /sys/class/block","usb_access":"/proc/mounts; /sys/class/block","extroot":"/proc/mounts; /sys/class/block","inode":"df -Pi /overlay; stat -f","swap":"/proc/meminfo","route4":"ip -4 route show default","route6":"ip -6 route show default","packages":"command -v apk; command -v opkg","ubus":"command -v ubus","ping":"ping -c 3 -W 1 -w 4 1.1.1.1","latency":"ping -c 3 -W 1 -w 4 1.1.1.1","loss":"ping -c 3 -W 1 -w 4 1.1.1.1","dns":"nslookup example.com","wan":"ubus call network.interface.wan status","lan":"ubus call network.interface.lan status","firewall":"nft list tables","dnsmasq":"ubus call service list (dnsmasq)","odhcpd":"ubus call service list (odhcpd)","wireless":"ubus call network.wireless status","kernel_log":"dmesg; last 200 lines","system_log":"logread -l 200","wireguard":"wg show interfaces","steer":"steer status","podkop":"ubus call service list (podkop)","openvpn":"ubus call service list (openvpn)","collector":"/tmp/nightfall/hist.fine","gateway":"ip -4 route show default; bounded ping","clock":"date +%s; ubus service list (sysntpd)","uptime":"/proc/uptime","jitter":"ICMP reply sequence and RTT","mtu":"netifd WAN l3_device; /sys/class/net/*/mtu","interface_errors":"/proc/net/dev","dns_latency":"nslookup example.com; /proc/uptime","ethernet":"/sys/class/net/*/{type,carrier,speed,duplex}"};
-var relatedChecks = {"wifi_disabled":["wireless","wifi_ap","wifi_channels","lan"],"wifi_pending":["wireless","wifi_ap","wifi_channels","lan"],"wifi_ap":["wireless","wifi_channels","lan"],"wifi_sta":["wireless","wifi_ap","wifi_channels","lan"],"wifi_channels":["wireless","wifi_ap","lan"],"wifi_clients":["wireless","wifi_ap","wifi_channels","lan"],"wifi_width":["wireless","wifi_ap","wifi_channels","lan"],"dns_udp":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dns_tcp":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp4_socket":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp6_socket":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp_leases":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp_expired":["dns","dns_latency","dnsmasq","odhcpd","lan"],"routes4":["wan","route4","route6","gateway","forward4","forward6"],"routes6":["wan","route4","route6","gateway","forward4","forward6"],"rules4":["wan","route4","route6","gateway","forward4","forward6"],"rules6":["wan","route4","route6","gateway","forward4","forward6"],"neighbors_unresolved":["wan","route4","route6","gateway","forward4","forward6"],"wan_addresses4":["wan","route4","route6","gateway","forward4","forward6"],"wan_addresses6":["wan","route4","route6","gateway","forward4","forward6"],"tasks":["memory","load","system_log"],"blocked_tasks":["memory","load","system_log"],"oom":["memory","load","system_log"],"dirty_memory":["memory","load","system_log"],"file_handles":["memory","load","system_log"],"tcp_established":["route4","route6","conntrack","interface_errors"],"tcp_retransmits":["route4","route6","conntrack","interface_errors"],"tcp_listen_drops":["route4","route6","conntrack","interface_errors"],"forward4":["route4","route6","conntrack","interface_errors"],"forward6":["route4","route6","conntrack","interface_errors"],"storage":["overlay_mode","overlay_backing","inode","extroot"],"memory":["swap","tmp","load"],"load":["memory","temperature","uptime"],"temperature":["load","uptime"],"conntrack":["memory","interface_errors"],"tmp":["memory","storage"],"overlay_mode":["storage","kernel_log"],"overlay_backing":["storage","extroot"],"usb":["usb_free","usb_usage","usb_fs","usb_access"],"usb_free":["usb_usage","usb_fs","usb_access"],"usb_usage":["usb_free","usb_fs","usb_access"],"usb_fs":["usb","usb_access"],"usb_access":["usb_fs","usb_usage","kernel_log"],"extroot":["overlay_backing","overlay_mode","usb"],"inode":["storage","overlay_mode"],"swap":["memory","load"],"route4":["wan","gateway","ping"],"route6":["wan","odhcpd"],"packages":["storage","overlay_mode"],"ubus":["wan","lan"],"ping":["wan","gateway","latency","loss","dns"],"latency":["gateway","jitter","loss","collector"],"loss":["gateway","latency","interface_errors"],"dns":["dns_latency","dnsmasq","ping"],"wan":["ethernet","mtu","route4","gateway"],"lan":["ethernet","wireless","dnsmasq"],"firewall":["wan","lan","route4"],"dnsmasq":["dns","dns_latency","lan"],"odhcpd":["route6","lan"],"wireless":["lan","interface_errors"],"kernel_log":["storage","overlay_mode","usb_access"],"system_log":["steer","kernel_log","clock"],"wireguard":["route4","steer","ping"],"steer":["wireguard","gateway","system_log","ping"],"podkop":["route4","dns","ping"],"openvpn":["route4","ping"],"collector":["latency","loss","clock"],"gateway":["wan","route4","latency","loss"],"clock":["uptime","system_log"],"uptime":["load","clock","system_log"],"jitter":["latency","loss","gateway"],"mtu":["wan","ethernet","interface_errors"],"interface_errors":["ethernet","wan","loss"],"dns_latency":["dns","dnsmasq","latency"],"ethernet":["wan","lan","interface_errors","mtu"]};
+var checkSources = {"cpu_pressure":"/proc/pressure/cpu","memory_pressure":"/proc/pressure/memory","io_pressure":"/proc/pressure/io","entropy":"/proc/sys/kernel/random/entropy_avail","block_entries":"/proc/diskstats","block_reads":"/proc/diskstats","block_writes":"/proc/diskstats","block_inflight":"/proc/diskstats","wifi_weak":"iw dev <AP> station dump","wifi_retries":"iw dev <AP> station dump","ssh_port":"/proc/net/tcp; /proc/net/tcp6","http_port":"/proc/net/tcp; /proc/net/tcp6","https_port":"/proc/net/tcp; /proc/net/tcp6","upnp":"ubus service list (miniupnpd)","wan_accept":"uci show firewall","firewall_redirects":"uci show firewall","steer_down":"steer status","wg_peers":"wg show all latest-handshakes","wg_recent":"wg show all latest-handshakes; date +%s","podkop_instances":"ubus service list (podkop)","zapret":"ubus service list (zapret/zapret2)","oom_log":"dmesg (last 200 lines)","network_log":"dmesg (last 200 lines)","observer_entries":"/tmp/nightfall/dns-observer.map","telegram_component":"/usr/libexec/nightfall-tg-store-lib","wifi_disabled":"ubus network.wireless status (disabled)","wifi_pending":"ubus network.wireless status (pending)","wifi_ap":"iw dev","wifi_sta":"iw dev","wifi_channels":"iw dev","wifi_clients":"iw dev; iw dev <AP> station dump","wifi_width":"iw dev","dns_udp":"/proc/net/udp; /proc/net/udp6","dns_tcp":"/proc/net/tcp; /proc/net/tcp6","dhcp4_socket":"/proc/net/udp","dhcp6_socket":"/proc/net/udp6","dhcp_leases":"/tmp/dhcp.leases; date +%s","dhcp_expired":"/tmp/dhcp.leases; date +%s","routes4":"ip -4 route show table main","routes6":"ip -6 route show table main","rules4":"ip -4 rule show","rules6":"ip -6 rule show","neighbors_unresolved":"ip -4 neigh show; ip -6 neigh show","wan_addresses4":"netifd WAN l3_device; ip -4 addr show","wan_addresses6":"netifd WAN l3_device; ip -6 addr show","tasks":"/proc/loadavg","blocked_tasks":"/proc/stat","oom":"/proc/vmstat","dirty_memory":"/proc/meminfo","file_handles":"/proc/sys/fs/file-nr","tcp_established":"/proc/net/snmp (Tcp CurrEstab)","tcp_retransmits":"/proc/net/snmp (Tcp RetransSegs)","tcp_listen_drops":"/proc/net/netstat (TcpExt ListenDrops)","forward4":"/proc/sys/net/ipv4/ip_forward","forward6":"/proc/sys/net/ipv6/conf/all/forwarding","storage":"df -Pk /overlay; /proc/mounts","memory":"/proc/meminfo","load":"/proc/loadavg; /proc/stat","temperature":"/sys/class/thermal/thermal_zone*/temp","conntrack":"/proc/sys/net/netfilter/nf_conntrack_count; nf_conntrack_max","tmp":"df -Pk /tmp; /proc/mounts","overlay_mode":"/proc/mounts","overlay_backing":"/proc/mounts","usb":"/proc/mounts; /sys/class/block","usb_free":"df -Pk; /proc/mounts; /sys/class/block","usb_usage":"df -Pk; /proc/mounts; /sys/class/block","usb_fs":"/proc/mounts; /sys/class/block","usb_access":"/proc/mounts; /sys/class/block","extroot":"/proc/mounts; /sys/class/block","inode":"df -Pi /overlay; stat -f","swap":"/proc/meminfo","route4":"ip -4 route show default","route6":"ip -6 route show default","packages":"command -v apk; command -v opkg","ubus":"command -v ubus","ping":"ping -c 3 -W 1 -w 4 1.1.1.1","latency":"ping -c 3 -W 1 -w 4 1.1.1.1","loss":"ping -c 3 -W 1 -w 4 1.1.1.1","dns":"nslookup example.com","wan":"ubus call network.interface.wan status","lan":"ubus call network.interface.lan status","firewall":"nft list tables","dnsmasq":"ubus call service list (dnsmasq)","odhcpd":"ubus call service list (odhcpd)","wireless":"ubus call network.wireless status","kernel_log":"dmesg; last 200 lines","system_log":"logread -l 200","wireguard":"wg show interfaces","steer":"steer status","podkop":"ubus call service list (podkop)","openvpn":"ubus call service list (openvpn)","collector":"/tmp/nightfall/hist.fine","gateway":"ip -4 route show default; bounded ping","clock":"date +%s; ubus service list (sysntpd)","uptime":"/proc/uptime","jitter":"ICMP reply sequence and RTT","mtu":"netifd WAN l3_device; /sys/class/net/*/mtu","interface_errors":"/proc/net/dev","dns_latency":"nslookup example.com; /proc/uptime","ethernet":"/sys/class/net/*/{type,carrier,speed,duplex}"};
+var relatedChecks = {"cpu_pressure":["memory","load","tasks","oom"],"memory_pressure":["memory","load","tasks","oom"],"io_pressure":["memory","load","tasks","oom"],"entropy":["memory","load","tasks","oom"],"block_entries":["storage","usb","kernel_log"],"block_reads":["storage","usb","kernel_log"],"block_writes":["storage","usb","kernel_log"],"block_inflight":["storage","usb","kernel_log"],"wifi_weak":["wifi_clients","wifi_width","wireless"],"wifi_retries":["wifi_clients","wifi_width","wireless"],"ssh_port":["firewall","wan","route4"],"http_port":["firewall","wan","route4"],"https_port":["firewall","wan","route4"],"upnp":["firewall","wan","route4"],"wan_accept":["firewall","wan","route4"],"firewall_redirects":["firewall","wan","route4"],"steer_down":["steer","wireguard","gateway","route4"],"wg_peers":["steer","wireguard","gateway","route4"],"wg_recent":["steer","wireguard","gateway","route4"],"podkop_instances":["steer","wireguard","gateway","route4"],"zapret":["steer","wireguard","gateway","route4"],"oom_log":["kernel_log","system_log","memory"],"network_log":["kernel_log","system_log","memory"],"observer_entries":["collector","dns","dnsmasq"],"telegram_component":["collector","dns","dnsmasq"],"wifi_disabled":["wireless","wifi_ap","wifi_channels","lan"],"wifi_pending":["wireless","wifi_ap","wifi_channels","lan"],"wifi_ap":["wireless","wifi_channels","lan"],"wifi_sta":["wireless","wifi_ap","wifi_channels","lan"],"wifi_channels":["wireless","wifi_ap","lan"],"wifi_clients":["wireless","wifi_ap","wifi_channels","lan"],"wifi_width":["wireless","wifi_ap","wifi_channels","lan"],"dns_udp":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dns_tcp":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp4_socket":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp6_socket":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp_leases":["dns","dns_latency","dnsmasq","odhcpd","lan"],"dhcp_expired":["dns","dns_latency","dnsmasq","odhcpd","lan"],"routes4":["wan","route4","route6","gateway","forward4","forward6"],"routes6":["wan","route4","route6","gateway","forward4","forward6"],"rules4":["wan","route4","route6","gateway","forward4","forward6"],"rules6":["wan","route4","route6","gateway","forward4","forward6"],"neighbors_unresolved":["wan","route4","route6","gateway","forward4","forward6"],"wan_addresses4":["wan","route4","route6","gateway","forward4","forward6"],"wan_addresses6":["wan","route4","route6","gateway","forward4","forward6"],"tasks":["memory","load","system_log"],"blocked_tasks":["memory","load","system_log"],"oom":["memory","load","system_log"],"dirty_memory":["memory","load","system_log"],"file_handles":["memory","load","system_log"],"tcp_established":["route4","route6","conntrack","interface_errors"],"tcp_retransmits":["route4","route6","conntrack","interface_errors"],"tcp_listen_drops":["route4","route6","conntrack","interface_errors"],"forward4":["route4","route6","conntrack","interface_errors"],"forward6":["route4","route6","conntrack","interface_errors"],"storage":["overlay_mode","overlay_backing","inode","extroot"],"memory":["swap","tmp","load"],"load":["memory","temperature","uptime"],"temperature":["load","uptime"],"conntrack":["memory","interface_errors"],"tmp":["memory","storage"],"overlay_mode":["storage","kernel_log"],"overlay_backing":["storage","extroot"],"usb":["usb_free","usb_usage","usb_fs","usb_access"],"usb_free":["usb_usage","usb_fs","usb_access"],"usb_usage":["usb_free","usb_fs","usb_access"],"usb_fs":["usb","usb_access"],"usb_access":["usb_fs","usb_usage","kernel_log"],"extroot":["overlay_backing","overlay_mode","usb"],"inode":["storage","overlay_mode"],"swap":["memory","load"],"route4":["wan","gateway","ping"],"route6":["wan","odhcpd"],"packages":["storage","overlay_mode"],"ubus":["wan","lan"],"ping":["wan","gateway","latency","loss","dns"],"latency":["gateway","jitter","loss","collector"],"loss":["gateway","latency","interface_errors"],"dns":["dns_latency","dnsmasq","ping"],"wan":["ethernet","mtu","route4","gateway"],"lan":["ethernet","wireless","dnsmasq"],"firewall":["wan","lan","route4"],"dnsmasq":["dns","dns_latency","lan"],"odhcpd":["route6","lan"],"wireless":["lan","interface_errors"],"kernel_log":["storage","overlay_mode","usb_access"],"system_log":["steer","kernel_log","clock"],"wireguard":["route4","steer","ping"],"steer":["wireguard","gateway","system_log","ping"],"podkop":["route4","dns","ping"],"openvpn":["route4","ping"],"collector":["latency","loss","clock"],"gateway":["wan","route4","latency","loss"],"clock":["uptime","system_log"],"uptime":["load","clock","system_log"],"jitter":["latency","loss","gateway"],"mtu":["wan","ethernet","interface_errors"],"interface_errors":["ethernet","wan","loss"],"dns_latency":["dns","dnsmasq","latency"],"ethernet":["wan","lan","interface_errors","mtu"]};
 function validateDetails(c) {
     var result = {};
     if (!c.details || typeof c.details !== 'object' || Array.isArray(c.details)) return result;
@@ -342,14 +419,16 @@ function validateDetails(c) {
 }
 function validateReport(data, allowLegacy) {
     var legacy = !!data && allowLegacy === true && (data.version === '0.1.0' || data.version === '0.1.0-dev');
-    var prior020 = !!data && allowLegacy === true && data.version === '0.2.0' && Array.isArray(data.checks) && data.checks.length === Object.keys(rules).length - extraChecks.length - priorityChecks.length;
-    var prior55 = !!data && allowLegacy === true && data.version === '0.2.0' && Array.isArray(data.checks) && data.checks.length === Object.keys(rules).length - priorityChecks.length;
-    if (!data || data.schema !== 1 || (data.version !== '0.2.0' && !legacy) || typeof data.active !== 'boolean' ||
-        !Array.isArray(data.checks) || data.checks.length !== (legacy ? Object.keys(rules).length - newChecks.length - extraChecks.length - priorityChecks.length : prior020 ? Object.keys(rules).length - extraChecks.length - priorityChecks.length : prior55 ? Object.keys(rules).length - priorityChecks.length : Object.keys(rules).length))
+    var prior = !!data && allowLegacy === true && data.version === '0.2.0' && Array.isArray(data.checks) && [45,55,75].indexOf(data.checks.length) >= 0;
+    var prior020 = prior && data.checks.length === 45;
+    var prior55 = prior && data.checks.length === 55;
+    var expected = legacy ? 37 : prior ? data.checks.length : Object.keys(rules).length;
+    if (!data || data.schema !== 1 || (data.version !== '0.3.0' && !legacy && !prior) || typeof data.active !== 'boolean' ||
+        !Array.isArray(data.checks) || data.checks.length !== expected)
         throw new Error('Invalid diagnostic response');
     var seen = new Set();
     var checks = data.checks.map(function(c) {
-        if (!c || !own(rules, c.id) || (legacy && newChecks.indexOf(c.id) >= 0) || ((legacy || prior020) && extraChecks.indexOf(c.id) >= 0) || ((legacy || prior020 || prior55) && priorityChecks.indexOf(c.id) >= 0) || seen.has(c.id) || !own(rules[c.id], c.code) ||
+        if (!c || !own(rules, c.id) || (legacy && newChecks.indexOf(c.id) >= 0) || ((legacy || prior020) && extraChecks.indexOf(c.id) >= 0) || ((legacy || prior020 || prior55) && priorityChecks.indexOf(c.id) >= 0) || ((legacy || prior) && v030Checks.indexOf(c.id) >= 0) || seen.has(c.id) || !own(rules[c.id], c.code) ||
             rules[c.id][c.code].indexOf(c.status) < 0)
             throw new Error('Invalid diagnostic check');
         seen.add(c.id);
@@ -373,6 +452,7 @@ function validateReport(data, allowLegacy) {
             throw new Error('Inconsistent diagnostic mode');
         if ((c.code === 'file_handle_bp' && (c.value > 10000 || c.status !== (c.value >= 9500 ? 'critical' : c.value >= 8000 ? 'warning' : 'ok'))) || (c.code === 'forwarding_state' && (c.value > 1 || c.status !== (c.value === 1 ? 'ok' : 'unknown')))) throw new Error('Invalid diagnostic measurement range');
         if ((c.code === 'wifi_width_mhz' && (c.value < 1 || c.value > 320)) || (measured && priorityPresence.indexOf(c.id) >= 0 && c.status !== (c.value === 0 ? 'unknown' : 'ok'))) throw new Error('Invalid diagnostic measurement range');
+        if ((['cpu_pressure_bp','memory_pressure_bp','io_pressure_bp'].indexOf(c.code) >= 0 && c.value > 10000) || (c.code === 'telegram_component_present' && c.value !== 1) || (measured && v030Warnings.indexOf(c.id) >= 0 && c.status !== (c.value > 0 ? 'warning' : 'ok'))) throw new Error('Invalid diagnostic measurement range');
         var result = { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
         if (!legacy) { var details = validateDetails(c); if (Object.keys(details).length) result.details = details; }
         return result;
@@ -824,20 +904,71 @@ var russian = {
   "WAN IPv6 addresses": "IPv6-адреса WAN",
   "Number of global-scope IPv6 addresses on the netifd WAN L3 device; WAN6 may use a different device and delegated prefixes are not checked.": "Число IPv6-адресов области global на L3-устройстве WAN; WAN6 может использовать другое устройство, делегированные префиксы не проверяются.",
   "Compare these local observations with related checks; missing or zero data can be normal depending on router configuration.": "Сопоставьте локальные наблюдения со связанными проверками; отсутствие данных или нулевое значение может быть штатным в зависимости от конфигурации роутера.",
-  "MHz": "МГц"
+  "MHz": "МГц",
+  "CPU pressure (10 s)": "Ожидание CPU (10 с)",
+  "Share of time during the last ten seconds when at least one task was waiting for CPU, from Linux PSI; not CPU utilization.": "Доля времени за последние 10 секунд, когда хотя бы одна задача ожидала CPU, по Linux PSI; это не загрузка CPU.",
+  "Memory pressure (10 s)": "Давление на память (10 с)",
+  "Share of time with at least one task stalled on memory during the last ten seconds; requires kernel PSI.": "Доля времени ожидания памяти хотя бы одной задачей за последние 10 секунд; требуется PSI ядра.",
+  "I/O pressure (10 s)": "Ожидание ввода-вывода (10 с)",
+  "Share of time with at least one task stalled on I/O during the last ten seconds; not disk utilization.": "Доля времени ожидания ввода-вывода хотя бы одной задачей за последние 10 секунд; это не загрузка диска.",
+  "Available kernel entropy": "Доступная энтропия ядра",
+  "Reported entropy estimate in bits; low values alone do not prove a cryptographic failure.": "Оценка энтропии в битах; низкое значение само по себе не доказывает криптографический сбой.",
+  "Block statistics entries": "Записи блочных устройств",
+  "Number of diskstats rows, including partitions and virtual devices; not a physical disk count.": "Число записей diskstats, включая разделы и виртуальные устройства; не число физических дисков.",
+  "Completed block reads": "Завершённые чтения блоков",
+  "Sum of completed reads across diskstats rows, including partitions; overlapping counters can double-count I/O.": "Сумма завершённых чтений по записям diskstats, включая разделы; возможен повторный учёт операций.",
+  "Completed block writes": "Завершённые записи блоков",
+  "Sum of completed writes across diskstats rows, including partitions; not bytes written or flash wear.": "Сумма завершённых записей по записям diskstats, включая разделы; не объём записи и не износ флеш-памяти.",
+  "Block I/O in progress": "Текущие операции блочного ввода-вывода",
+  "Sum of in-flight operations across diskstats rows at scan time, including partitions; not a latency test.": "Сумма незавершённых операций по записям diskstats на момент проверки, включая разделы; не измерение задержки.",
+  "Weak Wi-Fi associations": "Подключения Wi-Fi со слабым сигналом",
+  "AP station associations reporting signal at or below -75 dBm. Threshold is indicative; complete data from at most four APs are required.": "Подключения к AP с уровнем сигнала не выше −75 дБм. Порог ориентировочный; нужны полные данные максимум четырёх AP.",
+  "Wi-Fi transmission retries": "Повторные передачи Wi-Fi",
+  "Sum of station TX retry counters for current AP associations. Historical totals, not a retry rate; complete data required.": "Сумма счётчиков повторных TX текущих подключений к AP. Накопительные значения, не доля повторов; нужны полные данные.",
+  "TCP listeners on SSH port 22": "Слушающие сокеты SSH (22)",
+  "Local TCP listeners on standard SSH port 22; custom ports, bind scope and WAN reachability are not checked.": "Локальные слушающие TCP-сокеты порта SSH 22; нестандартные порты, адрес привязки и доступ с WAN не проверяются.",
+  "TCP listeners on HTTP port 80": "Слушающие сокеты HTTP (80)",
+  "Local TCP listeners on port 80. The application and external exposure are not established.": "Локальные слушающие TCP-сокеты порта 80. Приложение и внешний доступ не устанавливаются.",
+  "TCP listeners on HTTPS port 443": "Слушающие сокеты HTTPS (443)",
+  "Local TCP listeners on port 443. Certificate, application and external exposure are not established.": "Локальные слушающие TCP-сокеты порта 443. Сертификат, приложение и внешний доступ не проверяются.",
+  "UPnP service instances": "Экземпляры службы UPnP",
+  "Number of running miniupnpd instances reported by procd. No inference about mappings or Internet exposure.": "Число работающих экземпляров miniupnpd по данным procd. Пробросы и доступ из интернета не определяются.",
+  "WAN zones with input ACCEPT": "Зоны WAN с входящей политикой ACCEPT",
+  "Number of configured zones named wan with explicit input ACCEPT. Review positive counts; this is not a live exposure test.": "Число настроенных зон с именем wan и явной политикой input ACCEPT. При ненулевом значении проверьте настройки; это не проверка внешней доступности.",
+  "Configured firewall redirects": "Настроенные перенаправления Firewall",
+  "Number of configured redirect sections, including disabled ones; not a count of open ports.": "Число секций redirect в конфигурации, включая отключённые; не число открытых портов.",
+  "Inactive Steer outputs": "Неактивные выходы Steer",
+  "Outputs explicitly reported down by Steer; standby outputs may be intentional.": "Выходы, явно отмеченные Steer как неактивные; резервные выходы могут быть штатными.",
+  "WireGuard peer entries": "Записи пиров WireGuard",
+  "Count of peer entries returned by latest-handshakes; no public keys or endpoints are exported.": "Число записей пиров в latest-handshakes; ключи и адреса не экспортируются.",
+  "Recent WireGuard handshakes": "Недавние рукопожатия WireGuard",
+  "Peers with a recorded handshake within 180 seconds; idle peers need not handshake and this is not a connectivity test.": "Пиры с рукопожатием за последние 180 секунд; неактивным пирам оно не обязательно, это не проверка доступности.",
+  "Running Podkop instances": "Работающие экземпляры Podkop",
+  "Number of running procd instances from the existing Podkop observation; not a tunnel test.": "Число работающих экземпляров procd из существующей проверки Podkop; не тест туннеля.",
+  "Running Zapret instances": "Работающие экземпляры Zapret",
+  "Running procd instances of the standard zapret or zapret2 services; other service names are not checked.": "Работающие экземпляры procd стандартных служб zapret или zapret2; другие имена служб не проверяются.",
+  "Recent OOM log entries": "Недавние записи OOM",
+  "Number of matching OOM-related lines in the last 200 kernel log lines; not a lifetime kill count.": "Число строк с признаками OOM в последних 200 строках журнала ядра; не накопительный счётчик завершений.",
+  "Recent network driver log entries": "Недавние ошибки сетевых драйверов",
+  "Number of matching NETDEV WATCHDOG or transmit timeout lines in the last 200 kernel log lines; not a full log audit.": "Число строк NETDEV WATCHDOG или таймаута передачи в последних 200 строках журнала ядра; не полный аудит журнала.",
+  "Nightfall DNS Observer entries": "Записи Nightfall DNS Observer",
+  "Count of unexpired entries in the standard volatile IPv4/general Observer map; absence or empty map does not prove a fault.": "Число неистёкших записей стандартной временной карты DNS Observer; отсутствие карты или записей не доказывает сбой.",
+  "Nightfall Telegram storage component": "Компонент хранилища Nightfall Telegram",
+  "Presence of the standard Telegram storage helper; does not establish bot status, routing or API connectivity.": "Наличие стандартного модуля хранилища Telegram; не подтверждает работу бота, маршрута или API.",
+  "Review related measurements and the technical source. Do not change settings based on a single observation.": "Сопоставьте связанные измерения и технический источник. Не меняйте настройки по одному наблюдению."
 };
 
-var version = '0.2.0';
+var version = '0.3.0';
 var groups = [
-    { key: 'system', icon: '▣', title: 'System', ids: ['memory', 'load', 'temperature', 'tmp', 'swap', 'clock', 'uptime', 'packages', 'ubus', 'tasks', 'blocked_tasks', 'oom', 'dirty_memory', 'file_handles'] },
-    { key: 'storage', icon: '▤', title: 'Storage', ids: ['storage', 'overlay_mode', 'overlay_backing', 'extroot', 'usb', 'usb_free', 'usb_usage', 'usb_fs', 'usb_access', 'inode'] },
+    { key: 'system', icon: '▣', title: 'System', ids: ['memory', 'load', 'temperature', 'tmp', 'swap', 'clock', 'uptime', 'packages', 'ubus', 'tasks', 'blocked_tasks', 'oom', 'dirty_memory', 'file_handles', 'cpu_pressure', 'memory_pressure', 'io_pressure', 'entropy'] },
+    { key: 'storage', icon: '▤', title: 'Storage', ids: ['storage', 'overlay_mode', 'overlay_backing', 'extroot', 'usb', 'usb_free', 'usb_usage', 'usb_fs', 'usb_access', 'inode', 'block_entries', 'block_reads', 'block_writes', 'block_inflight'] },
     { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'gateway', 'ping', 'latency', 'jitter', 'loss', 'mtu', 'interface_errors', 'ethernet', 'conntrack', 'tcp_established', 'tcp_retransmits', 'tcp_listen_drops', 'forward4', 'forward6', 'routes4', 'routes6', 'rules4', 'rules6', 'neighbors_unresolved', 'wan_addresses4', 'wan_addresses6'] },
     { key: 'dns', icon: '◎', title: 'DNS and DHCP', ids: ['dns', 'dns_latency', 'dnsmasq', 'odhcpd', 'dns_udp', 'dns_tcp', 'dhcp4_socket', 'dhcp6_socket', 'dhcp_leases', 'dhcp_expired'] },
-    { key: 'wireless', icon: '◔', title: 'Wireless', ids: ['wireless', 'wifi_disabled', 'wifi_pending', 'wifi_ap', 'wifi_sta', 'wifi_channels', 'wifi_clients', 'wifi_width'] },
-    { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] },
-    { key: 'vpn', icon: '◇', title: 'VPN and routing', ids: ['wireguard', 'steer', 'podkop', 'openvpn'] },
-    { key: 'logs', icon: '≡', title: 'Logs', ids: ['kernel_log', 'system_log'] },
-    { key: 'integration', icon: '⊕', title: 'Integration', ids: ['collector'] }
+    { key: 'wireless', icon: '◔', title: 'Wireless', ids: ['wireless', 'wifi_disabled', 'wifi_pending', 'wifi_ap', 'wifi_sta', 'wifi_channels', 'wifi_clients', 'wifi_width', 'wifi_weak', 'wifi_retries'] },
+    { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall', 'ssh_port', 'http_port', 'https_port', 'upnp', 'wan_accept', 'firewall_redirects'] },
+    { key: 'vpn', icon: '◇', title: 'VPN and routing', ids: ['wireguard', 'steer', 'podkop', 'openvpn', 'steer_down', 'wg_peers', 'wg_recent', 'podkop_instances', 'zapret'] },
+    { key: 'logs', icon: '≡', title: 'Logs', ids: ['kernel_log', 'system_log', 'oom_log', 'network_log'] },
+    { key: 'integration', icon: '⊕', title: 'Integration', ids: ['collector', 'observer_entries', 'telegram_component'] }
 ];
 var statusOrder = ['ok', 'warning', 'critical', 'unknown', 'skipped'];
 var icons = { ok: '✓', warning: '!', critical: '✕', unknown: '?', skipped: '–' };
@@ -864,6 +995,7 @@ function initialLanguage() {
 }
 
 function recommendation(c) {
+    if (v030Checks.indexOf(c.id) >= 0) return 'Review related measurements and the technical source. Do not change settings based on a single observation.';
     if (priorityChecks.indexOf(c.id) >= 0) return 'Compare these local observations with related checks; missing or zero data can be normal depending on router configuration.';
     if (c.code === 'file_handle_bp') return 'Review file handle consumption before changing system limits.';
     if (c.code === 'forwarding_state') return 'Check whether forwarding is intended for this device; do not change routing based on this flag alone.';
@@ -1179,7 +1311,7 @@ return view.extend({
         }
         function statusText(c) {
             // A readable thermal sensor does not certify a safe temperature.
-            return tr(((priorityChecks.indexOf(c.id) >= 0 && c.status === 'ok') || ['thermal_millidegrees','clock_plausible','uptime_seconds','rtt_variation_us','wan_mtu_bytes','net_error_counters','dns_elapsed_ms','ethernet_links','task_count','blocked_task_count','oom_kill_count','dirty_memory_kib','tcp_established_count','tcp_retransmit_count','tcp_listen_drop_count'].indexOf(c.code) >= 0) ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none' || c.code === 'inode_not_applicable') ? 'Not applicable' : statuses[c.status]);
+            return tr((((priorityChecks.indexOf(c.id) >= 0 || v030Checks.indexOf(c.id) >= 0) && c.status === 'ok') || ['thermal_millidegrees','clock_plausible','uptime_seconds','rtt_variation_us','wan_mtu_bytes','net_error_counters','dns_elapsed_ms','ethernet_links','task_count','blocked_task_count','oom_kill_count','dirty_memory_kib','tcp_established_count','tcp_retransmit_count','tcp_listen_drop_count'].indexOf(c.code) >= 0) ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none' || c.code === 'inode_not_applicable') ? 'Not applicable' : statuses[c.status]);
         }
         function showCheck(c, trigger) {
             if (detailDialog.open) return;
