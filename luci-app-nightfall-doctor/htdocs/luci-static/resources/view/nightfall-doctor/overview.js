@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: Apache-2.0
 var localScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan' });
 var networkScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan_network' });
+var logSummary = rpc.declare({ object: 'luci.nightfall-doctor', method: 'log_summary' });
 var collectorHistory = rpc.declare({ object: 'luci.nightfall-doctor', method: 'collector_history' });
 
 var labels = {
@@ -43,6 +44,7 @@ var statuses = {
     unknown: 'Unknown', skipped: 'Not checked'
 };
 var messages = {
+    inode_not_applicable: 'UBIFS has no usable fixed inode capacity on this device. This check is not applicable.',
     usb_free_kib: 'Minimum free space among checked USB mounts (up to four).',
     usb_detail_unavailable: 'USB details could not be read completely.',
     optional_absent: 'Optional component not detected; no fault is implied.',
@@ -154,7 +156,7 @@ var rules = {
     usb_fs: { usb_fs_ext2: ["ok"], usb_fs_ext3: ["ok"], usb_fs_ext4: ["ok"], usb_fs_exfat: ["ok"], usb_fs_vfat: ["ok"], usb_fs_ntfs: ["ok"], usb_fs_ntfs3: ["ok"], usb_fs_fuseblk: ["ok"], usb_fs_btrfs: ["ok"], usb_fs_xfs: ["ok"], usb_fs_f2fs: ["ok"], usb_fs_iso9660: ["ok"], usb_fs_udf: ["ok"], usb_fs_other: ["ok"], usb_fs_mixed: ["ok"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
     usb_access: { usb_read_only: ["unknown"], usb_read_write: ["ok"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
     extroot: { extroot_internal: ["ok"], extroot_usb: ["ok"], extroot_unverified: ["unknown"] },
-    inode: { filesystem_percent: ["ok","warning","critical"], inode_unavailable: ["unknown"] },
+    inode: { filesystem_percent: ["ok","warning","critical"], inode_unavailable: ["unknown"], inode_not_applicable: ["skipped"] },
     swap: { swap_percent: ["ok"], optional_absent: ["skipped"], swap_unavailable: ["unknown"] },
     latency: { ping_average_us: ["ok","warning"], probe_summary_unavailable: ["unknown"], active_disabled: ["skipped"], probe_unavailable: ["unknown"] },
     loss: { packet_loss: ["ok","warning"], probe_summary_unavailable: ["unknown"], active_disabled: ["skipped"], probe_unavailable: ["unknown"] },
@@ -219,6 +221,7 @@ var russian = {
   "A separate tmpfs /tmp mount could not be checked.": "Не удалось проверить отдельное монтирование /tmp как tmpfs.",
   "A valid ping summary could not be parsed.": "Не удалось получить корректную сводку ping.",
   "Active": "Активен",
+  "Active outputs": "Активные выходы",
   "Age of the latest compatible Nightfall fine-history sample; this does not prove all collector functions are healthy.": "Возраст последнего совместимого замера истории Nightfall; это не подтверждает исправность всех функций Collector.",
   "All checked USB mounts report read-write mode. No write test was performed.": "Все проверенные USB-монтирования доступны для чтения и записи. Пробная запись не выполнялась.",
   "All checks": "Все проверки",
@@ -229,6 +232,7 @@ var russian = {
   "All reported service instances are running according to procd. DNS and DHCP functionality is not established by this check.": "По данным procd все обнаруженные экземпляры службы работают. Это не подтверждает работоспособность DNS и DHCP.",
   "All reported service instances are stopped. Inspect the service and logs if it is expected to run.": "Все обнаруженные экземпляры службы остановлены. Если служба должна работать, проверьте её состояние и журнал.",
   "Allocated swap usage. Swap availability alone is not a health verdict.": "Использование настроенной подкачки. Наличие Swap само по себе не определяет состояние системы.",
+  "Applicable checks": "Применимые проверки",
   "At least one checked USB mount is read-only. This may be intentional.": "Хотя бы одно USB-монтирование доступно только для чтения. Это может быть предусмотрено настройками.",
   "Attention required": "Требуется внимание",
   "Available memory": "Доступная оперативная память",
@@ -250,6 +254,7 @@ var russian = {
   "Clear history": "Очистить историю",
   "Close": "Закрыть",
   "Collapse category": "Свернуть категорию",
+  "Collector data age": "Возраст данных Collector",
   "Collector history": "История Collector",
   "Collector history could not be loaded.": "Не удалось загрузить историю Collector.",
   "Collector latency (separate source)": "Задержка Collector (отдельный источник)",
@@ -262,7 +267,9 @@ var russian = {
   "Coverage is limited to the checks in this report; it is not a security or connectivity guarantee.": "Оценка относится только к проверкам в этом отчёте и не гарантирует безопасность или доступность интернета.",
   "Critical": "Критично",
   "Critical issues detected": "Обнаружены критические проблемы",
+  "Cron": "Cron",
   "Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.": "Заполнение таблицы conntrack относительно лимита. От 80% — предупреждение, от 95% — критично.",
+  "Current log breakdown": "Текущая разбивка журнала",
   "Current result": "Текущий результат",
   "DNS and DHCP": "DNS и DHCP",
   "DNS lookup": "Проверка DNS",
@@ -283,6 +290,7 @@ var russian = {
   "Firewall4 table": "Таблица Firewall4",
   "Free space on /overlay. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /overlay. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
   "Free space on /tmp when mounted as tmpfs. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /tmp при монтировании как tmpfs. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
+  "GiB": "ГиБ",
   "Health overview": "Состояние роутера",
   "Hide details": "Скрыть подробности",
   "Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made.": "Наибольшая доступная температура thermal zone. Тип датчика и допустимые пределы зависят от устройства; перегрев не оценивался.",
@@ -303,9 +311,12 @@ var russian = {
   "Latest report": "Последний отчёт",
   "Load Collector latency history": "Загрузить историю задержки Collector",
   "Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.": "Средняя нагрузка за минуту на одно логическое ядро. От 100% — возможна очередь задач; это не процент загрузки CPU.",
+  "Load current log breakdown": "Загрузить текущую разбивку журнала",
   "Loading…": "Загрузка…",
   "Local checks": "Локальная диагностика",
   "Local mode": "Локальный режим",
+  "Log breakdown unavailable.": "Разбивка журнала недоступна.",
+  "Log error entries": "Сообщения уровня ошибки",
   "Logs": "Журналы",
   "Lookup failed": "Запрос не удался",
   "Lookup failed or timed out; inspect DNS configuration.": "DNS-запрос не удался или истекло время ожидания. Проверьте настройки DNS.",
@@ -349,9 +360,11 @@ var russian = {
   "No time series for this check.": "Для этой проверки числовая история недоступна.",
   "No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.": "В основной таблице нет пригодного маршрута IPv6 по умолчанию. Внешний IPv6 может быть отключён или использовать отдельные таблицы; неисправность не подтверждена.",
   "Not applicable": "Не применяется",
+  "Not applicable checks": "Неприменимые проверки",
   "Not checked": "Не проверено",
   "Not detected": "Не обнаружено",
   "Not run yet": "Диагностика ещё не запускалась",
+  "Not used": "Не используется",
   "Number of interfaces reported by wg. Handshakes and peer reachability are not checked.": "Количество интерфейсов по данным wg. Handshake и доступность пиров не проверялись.",
   "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.": "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись.",
   "Number of outputs marked up by steer status. Actual traffic and route tables are not verified.": "Количество выходов со статусом up по данным steer status. Фактический трафик и таблицы маршрутизации не проверялись.",
@@ -362,6 +375,7 @@ var russian = {
   "OpenVPN service": "Служба OpenVPN",
   "Optional component not detected; no fault is implied.": "Необязательный компонент не обнаружен; это не неисправность.",
   "Other filesystem type": "Другой тип файловой системы",
+  "Other sources": "Другие источники",
   "Overlay access mode": "Режим доступа Overlay",
   "Overlay inode usage": "Заполнение inode Overlay",
   "Overlay on external storage": "Внешний Overlay (Extroot)",
@@ -409,6 +423,7 @@ var russian = {
   "Some reported service instances are stopped. Check whether this is intentional.": "Часть обнаруженных экземпляров службы остановлена. Уточните, предусмотрено ли это настройками.",
   "Start local or network diagnostics to see results.": "Запустите локальную или сетевую диагностику, чтобы увидеть результаты.",
   "Status": "Статус",
+  "Steer": "Steer",
   "Steer outputs": "Выходы Steer",
   "Stopped": "Остановлено",
   "Storage": "Накопители",
@@ -443,9 +458,11 @@ var russian = {
   "The standard inet fw4 table is absent. Check whether Firewall4 or a custom firewall is intended.": "Стандартная таблица inet fw4 отсутствует. Уточните, используется ли Firewall4 или собственный межсетевой экран.",
   "The standard logical interface is missing or its state cannot be read. Check the interface name in Network → Interfaces.": "Стандартный логический интерфейс отсутствует или его состояние недоступно. Проверьте имя в разделе «Сеть → Интерфейсы».",
   "Thermal zones": "Температурные датчики",
+  "This is a new read of the last 200 messages, not the saved report.": "Это новое чтение последних 200 сообщений, а не сохранённый отчёт.",
   "This session only": "Только текущая страница",
   "Total checks": "Всего проверок",
   "UBI / MTD": "UBI / MTD",
+  "UBIFS has no usable fixed inode capacity on this device. This check is not applicable.": "На этом устройстве UBIFS не предоставляет пригодный фиксированный лимит inode. Проверка не применяется.",
   "USB": "USB",
   "USB available space": "Свободное место USB",
   "USB details could not be read completely.": "Не удалось полностью прочитать сведения USB.",
@@ -506,6 +523,7 @@ var groups = [
 ];
 var statusOrder = ['ok', 'warning', 'critical', 'unknown', 'skipped'];
 var icons = { ok: '✓', warning: '!', critical: '✕', unknown: '?', skipped: '–' };
+function notApplicable(c) { return c.status === 'skipped' && ['optional_absent','wg_none','usb_none','inode_not_applicable'].indexOf(c.code) >= 0; }
 function summarize(report) {
     var counts = { ok: 0, warning: 0, critical: 0, unknown: 0, skipped: 0 };
     if (!report) return { counts: counts, completed: 0, state: 'unknown', title: 'Not run yet' };
@@ -513,7 +531,7 @@ function summarize(report) {
     var completed = counts.ok + counts.warning + counts.critical;
     if (counts.critical) return { counts: counts, completed: completed, state: 'critical', title: 'Critical issues detected' };
     if (counts.warning) return { counts: counts, completed: completed, state: 'warning', title: 'Attention required' };
-    if (counts.unknown || counts.skipped) return { counts: counts, completed: completed, state: 'unknown', title: 'Diagnostics incomplete' };
+    if (counts.unknown || report.checks.some(function(c) { return c.status === 'skipped' && !notApplicable(c); })) return { counts: counts, completed: completed, state: 'unknown', title: 'Diagnostics incomplete' };
     return { counts: counts, completed: completed, state: 'ok', title: 'No issues detected in completed checks' };
 }
 function matches(c, filter) {
@@ -555,9 +573,10 @@ function recommendation(c) {
 
 // Cards display a concise finding, not merely a generic status.
 var shortResults = {
+    inode_not_applicable: 'Not applicable',
     usb_read_only: 'Read-only mount',
     usb_read_write: 'Read/write',
-    extroot_internal: 'UBI / MTD',
+    extroot_internal: 'Not used',
     extroot_usb: 'USB',
     extroot_unverified: 'Unknown',
     optional_absent: 'Not applicable',
@@ -597,7 +616,7 @@ function formatMeasurement(code, value, tr, language) {
     if (value === null || !unit) return '';
     if (unit === 'us') return (value / 1000).toFixed(1) + ' ' + tr('ms');
     if (unit === 'seconds') return Math.round(value) + ' ' + tr('s');
-    if (unit === 'kib') return (value / 1024).toFixed(1) + ' ' + tr('MiB');
+    if (unit === 'kib') return value >= 1048576 ? (value / 1048576).toFixed(1) + ' ' + tr('GiB') : (value / 1024).toFixed(1) + ' ' + tr('MiB');
     if (unit === 'temp') return (value / 1000).toFixed(1) + ' °C';
     if (unit === 'percent') return Math.round(value * 10) / 10 + '%';
     if (unit === 'basis_points') return (value / 100).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
@@ -817,11 +836,14 @@ return view.extend({
             archiveNote.textContent = historyError ? tr('History storage is unavailable.') : tr('Up to 30 reports, stored only on this browser when enabled.');
         }
         function resultValue(c) {
+            if (c.code === 'collector_age') return tr('Active') + ' · ' + formatMeasurement(c.code,c.value,tr,language);
+            if (c.code === 'steer_up_count') return tr('Active outputs') + ': ' + c.value;
+            if (c.code === 'system_error_count') return tr('Log error entries') + ': ' + c.value;
             return formatMeasurement(c.code, c.value, tr, language) || tr(shortResults[c.code] || (c.status === 'unknown' ? 'No measurement' : statuses[c.status]));
         }
         function statusText(c) {
             // A readable thermal sensor does not certify a safe temperature.
-            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none') ? 'Not applicable' : statuses[c.status]);
+            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none' || c.code === 'inode_not_applicable') ? 'Not applicable' : statuses[c.status]);
         }
         function showCheck(c, trigger) {
             if (detailDialog.open) return;
@@ -879,6 +901,22 @@ return view.extend({
                 });
                 children.push(E('div', { 'class':'nfd-dialog-section' }, [E('h4',{},tr('Collector history')),collectButton,collectBody]));
             }
+            if (c.id === 'system_log') {
+                var logBody = E('div', {}, []);
+                var logButton = E('button', { type:'button', 'class':'nfd-mini', 'data-log-load':'true' }, tr('Load current log breakdown'));
+                logButton.addEventListener('click', function() {
+                    if (logButton.disabled) return;
+                    logButton.disabled = true;
+                    logBody.textContent = tr('Loading…');
+                    Promise.resolve().then(logSummary).then(function(data) {
+                        if (!data || data.schema !== 1 || data.available !== true ||
+                            !['cron','steer','other'].every(function(k) { return Number.isSafeInteger(data[k]) && data[k] >= 0 && data[k] <= 200; }) ||
+                            data.cron + data.steer + data.other > 200) throw new Error('Invalid log summary');
+                        logBody.replaceChildren(E('p', {}, tr('Cron') + ': ' + data.cron + ' · ' + tr('Steer') + ': ' + data.steer + ' · ' + tr('Other sources') + ': ' + data.other));
+                    }).catch(function() { logBody.textContent = tr('Log breakdown unavailable.'); }).finally(function() { logButton.disabled = false; });
+                });
+                children.push(E('div', { 'class':'nfd-dialog-section' }, [E('h4',{},tr('Current log breakdown')),E('p',{'class':'nfd-muted'},tr('This is a new read of the last 200 messages, not the saved report.')),logButton,logBody]));
+            }
             children.push(E('div', { 'class': 'nfd-dialog-section' }, [
                 E('h4', {}, tr('What this check means')), E('p', {}, tr(messages[c.code])),
                 E('h4', {}, tr('Recommendation')), E('p', {}, tr(recommendation(c)))
@@ -929,6 +967,8 @@ return view.extend({
         function renderResults() {
             var stats = summarize(report);
             var total = Object.keys(rules).length;
+            var optional = report ? report.checks.filter(notApplicable).length : 0;
+            var applicable = total - optional;
             var health = E('div', { 'class': 'nfd-panel nfd-health nfd-' + stats.state }, [
                 E('div', { 'class': 'nfd-health-main' }, [
                     E('span', { 'class': 'nfd-muted' }, tr('Health overview')),
@@ -936,10 +976,11 @@ return view.extend({
                     E('p', { 'class': 'nfd-muted' }, tr('Coverage is limited to the checks in this report; it is not a security or connectivity guarantee.'))
                 ]),
                 E('div', { 'class': 'nfd-coverage' }, [
-                    E('strong', {}, stats.completed + ' / ' + total),
-                    E('span', { 'class': 'nfd-muted' }, tr('Completed checks')),
-                    E('div', { 'class': 'nfd-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': stats.completed, 'aria-label': tr('Completed checks') }, [
-                        E('div', { 'class': 'nfd-progress-fill', style: 'width:' + (total ? stats.completed * 100 / total : 0) + '%' })
+                    E('strong', {}, stats.completed + ' / ' + applicable),
+                    E('span', { 'class': 'nfd-muted' }, tr('Completed checks') + ' · ' + tr('Applicable checks')),
+                    E('span', { 'class': 'nfd-muted' }, tr('Not applicable checks') + ': ' + optional),
+                    E('div', { 'class': 'nfd-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': applicable, 'aria-valuenow': stats.completed, 'aria-label': tr('Completed checks') }, [
+                        E('div', { 'class': 'nfd-progress-fill', style: 'width:' + (applicable ? stats.completed * 100 / applicable : 0) + '%' })
                     ])
                 ])
             ]);

@@ -168,3 +168,9 @@
     .nfd .nfd-chart-axis { font-size:.68rem; }
 }
 @media (max-width:360px) { .nfd .nfd-rows > .nfd-check { flex-basis:100%; } }
+
+.nfd .nfd-chart-range { appearance:none; -webkit-appearance:none; height:18px; background:transparent; margin:0; cursor:pointer; }
+.nfd .nfd-chart-range::-webkit-slider-runnable-track { height:4px; background:var(--nfd-line); border-radius:999px; }
+.nfd .nfd-chart-range::-webkit-slider-thumb { -webkit-appearance:none; width:15px; height:15px; margin-top:-5.5px; background:var(--nfd-series); border-radius:50%; }
+.nfd .nfd-chart-range::-moz-range-track { height:4px; background:var(--nfd-line); border-radius:999px; }
+.nfd .nfd-chart-range::-moz-range-thumb { width:15px; height:15px; background:var(--nfd-series); border:0; border-radius:50%; }

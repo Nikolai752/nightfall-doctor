@@ -295,6 +295,23 @@ class ScanTest(unittest.TestCase):
         data.unlink()
         self.assertEqual(json.loads(subprocess.check_output([self.busybox, 'ash', str(self.script), '--collector-history'], text=True)), {'schema': 1, 'points': []})
 
+    def test_inode_busybox_without_option(self):
+        self.mounts.write_text('/dev/ubi0_2 /overlay ubifs rw 0 0\n')
+        self.stub('df', 'case "$1" in -Pi) exit 1 ;; *) printf "Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/test 10000 2000 8000 20%% /overlay\\n" ;; esac')
+        _, c = self.scan()
+        self.assertEqual(c['inode']['code'], 'inode_not_applicable')
+        self.assertEqual(c['inode']['status'], 'skipped')
+        self.stub('stat', 'echo "100 5"')
+        _, c = self.scan()
+        self.assertEqual(c['inode']['value'], 95)
+        self.assertEqual(c['inode']['status'], 'warning')
+
+    def test_log_summary_redacted(self):
+        self.stub('logread', 'printf "date cron.err crond[123]: SECRET\\ndate daemon.err steerd[456]: SECRET\\ndate daemon.crit other: SECRET\\n"')
+        raw = subprocess.check_output([self.busybox,'ash',str(self.script),'--log-summary'],text=True)
+        self.assertEqual(json.loads(raw), {'schema':1,'available':True,'cron':1,'steer':1,'other':1})
+        self.assertNotIn('SECRET',raw)
+
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')
         self.stub('df', "printf 'header\\n/dev/test 10000 2000 invalid 20%% /overlay\\n'")
@@ -311,12 +328,12 @@ class ScanTest(unittest.TestCase):
     def test_rpc_contract(self):
         plugin = LIB / 'rpcd/luci.nightfall-doctor'
         r = subprocess.check_output([self.busybox, 'ash', str(plugin), 'list'], text=True)
-        self.assertEqual(json.loads(r), {'scan': {}, 'scan_network': {}, 'collector_history': {}})
+        self.assertEqual(json.loads(r), {'scan': {}, 'scan_network': {}, 'collector_history': {}, 'log_summary': {}})
         for args in (['call', 'evil'], ['call', 'scan', 'evil'], ['list', 'evil']):
             p = subprocess.run([self.busybox, 'ash', str(plugin), *args], capture_output=True)
             self.assertEqual(p.returncode, 1)
         acl = json.loads((ROOT / 'root/usr/share/rpcd/acl.d/luci-app-nightfall-doctor.json').read_text())
-        self.assertEqual(acl, {'luci-app-nightfall-doctor': {'description': 'Read-only Nightfall Doctor checks', 'read': {'ubus': {'luci.nightfall-doctor': ['scan', 'scan_network', 'collector_history']}}}})
+        self.assertEqual(acl, {'luci-app-nightfall-doctor': {'description': 'Read-only Nightfall Doctor checks', 'read': {'ubus': {'luci.nightfall-doctor': ['scan', 'scan_network', 'collector_history', 'log_summary']}}}})
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -834,3 +834,48 @@ msgstr "Загрузка…"
 
 msgid "Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated."
 msgstr "Сопоставьте измеренную температуру с допустимыми пределами конкретного устройства; перегрев не оценивался."
+
+msgid "GiB"
+msgstr "ГиБ"
+
+msgid "UBIFS has no usable fixed inode capacity on this device. This check is not applicable."
+msgstr "На этом устройстве UBIFS не предоставляет пригодный фиксированный лимит inode. Проверка не применяется."
+
+msgid "Not used"
+msgstr "Не используется"
+
+msgid "Collector data age"
+msgstr "Возраст данных Collector"
+
+msgid "Active outputs"
+msgstr "Активные выходы"
+
+msgid "Log error entries"
+msgstr "Сообщения уровня ошибки"
+
+msgid "Applicable checks"
+msgstr "Применимые проверки"
+
+msgid "Not applicable checks"
+msgstr "Неприменимые проверки"
+
+msgid "Current log breakdown"
+msgstr "Текущая разбивка журнала"
+
+msgid "Load current log breakdown"
+msgstr "Загрузить текущую разбивку журнала"
+
+msgid "Cron"
+msgstr "Cron"
+
+msgid "Steer"
+msgstr "Steer"
+
+msgid "Other sources"
+msgstr "Другие источники"
+
+msgid "Log breakdown unavailable."
+msgstr "Разбивка журнала недоступна."
+
+msgid "This is a new read of the last 200 messages, not the saved report."
+msgstr "Это новое чтение последних 200 сообщений, а не сохранённый отчёт."

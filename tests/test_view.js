@@ -239,7 +239,7 @@ async function testRender() {
 }
 testRender().catch(error => { console.error(error); process.exitCode = 1; });
 
-const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian, addSamples, chartGeometry, decodeArchive, validateCollector };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
+const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian, addSamples, chartGeometry, decodeArchive, validateCollector, notApplicable, formatMeasurement };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
 const helpers = getHelpers({ declare: () => () => {} }, {});
 const allIds = helpers.groups.flatMap(g => g.ids);
 assert.equal(new Set(allIds).size, Object.keys(helpers.rules).length);
@@ -269,3 +269,7 @@ assert.equal(helpers.decodeArchive(JSON.stringify(Array(35).fill(saved)),1797500
 assert.deepEqual(helpers.validateCollector({schema:1,points:[[1797500000,30000]]}),[{time:1797500000000,value:30000}]);
 assert.throws(()=>helpers.validateCollector({schema:1,points:[[1797500000,1],[1797500000,2]]}));
 assert.throws(()=>helpers.validateCollector({schema:1,points:[[1797500000,'SECRET']]}));
+
+assert.equal(helpers.notApplicable({status:'skipped',code:'inode_not_applicable'}),true);
+assert.equal(helpers.notApplicable({status:'skipped',code:'active_disabled'}),false);
+assert.equal(helpers.formatMeasurement('usb_free_kib',30706176,x=>x,'en'),'29.3 GiB');
