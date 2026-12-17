@@ -64,7 +64,7 @@ console.log('Report contract tests passed (valid, active, redacted, 16 invalid c
 // Render contract fixture. Full browser layout remains a device-test gate.
 function element(tag, attrs, children) {
     return {
-        tag, attrs, children: Array.isArray(children) ? children : [children],
+        tag, attrs, children: (Array.isArray(children) ? children : children === undefined ? [] : [children]).map(c => c === null ? 'null' : c),
         disabled: !!attrs.disabled, events: {}, textContent: '', value: attrs.value,
         appendChild(child) { this.children.push(child); return child; },
         replaceChildren(...nodes) { this.children = nodes; this.textContent = ''; },
@@ -98,6 +98,8 @@ async function testRender() {
     const result = findAll(rendered, n => n.attrs.class === 'nfd-results')[0];
     const local = action('local'), network = action('network'), download = action('download'), filter = action('filter'), language = action('language');
     assert.equal(rendered.attrs.lang, 'ru');
+    assert.equal(findAll(rendered, n => n.tag === 'header').length, 0, 'Never use the LuCI theme sidebar header tag');
+    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-header')[0].tag, 'div');
     assert.equal(local.textContent, 'Локальная диагностика');
     assert.equal(download.disabled, true);
     assert.equal(health().attrs['data-health'], 'unknown');
@@ -111,6 +113,9 @@ async function testRender() {
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
     assert.equal(checks().length, 14);
+    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 2);
+    assert.ok(!textOf(rendered).includes('null'), 'LuCI E() stringifies null children');
+    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 9);
     assert.equal(health().attrs['data-health'], 'warning');
     assert.ok(!textOf(rendered).includes('SECRET'));
     filter.change('issues');

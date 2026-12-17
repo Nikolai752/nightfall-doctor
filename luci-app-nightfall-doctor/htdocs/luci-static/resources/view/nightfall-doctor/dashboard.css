@@ -24,14 +24,15 @@
 .nfd-health h3,.nfd-group h3 { margin:.3rem 0; padding:0; border:0; line-height:1.3; }
 .nfd-coverage { display:grid; gap:.25rem; }
 .nfd-coverage strong { font-size:1.6rem; font-variant-numeric:tabular-nums; }
-.nfd-coverage progress { width:100%; height:.75rem; accent-color:#17966b; }
+.nfd-progress { width:100%; height:9px; border-radius:999px; overflow:hidden; background:var(--nfd-line); }
+.nfd-progress-fill { height:100%; background:#17966b; border-radius:999px; }
 .nfd-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 8rem),1fr)); gap:.65rem; }
 .nfd-stat { padding:.85rem; border-block-start:3px solid var(--nfd-tone); display:grid; gap:.4rem; }
 .nfd-stat-label { font-size:.84rem; }
 .nfd-stat strong { font-size:1.55rem; font-variant-numeric:tabular-nums; }
 .nfd-group { padding:.9rem; }
 .nfd-group h3 { margin:0 0 .75rem; }
-.nfd-rows { display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(min(100%, 19rem),1fr)); }
+.nfd-rows { display:grid; gap:.5rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .nfd-check { border:1px solid var(--nfd-line); border-radius:10px; padding:.8rem; min-width:0; background:rgba(127,127,127,.04); }
 .nfd-check-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; }
 .nfd-check p { margin:.65rem 0 0; font-size:.92rem; line-height:1.5; }
@@ -48,4 +49,16 @@
     .nfd-panel { padding:.8rem; }
     .nfd-brand { gap:.6rem; }
     .nfd-logo { width:44px; height:44px; }
+}
+
+/* Avoid incomplete last rows and preserve readable widths in narrow layouts. */
+.nfd .nfd-rows-1 { grid-template-columns:minmax(0,1fr); }
+@media (min-width: 1050px) {
+    .nfd .nfd-rows-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+.nfd .nfd-rows-5 > :last-child { grid-column:1 / -1; }
+.nfd .nfd-header { position:static; width:auto; height:auto; inset:auto; z-index:auto; background:none; box-shadow:none; }
+.nfd .nfd-brand h2 { font-weight:700; }
+@media (max-width: 600px) {
+    .nfd .nfd-rows { grid-template-columns:minmax(0,1fr); }
 }

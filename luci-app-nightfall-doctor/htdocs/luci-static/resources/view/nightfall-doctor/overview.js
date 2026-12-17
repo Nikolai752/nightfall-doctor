@@ -251,7 +251,7 @@ return view.extend({
         filterSelect.value = filter;
         var root = E('div', { 'class': 'nfd', lang: language }, [
             E('link', { rel: 'stylesheet', href: L.resource('view/nightfall-doctor/dashboard.css') }),
-            E('header', { 'class': 'nfd-header' }, [
+            E('div', { 'class': 'nfd-header' }, [
                 E('div', { 'class': 'nfd-brand' }, [
                     E('img', { 'class': 'nfd-logo', src: L.resource('view/nightfall-doctor/logo.svg'), alt: '', width: 56, height: 56 }),
                     E('div', {}, [E('h2', {}, 'Nightfall Doctor'), heading, readonly])
@@ -282,7 +282,7 @@ return view.extend({
         function renderResults() {
             var stats = summarize(report);
             var total = Object.keys(rules).length;
-            var health = E('section', { 'class': 'nfd-panel nfd-health nfd-' + stats.state }, [
+            var health = E('div', { 'class': 'nfd-panel nfd-health nfd-' + stats.state }, [
                 E('div', { 'class': 'nfd-health-main' }, [
                     E('span', { 'class': 'nfd-muted' }, tr('Health overview')),
                     E('h3', { 'data-health': stats.state }, icons[stats.state] + ' ' + tr(stats.title)),
@@ -291,7 +291,9 @@ return view.extend({
                 E('div', { 'class': 'nfd-coverage' }, [
                     E('strong', {}, stats.completed + ' / ' + total),
                     E('span', { 'class': 'nfd-muted' }, tr('Completed checks')),
-                    E('progress', { max: total, value: stats.completed, 'aria-label': tr('Completed checks') })
+                    E('div', { 'class': 'nfd-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': stats.completed, 'aria-label': tr('Completed checks') }, [
+                        E('div', { 'class': 'nfd-progress-fill', style: 'width:' + (total ? stats.completed * 100 / total : 0) + '%' })
+                    ])
                 ])
             ]);
             var cards = E('div', { 'class': 'nfd-cards', 'aria-label': tr('Diagnostic summary') }, statusOrder.map(function(status) {
@@ -312,18 +314,19 @@ return view.extend({
                     var items = group.ids.map(function(id) { return report.checks.find(function(c) { return c.id === id; }); }).filter(function(c) { return c && matches(c, filter); });
                     if (!items.length) return;
                     shown += items.length;
-                    content.push(E('section', { 'class': 'nfd-panel nfd-group' }, [
+                    content.push(E('div', { 'class': 'nfd-panel nfd-group' }, [
                         E('h3', {}, tr(group.title)),
-                        E('div', { 'class': 'nfd-rows' }, items.map(function(c) {
+                        E('div', { 'class': 'nfd-rows nfd-rows-' + items.length }, items.map(function(c) {
                             var value = c.value === null ? '' : (c.value / 1024).toFixed(1) + ' ' + tr('MiB');
-                            return E('article', { 'class': 'nfd-check', 'data-check': c.id }, [
+                            var children = [
                                 E('div', { 'class': 'nfd-check-title' }, [
                                     E('strong', {}, tr(labels[c.id])),
                                     E('span', { 'class': 'nfd-badge nfd-' + c.status }, icons[c.status] + ' ' + tr(statuses[c.status]))
                                 ]),
-                                E('p', {}, tr(messages[c.code])),
-                                value ? E('div', { 'class': 'nfd-value' }, value) : null
-                            ]);
+                                E('p', {}, tr(messages[c.code]))
+                            ];
+                            if (value) children.push(E('div', { 'class': 'nfd-value' }, value));
+                            return E('div', { 'class': 'nfd-check', 'data-check': c.id }, children);
                         }))
                     ]));
                 });
