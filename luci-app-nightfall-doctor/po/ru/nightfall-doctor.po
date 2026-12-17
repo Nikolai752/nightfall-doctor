@@ -1134,3 +1134,6 @@ msgstr "Доля занятого"
 
 msgid "Router clock is displayed in the browser time zone."
 msgstr "Время роутера отображается в часовом поясе браузера."
+
+msgid "Diagnostic details"
+msgstr "Детали"

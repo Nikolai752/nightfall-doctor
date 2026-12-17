@@ -15,6 +15,9 @@ for (const c of report.checks) {
     if(c.id==='dns') Object.assign(c,{status:'ok',code:'dns_reply',value:null});
     if(c.id==='latency') Object.assign(c,{status:'ok',code:'ping_average_us',value:30500});
     if(c.id==='loss') Object.assign(c,{status:'ok',code:'packet_loss',value:0});
+    if(c.id==='gateway') Object.assign(c,{status:'ok',code:'gateway_average_us',value:4200,details:{sent:3,received:3,loss_bp:0,min_us:3800,max_us:4700}});
+    if(c.id==='jitter') Object.assign(c,{status:'ok',code:'rtt_variation_us',value:1400,details:{pairs:2}});
+    if(c.id==='dns_latency') Object.assign(c,{status:'ok',code:'dns_elapsed_ms',value:40});
     if(c.id==='collector') Object.assign(c,{status:'ok',code:'collector_age',value:5});
 }
 async function mount(page) {
@@ -35,9 +38,9 @@ async function mount(page) {
             const data = structuredClone(report);
             if(method==='scan') {
                 data.active=false;
-                for(const c of data.checks) if(['ping','dns','latency','loss'].includes(c.id)) Object.assign(c,{status:'skipped',code:'active_disabled',value:null});
+                for(const c of data.checks) if(['ping','dns','latency','loss','gateway','jitter','dns_latency'].includes(c.id)) Object.assign(c,{status:'skipped',code:'active_disabled',value:null});
             }
-            data.checks.find(c=>c.id==='memory').value += (++calls)*1024;
+            const memory=data.checks.find(c=>c.id==='memory'); memory.value += (++calls)*1024; memory.details.used_kib=memory.details.total_kib-memory.value;
             return data;
         }};
         const v = new Function('rpc','view','E','L',source)(rpc,{extend:x=>x},E,{resource:p=>'/'+p});
@@ -58,13 +61,20 @@ async function mount(page) {
             await page.locator('[data-action="archive-toggle"]').check();
             for(let i=0;i<2;i++) {
                 await page.locator('[data-action="network"]').click();
-                await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===37);
+                await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===45);
             }
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1), 'page overflow at '+width);
             await page.locator('[data-check="memory"]').click();
             await page.locator('dialog[open]').waitFor();
             const box=await page.locator('dialog').boundingBox();
             assert.ok(box.x>=-1&&box.y>=-1&&box.x+box.width<=width+1&&box.y+box.height<=page.viewportSize().height+1,'modal overflow at '+width);
+            assert.ok(await page.locator('[data-detail-pane="details"]').isVisible());
+            assert.ok((await page.locator('[data-detail-pane="details"]').textContent()).includes('256.0 МиБ'));
+            await page.locator('[data-detail-tab="technical"]').click();
+            assert.ok(await page.locator('[data-detail-pane="technical"]').isVisible());
+            await page.locator('[data-detail-tab="analysis"]').click();
+            assert.ok(await page.locator('[data-detail-pane="analysis"]').isVisible());
+            await page.locator('[data-detail-tab="history"]').click();
             const slider=page.locator('dialog input[type="range"]');
             await slider.focus();
             await slider.press('ArrowLeft');
@@ -74,13 +84,17 @@ async function mount(page) {
             await page.locator('dialog[open]').waitFor({state:'hidden'});
             await page.waitForFunction(()=>document.activeElement?.getAttribute('data-check')==='memory');
             await page.locator('[data-check="latency"]').click();
+            await page.locator('[data-detail-tab="history"]').click();
             await page.locator('[data-collector-load]').click();
             await page.locator('.nfd-collector-chart svg').waitFor();
             await page.locator('[data-modal-close]').click();
             await page.locator('dialog[open]').waitFor({state:'hidden'});
+            await page.locator('[data-path-step="gateway"]').click();
+            assert.ok((await page.locator('[data-detail-pane="details"]').textContent()).includes('4.7 мс'));
+            await page.locator('[data-modal-close]').click();
             await page.reload();
             await mount(page);
-            await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===37);
+            await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===45);
             assert.ok(await page.locator('[data-action="archive-toggle"]').isChecked());
             assert.ok((await page.locator('.nfd-meta').textContent()).includes('Сохранённый отчёт'));
             await page.locator('[data-action="archive-clear"]').click();

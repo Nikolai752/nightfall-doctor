@@ -232,6 +232,7 @@ function validateDetails(c) {
     var result = {};
     if (!c.details || typeof c.details !== 'object' || Array.isArray(c.details)) return result;
     (detailAllowed[c.id] || []).forEach(function(k) {
+        if (!own(c.details,k)) return;
         var n = c.details[k];
         if (!Number.isSafeInteger(n) || n < 0 || n > 9999999999) return;
         if ((k === 'loss_bp' && n > 10000) || ((k === 'min_us' || k === 'max_us') && n > 10000000) ||
@@ -658,7 +659,8 @@ var russian = {
   "Recorded in the selected report": "Зафиксировано в выбранном отчёте",
   "Available share": "Доля доступного",
   "Occupied share": "Доля занятого",
-  "Router clock is displayed in the browser time zone.": "Время роутера отображается в часовом поясе браузера."
+  "Router clock is displayed in the browser time zone.": "Время роутера отображается в часовом поясе браузера.",
+  "Diagnostic details": "Детали"
 };
 
 var version = '0.2.0';
@@ -1123,7 +1125,7 @@ return view.extend({
                 panes.forEach(function(p,i){p.hidden=i!==index;});
                 buttons.forEach(function(b,i){b.setAttribute('aria-pressed',i===index?'true':'false');});
             }
-            ['Details','History','Analysis','Technical'].forEach(function(label,i){
+            ['Diagnostic details','History','Analysis','Technical'].forEach(function(label,i){
                 var button=E('button', {type:'button','class':'nfd-mini','data-detail-tab':['details','history','analysis','technical'][i],'aria-pressed':'false'},tr(label));
                 button.addEventListener('click',function(){selectDetail(i);});
                 buttons.push(button);

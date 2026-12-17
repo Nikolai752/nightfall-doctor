@@ -24,9 +24,12 @@ class ScanTest(unittest.TestCase):
         self.mounts = self.base / 'mounts'
         self.memory = self.base / 'meminfo'
         self.mounts.write_text('/dev/test /overlay ext4 rw 0 0\n')
-        self.memory.write_text('MemAvailable: 65536 kB\n')
+        self.memory.write_text('MemTotal: 262144 kB\nMemAvailable: 65536 kB\n')
         self.proc = self.base / 'proc'
         self.proc.mkdir()
+        (self.proc / 'uptime').write_text('12345.50 100.00\n')
+        (self.proc / 'net').mkdir()
+        (self.proc / 'net/dev').write_text('Inter-| Receive | Transmit\n  lo: 0 0 99 0 0 0 0 0 0 0 99 0 0 0 0 0\neth0: 100 10 2 3 0 0 0 0 200 20 4 5 0 0 0 0\n')
         (self.proc / 'stat').write_text('cpu 1 2 3\ncpu0 1 2 3\ncpu1 1 2 3\n')
         (self.proc / 'loadavg').write_text('0.50 0.30 0.10 1/10 1\n')
         self.ct = self.proc / 'netfilter'
@@ -39,6 +42,22 @@ class ScanTest(unittest.TestCase):
         (self.thermal / 'temp').write_text('55000\n')
         self.block = self.sys / 'class/block'
         self.block.mkdir(parents=True)
+        self.eth = self.sys / 'class/net/eth0'
+        self.eth.mkdir(parents=True)
+        (self.eth / 'device').mkdir()
+        for name, value in {'type':'1','carrier':'1','speed':'1000','duplex':'full','mtu':'1500'}.items():
+            (self.eth / name).write_text(value + '\n')
+        bridge = self.sys / 'class/net/br-lan'
+        bridge.mkdir()
+        (bridge / 'type').write_text('1\n')
+        (bridge / 'carrier').write_text('1\n')
+        (bridge / 'phys_port_name').write_text('')
+        wifi = self.sys / 'class/net/wlan0'
+        wifi.mkdir()
+        (wifi / 'device').mkdir()
+        (wifi / 'wireless').mkdir()
+        (wifi / 'type').write_text('1\n')
+        (wifi / 'carrier').write_text('1\n')
         self.mounts.write_text('/dev/test /overlay ext4 rw 0 0\nnone /tmp tmpfs rw 0 0\n')
         self.script = self.base / 'scan'
         self.checks_file = self.base / 'checks'
@@ -48,6 +67,7 @@ class ScanTest(unittest.TestCase):
             .replace('/etc/init.d/podkop', str(self.base / 'podkop')).replace('/etc/init.d/openvpn', str(self.base / 'openvpn'))
             .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory))
             .replace('/proc/stat', str(self.proc / 'stat')).replace('/proc/loadavg', str(self.proc / 'loadavg'))
+            .replace('/proc/uptime', str(self.proc / 'uptime')).replace('/proc/net/dev', str(self.proc / 'net/dev'))
             .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/proc/sys/net/nf_conntrack_max', str(self.proc / 'nf_conntrack_max')).replace('/sys/class/', str(self.sys / 'class') + '/'))
         # Only test copies are rewritten; no production environment overrides.
         self.script.write_text((LIB / 'nightfall-doctor').read_text()
@@ -56,8 +76,9 @@ class ScanTest(unittest.TestCase):
         self.stub('df', "printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/test 10000 2000 8000 20%% /overlay\\n'")
         self.stub('ip', 'if [ "$1" = -4 ]; then echo "default via SECRET"; fi')
         self.stub('apk', 'exit 0')
-        self.stub('ubus', 'case "$4:$5:$6" in network.interface.wan:status:) echo true ;; network.interface.lan:status:) echo false ;; service:list:*dnsmasq*) printf "true\\ntrue\\n" ;; service:list:*odhcpd*) echo false ;; network.wireless:status:) printf "true\\nfalse\\n" ;; *) exit 1 ;; esac')
-        self.stub('jsonfilter', 'while IFS= read -r state; do printf "%s\\n" "$state"; done')
+        self.stub('ubus', 'case "$4:$5:$6" in network.interface.wan:status:) echo true ;; network.interface.lan:status:) echo false ;; service:list:*dnsmasq*) printf "true\\ntrue\\n" ;; service:list:*odhcpd*) echo false ;; service:list:*sysntpd*) echo true ;; network.wireless:status:) printf "true\\nfalse\\n" ;; *) exit 1 ;; esac')
+        self.stub('jsonfilter', 'if [ "$2" = "@.l3_device" ]; then echo eth0; else while IFS= read -r state; do printf "%s\\n" "$state"; done; fi')
+        self.stub('date', 'echo 1797500000')
         self.stub('nft', 'printf "table inet fw4\\ntable inet SECRET\\n"')
         self.stub('timeout', 'shift; exec "$@"')
         self.stub('ping', f'echo ping >> "{self.base}/calls"; echo SECRET; exit 0')
@@ -73,10 +94,10 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(result['version'], '0.1.0')
-        self.assertEqual(len(result['checks']), 37)
+        self.assertEqual(result['version'], '0.2.0')
+        self.assertEqual(len(result['checks']), 45)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 37)
+        self.assertEqual(len(checks), 45)
         return result, checks
 
     def test_local(self):
@@ -103,6 +124,63 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['overlay_backing']['status'], 'unknown')
         self.assertEqual(c['usb']['code'], 'usb_none')
         self.assertFalse((self.base / 'calls').exists())
+
+    def test_v020_local_details(self):
+        _, c = self.scan()
+        self.assertEqual(c['memory']['details'], {'total_kib':262144,'used_kib':196608})
+        self.assertEqual(c['storage']['details'], {'total_kib':10000,'used_kib':2000})
+        self.assertEqual(c['load']['details'], {'cpus':2})
+        self.assertEqual(c['temperature']['details'], {'sensors':1})
+        self.assertEqual(c['conntrack']['details'], {'entries':20,'limit':100})
+        self.assertEqual(c['dnsmasq']['details'], {'running':2,'instances':2})
+        self.assertEqual(c['wireless']['details'], {'radios_up':1,'radios_total':2})
+        self.assertEqual(c['clock']['code'], 'clock_plausible')
+        self.assertEqual(c['clock']['details'], {'ntp_running':1,'ntp_instances':1})
+        self.assertEqual(c['uptime']['value'], 12345)
+        self.assertEqual(c['mtu']['value'], 1500)
+        self.assertEqual(c['interface_errors']['value'], 14)
+        self.assertEqual(c['interface_errors']['details'], {'rx_errors':2,'tx_errors':4,'rx_dropped':3,'tx_dropped':5,'interfaces':1})
+        self.assertEqual(c['ethernet']['details'], {'ports_total':1,'ports_up':1,'speed_min_mbps':1000,'half_duplex':0})
+        for name in ('gateway','jitter','dns_latency'):
+            self.assertEqual(c[name]['status'],'skipped')
+        self.assertFalse((self.base / 'calls').exists())
+
+    def test_v020_gateway_variation_and_dns(self):
+        self.stub('ip', 'if [ "$1" = -4 ]; then echo "default via 192.0.2.1 dev eth0"; fi')
+        self.stub('ping', 'printf "64 bytes from SECRET: seq=0 ttl=64 time=10.000 ms\\n64 bytes from SECRET: seq=1 ttl=64 time=12.000 ms\\n64 bytes from SECRET: seq=2 ttl=64 time=15.000 ms\\n3 packets transmitted, 3 packets received, 0%% packet loss\\nround-trip min/avg/max = 10.000/12.333/15.000 ms\\n"')
+        self.stub('nslookup', f'echo "12345.62 100.00" > "{self.proc / "uptime"}"; exit 0')
+        result, c = self.scan('--network')
+        self.assertNotIn('192.0.2.1',json.dumps(result))
+        self.assertNotIn('eth0',json.dumps(result))
+        self.assertEqual(c['gateway']['value'],12333)
+        self.assertEqual(c['gateway']['details'],{'sent':3,'received':3,'loss_bp':0,'min_us':10000,'max_us':15000})
+        self.assertEqual(c['jitter']['value'],2500)
+        self.assertEqual(c['jitter']['details'],{'pairs':2})
+        self.assertEqual(c['dns_latency']['value'],120)
+        self.assertEqual(c['latency']['details'],{'min_us':10000,'max_us':15000})
+        self.assertEqual(c['loss']['details'],{'sent':3,'received':3})
+
+    def test_v020_unavailable_and_ambiguous_evidence(self):
+        self.stub('ip','if [ "$1" = -4 ]; then printf "default via 192.0.2.1 dev eth0\\ndefault via 192.0.2.2 dev eth0 metric 20\\n"; fi')
+        _, c = self.scan('--network')
+        self.assertEqual(c['gateway']['code'],'gateway_unavailable')
+        self.assertEqual((self.base / 'calls').read_text(),'ping\ndns\n')
+        self.stub('ip','if [ "$1" = -4 ]; then echo "default via 192.0.2.1 dev eth0"; fi')
+        self.stub('ping','printf "3 packets transmitted, 0 packets received, 100%% packet loss\\n"; exit 1')
+        _, c = self.scan('--network')
+        self.assertEqual(c['gateway']['code'],'gateway_no_reply')
+        self.assertEqual(c['gateway']['status'],'unknown')
+        self.assertEqual(c['gateway']['details']['loss_bp'],10000)
+        self.assertEqual(c['jitter']['code'],'variation_unavailable')
+        self.stub('date','echo 1000')
+        (self.eth / 'carrier').write_text('0\n')
+        (self.eth / 'mtu').write_text('SECRET\n')
+        (self.proc / 'net/dev').write_text('eth0: SECRET\n')
+        _, c = self.scan()
+        self.assertEqual(c['clock']['status'],'warning')
+        self.assertEqual(c['ethernet']['code'],'ethernet_no_link')
+        self.assertEqual(c['mtu']['status'],'unknown')
+        self.assertEqual(c['interface_errors']['status'],'unknown')
 
     def test_active(self):
         result, c = self.scan('--network')
