@@ -1,0 +1,8 @@
+{
+  "admin/status/nightfall-doctor": {
+    "title": "Nightfall Doctor",
+    "order": 95,
+    "action": { "type": "view", "path": "nightfall-doctor/overview" },
+    "depends": { "acl": [ "luci-app-nightfall-doctor" ] }
+  }
+}

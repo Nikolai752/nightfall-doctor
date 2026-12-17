@@ -1,0 +1,134 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Nightfall Doctor 0.1.0\n"
+"PO-Revision-Date: 2026-12-17 00:00+0000\n"
+"Last-Translator: Nightfall contributors\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Writable flash"
+msgstr "Свободное место во флеш-памяти"
+
+msgid "Available memory"
+msgstr "Доступная оперативная память"
+
+msgid "IPv4 default route"
+msgstr "Маршрут IPv4 по умолчанию"
+
+msgid "IPv6 default route"
+msgstr "Маршрут IPv6 по умолчанию"
+
+msgid "Package manager"
+msgstr "Менеджер пакетов"
+
+msgid "ubus utility"
+msgstr "Утилита ubus"
+
+msgid "Public IPv4 ping"
+msgstr "Проверка IPv4 (ping)"
+
+msgid "DNS lookup"
+msgstr "Проверка DNS"
+
+msgid "OK"
+msgstr "Норма"
+
+msgid "Warning"
+msgstr "Предупреждение"
+
+msgid "Critical"
+msgstr "Критично"
+
+msgid "Unknown"
+msgstr "Неизвестно"
+
+msgid "Not checked"
+msgstr "Не проверено"
+
+msgid "Free space on /overlay. Below 5 MiB: warning; below 2 MiB: critical."
+msgstr "Свободное место в /overlay. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично."
+
+msgid "Separate /overlay mount not detected or unreadable; inspect the writable filesystem manually."
+msgstr "Отдельное монтирование /overlay не найдено или недоступно. Проверьте записываемую файловую систему вручную."
+
+msgid "MemAvailable. Below 16 MiB: warning; below 8 MiB: critical. Thresholds are indicative."
+msgstr "MemAvailable. Менее 16 МиБ — предупреждение, менее 8 МиБ — критично. Пороги ориентировочные."
+
+msgid "MemAvailable is not readable."
+msgstr "Не удалось прочитать MemAvailable."
+
+msgid "A default route exists in the main routing table. This does not prove connectivity."
+msgstr "В основной таблице есть маршрут по умолчанию. Это не подтверждает доступность интернета."
+
+msgid "No default route in the main table. This can be intentional with IPv6 disabled or policy routing."
+msgstr "В основной таблице нет маршрута по умолчанию. Это может быть нормой при отключённом IPv6 или маршрутизации по правилам."
+
+msgid "Routing table could not be read."
+msgstr "Не удалось прочитать таблицу маршрутизации."
+
+msgid "apk executable detected; package database not checked."
+msgstr "Обнаружен apk. База пакетов не проверялась."
+
+msgid "opkg executable detected; package database not checked."
+msgstr "Обнаружен opkg. База пакетов не проверялась."
+
+msgid "Neither apk nor opkg was detected."
+msgstr "Не обнаружены ни apk, ни opkg."
+
+msgid "ubus executable detected; daemon health not checked."
+msgstr "Обнаружена утилита ubus. Состояние службы не проверялось."
+
+msgid "ubus executable not detected."
+msgstr "Утилита ubus не обнаружена."
+
+msgid "Run network checks to test this item."
+msgstr "Запустите сетевую диагностику для этой проверки."
+
+msgid "ICMP reply received by the router from 1.1.1.1."
+msgstr "Роутер получил ответ ICMP от 1.1.1.1."
+
+msgid "No successful ICMP reply. ICMP may be blocked; this alone does not establish an outage."
+msgstr "Ответ ICMP не получен. ICMP может блокироваться; это не доказывает отсутствие интернета."
+
+msgid "The default resolver returned a successful lookup for example.com."
+msgstr "Системный DNS-резолвер успешно разрешил example.com."
+
+msgid "Lookup failed or timed out; inspect DNS configuration."
+msgstr "DNS-запрос не удался или истекло время ожидания. Проверьте настройки DNS."
+
+msgid "Required probe tools or timeout utility not detected."
+msgstr "Не обнаружены необходимые утилиты проверки или timeout."
+
+msgid "Select a diagnostic mode."
+msgstr "Выберите режим диагностики."
+
+msgid "Local checks"
+msgstr "Локальная диагностика"
+
+msgid "Network checks"
+msgstr "Сетевая диагностика"
+
+msgid "Download JSON"
+msgstr "Скачать JSON"
+
+msgid "Check"
+msgstr "Проверка"
+
+msgid "Status"
+msgstr "Статус"
+
+msgid "Details"
+msgstr "Подробности"
+
+msgid "Running diagnostics…"
+msgstr "Выполняется диагностика…"
+
+msgid "Diagnostics failed. Check rpcd and permissions."
+msgstr "Диагностика не удалась. Проверьте rpcd и права доступа."
+
+msgid "Read-only diagnostics. Local checks do not contact external hosts. Network checks send a ping to 1.1.1.1 and resolve example.com from the router."
+msgstr "Диагностика без изменения настроек. Локальные проверки не обращаются к внешним узлам. Сетевая проверка отправляет ping на 1.1.1.1 и разрешает example.com с роутера."

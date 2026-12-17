@@ -1,0 +1,94 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Emits only fixed identifiers and numeric measurements; no configuration dumps.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+LC_ALL=C
+export LC_ALL
+
+case "$#:$*" in
+    0:) active=0 ;;
+    1:--network) active=1 ;;
+    *) echo 'Usage: nightfall-doctor [--network]' >&2; exit 2 ;;
+esac
+
+. /usr/libexec/nightfall-doctor-checks
+
+printf '{"schema":1,"version":"0.1.0-dev","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
+first=1
+emit() {
+    [ "$first" = 1 ] || printf ','
+    first=0
+    printf '{"id":"%s","status":"%s","code":"%s","value":%s}' "$1" "$2" "$3" "${4:-null}"
+}
+
+# /overlay is the usual writable flash layer on squashfs. Do not silently use /tmp.
+if awk '$2=="/overlay" { found=1 } END { exit !found }' /proc/mounts 2>/dev/null; then
+    available=$(df -Pk /overlay 2>/dev/null | awk 'NR==2 {print $4}')
+else
+    available=''
+fi
+if is_uint "$available"; then
+    emit storage "$(storage_status "$available")" overlay_kib "$available"
+else
+    emit storage unknown overlay_unavailable
+fi
+
+memory=$(awk '/^MemAvailable:/ {print $2; exit}' /proc/meminfo 2>/dev/null)
+if is_uint "$memory"; then
+    emit memory "$(memory_status "$memory")" memory_kib "$memory"
+else
+    emit memory unknown memory_unavailable
+fi
+
+for family in 4 6; do
+    if routes=$(ip -"$family" route show default 2>/dev/null); then
+        if [ -n "$routes" ]; then
+            emit "route$family" ok default_present
+        else
+            emit "route$family" warning default_absent
+        fi
+    else
+        emit "route$family" unknown route_unavailable
+    fi
+done
+
+if command -v apk >/dev/null 2>&1; then
+    emit packages ok apk_present
+elif command -v opkg >/dev/null 2>&1; then
+    emit packages ok opkg_present
+else
+    emit packages unknown package_manager_unknown
+fi
+
+if command -v ubus >/dev/null 2>&1; then
+    emit ubus ok ubus_present
+else
+    emit ubus unknown ubus_unavailable
+fi
+
+if [ "$active" = 0 ]; then
+    emit ping skipped active_disabled
+    emit dns skipped active_disabled
+else
+    if command -v timeout >/dev/null 2>&1 && command -v ping >/dev/null 2>&1; then
+        if timeout 4 ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+            emit ping ok ping_reply
+        else
+            emit ping warning ping_no_reply
+        fi
+    else
+        emit ping unknown probe_unavailable
+    fi
+    if command -v timeout >/dev/null 2>&1 && command -v nslookup >/dev/null 2>&1; then
+        # Query a fixed public name via the router's default resolver; no raw output.
+        if timeout 4 nslookup example.com >/dev/null 2>&1; then
+            emit dns ok dns_reply
+        else
+            emit dns warning dns_no_reply
+        fi
+    else
+        emit dns unknown probe_unavailable
+    fi
+fi
+printf ']}\n'

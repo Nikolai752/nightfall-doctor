@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# No caller-controlled executable, command arguments, targets or file paths.
+case "$#:$1:${2:-}" in
+    1:list:) printf '%s\n' '{"scan":{},"scan_network":{}}' ;;
+    2:call:scan) exec /usr/libexec/nightfall-doctor ;;
+    2:call:scan_network) exec /usr/libexec/nightfall-doctor --network ;;
+    *) exit 1 ;;
+esac
