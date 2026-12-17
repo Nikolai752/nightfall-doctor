@@ -122,7 +122,7 @@ msgid "Status"
 msgstr "Статус"
 
 msgid "Details"
-msgstr "Подробности"
+msgstr "Подробнее"
 
 msgid "Running diagnostics…"
 msgstr "Выполняется диагностика…"
@@ -207,3 +207,144 @@ msgstr "Все обнаруженные радиомодули неактивн�
 
 msgid "Some reported radios are up and others are down. Check whether this matches your configuration."
 msgstr "Часть обнаруженных радиомодулей активна, часть неактивна. Уточните, соответствует ли это настройкам."
+
+msgid "Router diagnostics"
+msgstr "Диагностический центр роутера"
+
+msgid "Read only"
+msgstr "Без изменения настроек"
+
+msgid "Health overview"
+msgstr "Состояние роутера"
+
+msgid "No issues detected in completed checks"
+msgstr "В выполненных проверках проблем не обнаружено"
+
+msgid "Critical issues detected"
+msgstr "Обнаружены критические проблемы"
+
+msgid "Attention required"
+msgstr "Требуется внимание"
+
+msgid "Diagnostics incomplete"
+msgstr "Диагностика неполная"
+
+msgid "Not run yet"
+msgstr "Диагностика ещё не запускалась"
+
+msgid "Completed checks"
+msgstr "Выполненные проверки"
+
+msgid "Total checks"
+msgstr "Всего проверок"
+
+msgid "All checks"
+msgstr "Все проверки"
+
+msgid "Issues and warnings"
+msgstr "Проблемы и предупреждения"
+
+msgid "Unverified"
+msgstr "Неопределённые и пропущенные"
+
+msgid "No matching checks"
+msgstr "Нет проверок, соответствующих фильтру."
+
+msgid "System and storage"
+msgstr "Система и накопители"
+
+msgid "Network and routing"
+msgstr "Сеть и маршрутизация"
+
+msgid "DNS and DHCP"
+msgstr "DNS и DHCP"
+
+msgid "Wireless"
+msgstr "Беспроводная сеть"
+
+msgid "Firewall"
+msgstr "Межсетевой экран"
+
+msgid "Last scan"
+msgstr "Последняя проверка"
+
+msgid "Local mode"
+msgstr "Локальный режим"
+
+msgid "Network mode"
+msgstr "Сетевой режим"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "MiB"
+msgstr "МиБ"
+
+msgid "Coverage is limited to the checks in this report; it is not a security or connectivity guarantee."
+msgstr "Оценка относится только к проверкам в этом отчёте и не гарантирует безопасность или доступность интернета."
+
+msgid "Select filter"
+msgstr "Фильтр результатов"
+
+msgid "Start local or network diagnostics to see results."
+msgstr "Запустите локальную или сетевую диагностику, чтобы увидеть результаты."
+
+msgid "Diagnostic result"
+msgstr "Результат диагностики"
+
+msgid "Repeat diagnostics"
+msgstr "Повторить диагностику"
+
+msgid "Elapsed time"
+msgstr "Время выполнения"
+
+msgid "s"
+msgstr "с"
+
+msgid "Detected issues"
+msgstr "Обнаруженные проблемы"
+
+msgid "No issues in completed checks"
+msgstr "В выполненных проверках проблем не обнаружено"
+
+msgid "Hide details"
+msgstr "Скрыть подробности"
+
+msgid "Recommendation"
+msgstr "Рекомендация"
+
+msgid "Collapse category"
+msgstr "Свернуть категорию"
+
+msgid "Expand category"
+msgstr "Развернуть категорию"
+
+msgid "Check the writable filesystem usage and remove only files or optional packages you know are safe to remove."
+msgstr "Проверьте, чем занят записываемый раздел. Удаляйте только заведомо ненужные файлы или дополнительные пакеты."
+
+msgid "Inspect running processes and memory usage; avoid stopping unknown system services."
+msgstr "Проверьте процессы и потребление памяти. Не останавливайте неизвестные системные службы."
+
+msgid "Check WAN settings and routing rules. For IPv6, first confirm that external IPv6 is actually expected; do not enable it just to clear this warning."
+msgstr "Проверьте настройки WAN и правила маршрутизации. Для IPv6 сначала уточните, нужен ли выход в интернет по IPv6; не включайте его только ради устранения предупреждения."
+
+msgid "Check physical connectivity and the intended interface configuration in Network → Interfaces."
+msgstr "Проверьте физическое подключение и настройки нужного интерфейса в разделе «Сеть → Интерфейсы»."
+
+msgid "Check whether ICMP is blocked, and compare with DNS and WAN results before changing settings."
+msgstr "Уточните, не блокируется ли ICMP, и сопоставьте результаты DNS и WAN перед изменением настроек."
+
+msgid "Check the configured resolver and its reachability; compare with the ping result."
+msgstr "Проверьте настроенный DNS-резолвер и его доступность; сопоставьте с результатом ping."
+
+msgid "Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall."
+msgstr "Уточните, какой межсетевой экран должен использоваться, и проверьте состояние его службы. Не отключайте межсетевой экран."
+
+msgid "Check whether these service instances are intended to run, then inspect the system log for errors."
+msgstr "Уточните, должны ли эти экземпляры службы работать, затем проверьте системный журнал на ошибки."
+
+msgid "Review the check explanation before making any changes."
+msgstr "Изучите пояснение к проверке перед изменением настроек."
+
+msgid "Scan in progress"
+msgstr "Диагностика выполняется"

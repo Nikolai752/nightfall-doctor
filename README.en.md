@@ -2,7 +2,7 @@
 
 **Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
 
-Status: `0.1.0-dev` — development prototype, not a production release. English UI and Russian gettext source. Tested locally with BusyBox fixtures; real OpenWrt/LuCI and SDK package builds are pending.
+Status: `0.1.0-dev` — development prototype, not a production release. Russian-first UI with an English language selector and synchronized gettext source. Tested locally with BusyBox fixtures; real OpenWrt/LuCI and SDK package builds are pending.
 
 ## What works in the prototype
 
@@ -15,6 +15,12 @@ Status: `0.1.0-dev` — development prototype, not a production release. English
 
 A successful ping, DNS lookup or default route is not proof of client connectivity or correct policy routing. A missing IPv6 route can be intentional. The package-manager and ubus checks establish presence only, not service health. The space and memory thresholds are indicative and not device-specific.
 
+## Dashboard
+
+Responsive status cards, a coverage indicator, categorized checks and issue/unverified filters. A partial scan never claims full health. JSON exports contain the complete validated report regardless of filtering.
+
+Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
+
 ## Development test on a router
 
 Do not install over an existing packaged copy. Copy the extracted project directory to `/tmp` on a test OpenWrt router via SCP. Run as root inside the directory:
@@ -26,7 +32,7 @@ sh dev-install.sh
 ubus call luci.nightfall-doctor scan '{}'
 ```
 
-Restarting rpcd may invalidate the current LuCI session; log in again. Open **Status → Nightfall Doctor**. The optional CLI network test is `/usr/libexec/nightfall-doctor --network`. The development installer does not install compiled LuCI translations. The UI will be in English until built/installed through the SDK with the Russian language package.
+Restarting rpcd may invalidate the current LuCI session; log in again. Open **Status → Nightfall Doctor**. The optional CLI network test is `/usr/libexec/nightfall-doctor --network`. The dashboard includes a built-in Russian and English locale; no separate language package is necessary for the dashboard.
 
 Remove this development installation with `sh dev-uninstall.sh` from the same unmodified source directory, then restart rpcd again. The uninstall script refuses to remove changed files. Reboot is not required in the expected configuration. If the menu is stale after logging in, clear the LuCI cache using your normal administrator procedure.
 

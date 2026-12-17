@@ -60,32 +60,51 @@ assert.equal(validate(active).active, true);
 console.log('Report contract tests passed (valid, active, redacted, 17 invalid cases)');
 
 
-// Exercise the real render/event path, not just the standalone validator.
-// Minimal DOM fixture intentionally models LuCI's E() and browser element methods.
+
+// Render contract fixture. Full browser layout remains a device-test gate.
 function element(tag, attrs, children) {
     return {
-        tag, attrs, children: Array.isArray(children) ? children : [children],
-        disabled: !!attrs.disabled, events: {}, textContent: '',
+        tag, attrs, children: (Array.isArray(children) ? children : children === undefined ? [] : [children]).map(c => c === null ? 'null' : c),
+        disabled: !!attrs.disabled, events: {}, textContent: '', value: attrs.value,
         appendChild(child) { this.children.push(child); return child; },
         replaceChildren(...nodes) { this.children = nodes; this.textContent = ''; },
         setAttribute(name, value) { this.attrs[name] = value; },
         addEventListener(name, fn) { this.events[name] = fn; },
-        click() { if (!this.disabled && this.events.click) this.events.click(); }
+        click() { if (!this.disabled && this.events.click) this.events.click(); },
+        change(value) { this.value = value; if (!this.disabled && this.events.change) this.events.change(); }
     };
 }
+function findAll(node, pred) {
+    if (!node || typeof node !== 'object') return [];
+    return (pred(node) ? [node] : []).concat((node.children || []).flatMap(n => findAll(n, pred)));
+}
+function textOf(node) {
+    if (typeof node === 'string') return node;
+    if (!node) return '';
+    return node.textContent + (node.children || []).map(textOf).join(' ');
+}
 async function testRender() {
-    let calls = [];
-    let invalid = false;
-    const rendered = new Function('_', 'rpc', 'view', 'E', source)(
+    let calls = [], invalid = false, wrongMode = false;
+    const rendered = new Function('_', 'rpc', 'view', 'E', 'L', source)(
         x => x, { declare: ({method}) => async () => {
             calls.push(method);
             if (invalid) throw new Error('RPC failed');
-            return method === 'scan_network' ? active : report;
-        } }, { extend: x => x }, element
+            return method === 'scan_network' && !wrongMode ? active : report;
+        } }, { extend: x => x }, element, { resource: p => '/res/' + p }
     ).render();
-    const [local,,network,,download] = rendered.children[2].children;
-    const result = rendered.children[3];
+    const action = name => findAll(rendered, n => n.attrs['data-action'] === name)[0];
+    const checks = () => findAll(rendered, n => !!n.attrs['data-check']);
+    const health = () => findAll(rendered, n => !!n.attrs['data-health'])[0];
+    const result = findAll(rendered, n => n.attrs.class === 'nfd-results')[0];
+    const local = action('local'), network = action('network'), download = action('download'), filter = action('filter'), language = action('language');
+    assert.equal(rendered.attrs.lang, 'ru');
+    assert.equal(findAll(rendered, n => n.tag === 'header').length, 0, 'Never use the LuCI theme sidebar header tag');
+    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-header')[0].tag, 'div');
+    assert.equal(local.textContent, 'Локальная диагностика');
     assert.equal(download.disabled, true);
+    assert.equal(action('repeat').disabled, true);
+    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.1.0-dev').length, 1);
+    assert.equal(health().attrs['data-health'], 'unknown');
     local.click();
     assert.equal(local.disabled, true);
     assert.equal(network.disabled, true);
@@ -95,19 +114,83 @@ async function testRender() {
     assert.equal(download.disabled, false);
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
-    assert.equal(result.children[0].attrs['aria-label'], 'Diagnostic summary');
-    assert.equal(result.children[1].children[0].children.length, 15);
+    assert.equal(checks().length, 14);
+    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 2);
+    assert.ok(!textOf(rendered).includes('null'), 'LuCI E() stringifies null children');
+    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 9);
+    assert.equal(health().attrs['data-health'], 'warning');
+    assert.ok(!textOf(rendered).includes('SECRET'));
+    assert.equal(action('repeat').disabled, false);
+    assert.ok(textOf(rendered).includes('Время выполнения'));
+    const card = name => findAll(rendered, n => n.attrs['data-filter-card'] === name)[0];
+    const group = name => findAll(rendered, n => n.attrs['data-group'] === name)[0];
+    const rows = name => findAll(rendered, n => n.attrs['data-group-rows'] === name)[0];
+    const detail = findAll(rendered, n => n.attrs['data-detail'] === 'route6')[0];
+    const detailBody = findAll(rendered, n => n.attrs['data-issue-detail'] === 'route6')[0];
+    assert.equal(detailBody.hidden, true);
+    assert.equal(detail.children[0], 'Подробнее');
+    detail.click();
+    assert.equal(detailBody.hidden, false);
+    assert.equal(detail.attrs['aria-expanded'], 'true');
+    assert.ok(textOf(detailBody).includes('Рекомендация'));
+    detail.click();
+    assert.equal(detailBody.hidden, true);
+    group('system').click();
+    assert.equal(rows('system').hidden, true);
+    group('system').click();
+    assert.equal(rows('system').hidden, false);
+    card('warning').click();
+    assert.equal(checks().length, 2);
+    assert.equal(filter.value, 'warning');
+    assert.equal(card('warning').attrs['aria-pressed'], 'true');
+    card('warning').click();
+    assert.equal(checks().length, 14);
+    card('critical').click();
+    assert.equal(checks().length, 0);
+    card('critical').click();
+    assert.equal(checks().length, 14);
+    filter.change('issues');
+    assert.equal(checks().length, 2);
+    filter.change('unverified');
+    assert.equal(checks().length, 5);
+    language.change('en');
+    assert.equal(local.textContent, 'Local checks');
+    assert.equal(checks().length, 5);
+    assert.equal(calls.length, 1);
+    filter.change('all');
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
+    assert.equal(checks().length, 14);
     assert.equal(download.disabled, false);
-    assert.equal(result.children[1].children[0].children.length, 15);
+    action('repeat').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ['scan', 'scan_network', 'scan_network']);
+    assert.equal(download.disabled, false);
+    wrongMode = true;
+    network.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(download.disabled, true);
+    assert.equal(checks().length, 0);
     invalid = true;
     local.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(download.disabled, true);
     assert.equal(local.disabled, false);
-    assert.equal(result.textContent, 'Diagnostics failed. Check rpcd and permissions.');
-    console.log('Render/event tests passed: local, network, failure');
+    assert.ok(textOf(result).includes('Diagnostics failed. Check rpcd and permissions.'));
+    console.log('Dashboard lifecycle, language, summary cards, collapse, issue details, elapsed time, repeat, mode mismatch and failure tests passed');
 }
 testRender().catch(error => { console.error(error); process.exitCode = 1; });
+
+const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
+const helpers = getHelpers({ declare: () => () => {} }, {});
+const allIds = helpers.groups.flatMap(g => g.ids);
+assert.equal(new Set(allIds).size, Object.keys(helpers.rules).length);
+assert.deepEqual(allIds.sort(), Object.keys(helpers.rules).sort());
+const full = JSON.parse(JSON.stringify(active));
+full.checks = full.checks.map(c => Object.assign(c, { status: 'ok' }));
+assert.equal(helpers.summarize(full).state, 'ok');
+full.checks[0].status = 'unknown';
+assert.equal(helpers.summarize(full).state, 'unknown');
+full.checks[1].status = 'critical';
+assert.equal(helpers.summarize(full).state, 'critical');
