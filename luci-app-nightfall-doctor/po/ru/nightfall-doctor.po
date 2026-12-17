@@ -888,3 +888,249 @@ msgstr "Записи уровня ошибки среди последних 200
 
 msgid "Current Steer warnings can be compared with the Steer output check; a log entry alone does not establish a current outage."
 msgstr "Сопоставьте предупреждения Steer с проверкой его выходов: сама запись журнала не подтверждает текущий сбой."
+
+msgid "Gateway reachability"
+msgstr "Доступность шлюза"
+
+msgid "System clock"
+msgstr "Системное время"
+
+msgid "Router uptime"
+msgstr "Время работы"
+
+msgid "RTT variation"
+msgstr "Разброс задержки"
+
+msgid "WAN MTU"
+msgstr "MTU интерфейса WAN"
+
+msgid "Interface errors and drops"
+msgstr "Ошибки и потери интерфейсов"
+
+msgid "DNS response time"
+msgstr "Время ответа DNS"
+
+msgid "Ethernet links"
+msgstr "Соединения Ethernet"
+
+msgid "A bounded three-packet probe to the unique IPv4 main-table next-hop. This does not verify the actual path of client or VPN traffic."
+msgstr "Ограниченная проба из трёх пакетов до единственного шлюза IPv4 в основной таблице. Фактический маршрут клиентского или VPN-трафика не подтверждён."
+
+msgid "The selected gateway did not answer ICMP. It may filter ICMP even while forwarding traffic."
+msgstr "Выбранный шлюз не ответил на ICMP. Он может фильтровать ICMP и при этом передавать трафик."
+
+msgid "No unique suitable gateway or reliable probe summary is available."
+msgstr "Нет единственного подходящего шлюза или достоверной сводки измерения."
+
+msgid "The router clock is within the indicative 2023–2100 range. NTP synchronization and actual time accuracy are not verified."
+msgstr "Часы роутера находятся в ориентировочном диапазоне 2023–2100 гг. Синхронизация NTP и точность времени не подтверждены."
+
+msgid "The router clock is outside the indicative 2023–2100 range. Check time synchronization and certificates."
+msgstr "Часы роутера вне ориентировочного диапазона 2023–2100 гг. Проверьте синхронизацию времени и сертификаты."
+
+msgid "The router clock could not be read."
+msgstr "Не удалось прочитать системное время."
+
+msgid "Elapsed time since the current kernel boot. Reboot causes and past uptime are not known."
+msgstr "Время с момента текущей загрузки ядра. Причины перезагрузок и предыдущие периоды работы неизвестны."
+
+msgid "Kernel uptime is unavailable."
+msgstr "Время работы ядра недоступно."
+
+msgid "Mean absolute RTT difference between consecutive ICMP replies in the existing short probe, not a long-term jitter estimate."
+msgstr "Средняя абсолютная разница RTT соседних ответов в существующей короткой ICMP-пробе, а не долгосрочная оценка джиттера."
+
+msgid "Not enough consecutive ICMP replies with readable timestamps."
+msgstr "Недостаточно последовательных ответов ICMP с доступными измерениями времени."
+
+msgid "Configured MTU of the reported WAN layer-three device. Path MTU and fragmentation have not been tested."
+msgstr "Настроенный MTU устройства WAN третьего уровня. MTU сетевого пути и фрагментация не проверялись."
+
+msgid "A readable WAN layer-three MTU is unavailable."
+msgstr "MTU устройства WAN третьего уровня недоступен."
+
+msgid "Cumulative RX/TX errors and drops of visible non-loopback interfaces. Totals can include virtual interfaces and historical events; they are not current packet loss."
+msgstr "Накопленные ошибки и отброшенные RX/TX пакеты видимых интерфейсов, кроме loopback. Учитываются и виртуальные интерфейсы, и прошлые события; это не текущие потери пакетов."
+
+msgid "Interface counters are incomplete or outside the supported numeric range."
+msgstr "Счётчики интерфейсов неполны или выходят за допустимый диапазон."
+
+msgid "Elapsed time of the existing successful system resolver lookup, including process overhead and possible cache hits."
+msgstr "Время существующего успешного запроса системного DNS-резолвера с учётом накладных расходов процесса и возможного кэша."
+
+msgid "No successful timed DNS lookup with a reliable monotonic clock."
+msgstr "Нет успешного замера DNS с достоверными монотонными часами."
+
+msgid "Number of active observable physical Ethernet links. Some switch ports and drivers may not expose link information."
+msgstr "Количество активных наблюдаемых физических соединений Ethernet. Некоторые порты коммутаторов и драйверы не предоставляют такие сведения."
+
+msgid "No active link among observable Ethernet ports. Unused ports may be intentionally disconnected."
+msgstr "Среди наблюдаемых Ethernet-портов нет активных соединений. Неиспользуемые порты могут быть намеренно отключены."
+
+msgid "No sufficiently readable physical Ethernet link information."
+msgstr "Недостаточно доступных сведений о физических соединениях Ethernet."
+
+msgid "Total capacity"
+msgstr "Общий объём"
+
+msgid "Used or unavailable"
+msgstr "Занято или недоступно"
+
+msgid "Free space"
+msgstr "Свободно"
+
+msgid "Online CPU cores"
+msgstr "Ядер CPU онлайн"
+
+msgid "Readable thermal sensors"
+msgstr "Доступных термодатчиков"
+
+msgid "Current entries"
+msgstr "Текущих записей"
+
+msgid "Configured limit"
+msgstr "Настроенный лимит"
+
+msgid "Running instances"
+msgstr "Активных экземпляров"
+
+msgid "Reported instances"
+msgstr "Обнаруженных экземпляров"
+
+msgid "Active radios"
+msgstr "Активных радиомодулей"
+
+msgid "Reported radios"
+msgstr "Обнаруженных радиомодулей"
+
+msgid "Reported outputs"
+msgstr "Обнаружено выходов"
+
+msgid "Running sysntpd instances"
+msgstr "Активных экземпляров sysntpd"
+
+msgid "Reported sysntpd instances"
+msgstr "Обнаруженных экземпляров sysntpd"
+
+msgid "Packets sent"
+msgstr "Отправлено пакетов"
+
+msgid "Replies received"
+msgstr "Получено ответов"
+
+msgid "Probe packet loss"
+msgstr "Потери в пробе"
+
+msgid "Minimum RTT"
+msgstr "Минимальный RTT"
+
+msgid "Maximum RTT"
+msgstr "Максимальный RTT"
+
+msgid "Consecutive reply pairs"
+msgstr "Пар соседних ответов"
+
+msgid "RX errors"
+msgstr "Ошибки RX"
+
+msgid "TX errors"
+msgstr "Ошибки TX"
+
+msgid "RX drops"
+msgstr "Отброшено RX"
+
+msgid "TX drops"
+msgstr "Отброшено TX"
+
+msgid "Observed interfaces"
+msgstr "Наблюдаемых интерфейсов"
+
+msgid "Observable ports"
+msgstr "Наблюдаемых портов"
+
+msgid "Active links"
+msgstr "Активных соединений"
+
+msgid "Minimum reported link speed"
+msgstr "Минимальная скорость соединения"
+
+msgid "Half-duplex active links"
+msgstr "Активных полудуплексных соединений"
+
+msgid "Compare related results before changing settings; missing evidence is not proof of failure."
+msgstr "Сопоставьте связанные результаты до изменения настроек. Отсутствие данных не доказывает неисправность."
+
+msgid "Check the configured time service and system clock; do not disable certificate validation."
+msgstr "Проверьте службу времени и системные часы. Не отключайте проверку сертификатов."
+
+msgid "Compare repeat measurements; a single short probe or historical counter does not establish a fault."
+msgstr "Сопоставьте повторные измерения. Одна короткая проба или накопленный счётчик не доказывают неисправность."
+
+msgid "No active links"
+msgstr "Нет активных соединений"
+
+msgid "B"
+msgstr "Б"
+
+msgid "Mbit/s"
+msgstr "Мбит/с"
+
+msgid "d"
+msgstr "д"
+
+msgid "h"
+msgstr "ч"
+
+msgid "min"
+msgstr "мин"
+
+msgid "History"
+msgstr "История"
+
+msgid "Analysis"
+msgstr "Анализ"
+
+msgid "Technical"
+msgstr "Техническое"
+
+msgid "Related checks"
+msgstr "Связанные проверки"
+
+msgid "Recorded measurements"
+msgstr "Зафиксированные измерения"
+
+msgid "No additional numeric fields were recorded."
+msgstr "Дополнительные числовые поля не были зафиксированы."
+
+msgid "Source and scope"
+msgstr "Источник и область проверки"
+
+msgid "Diagnostic result code"
+msgstr "Код результата диагностики"
+
+msgid "Reported status"
+msgstr "Статус проверки"
+
+msgid "Read-only evidence from this report. No new diagnostic probe is launched when opening a card."
+msgstr "Данные этого отчёта, только чтение. Открытие карточки не запускает новую диагностическую пробу."
+
+msgid "Connection overview"
+msgstr "Состояние подключения"
+
+msgid "Logical evidence, not a verified traffic path."
+msgstr "Логические признаки, а не подтверждённый маршрут трафика."
+
+msgid "Connection overview is not a verdict for clients or VPN traffic."
+msgstr "Схема подключения не является заключением о доступности сети у клиентов или VPN."
+
+msgid "Recorded in the selected report"
+msgstr "Зафиксировано в выбранном отчёте"
+
+msgid "Available share"
+msgstr "Доля доступного"
+
+msgid "Occupied share"
+msgstr "Доля занятого"
+
+msgid "Router clock is displayed in the browser time zone."
+msgstr "Время роутера отображается в часовом поясе браузера."

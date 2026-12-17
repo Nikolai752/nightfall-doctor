@@ -9,6 +9,14 @@ var logSummary = rpc.declare({ object: 'luci.nightfall-doctor', method: 'log_sum
 var collectorHistory = rpc.declare({ object: 'luci.nightfall-doctor', method: 'collector_history' });
 
 var labels = {
+    gateway: "Gateway reachability",
+    clock: "System clock",
+    uptime: "Router uptime",
+    jitter: "RTT variation",
+    mtu: "WAN MTU",
+    interface_errors: "Interface errors and drops",
+    dns_latency: "DNS response time",
+    ethernet: "Ethernet links",
     usb_free: 'USB available space',
     usb_usage: 'USB filesystem usage',
     usb_fs: 'USB filesystem type',
@@ -44,6 +52,25 @@ var statuses = {
     unknown: 'Unknown', skipped: 'Not checked'
 };
 var messages = {
+    gateway_average_us: "A bounded three-packet probe to the unique IPv4 main-table next-hop. This does not verify the actual path of client or VPN traffic.",
+    gateway_no_reply: "The selected gateway did not answer ICMP. It may filter ICMP even while forwarding traffic.",
+    gateway_unavailable: "No unique suitable gateway or reliable probe summary is available.",
+    clock_plausible: "The router clock is within the indicative 2023–2100 range. NTP synchronization and actual time accuracy are not verified.",
+    clock_implausible: "The router clock is outside the indicative 2023–2100 range. Check time synchronization and certificates.",
+    clock_unavailable: "The router clock could not be read.",
+    uptime_seconds: "Elapsed time since the current kernel boot. Reboot causes and past uptime are not known.",
+    uptime_unavailable: "Kernel uptime is unavailable.",
+    rtt_variation_us: "Mean absolute RTT difference between consecutive ICMP replies in the existing short probe, not a long-term jitter estimate.",
+    variation_unavailable: "Not enough consecutive ICMP replies with readable timestamps.",
+    wan_mtu_bytes: "Configured MTU of the reported WAN layer-three device. Path MTU and fragmentation have not been tested.",
+    mtu_unavailable: "A readable WAN layer-three MTU is unavailable.",
+    net_error_counters: "Cumulative RX/TX errors and drops of visible non-loopback interfaces. Totals can include virtual interfaces and historical events; they are not current packet loss.",
+    counters_unavailable: "Interface counters are incomplete or outside the supported numeric range.",
+    dns_elapsed_ms: "Elapsed time of the existing successful system resolver lookup, including process overhead and possible cache hits.",
+    dns_timing_unavailable: "No successful timed DNS lookup with a reliable monotonic clock.",
+    ethernet_links: "Number of active observable physical Ethernet links. Some switch ports and drivers may not expose link information.",
+    ethernet_no_link: "No active link among observable Ethernet ports. Unused ports may be intentionally disconnected.",
+    ethernet_unavailable: "No sufficiently readable physical Ethernet link information.",
     inode_not_applicable: 'UBIFS has no usable fixed inode capacity on this device. This check is not applicable.',
     usb_free_kib: 'Minimum free space among checked USB mounts (up to four).',
     usb_detail_unavailable: 'USB details could not be read completely.',
@@ -151,6 +178,14 @@ var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 var interfaceRules = { interface_up: ['ok'], interface_down: ['warning'], interface_unavailable: ['unknown'], interface_tools_unavailable: ['unknown'] };
 var serviceRules = { service_running: ['ok'], service_stopped: ['warning'], service_partial: ['warning'], service_unavailable: ['unknown'], service_tools_unavailable: ['unknown'] };
 var rules = {
+    gateway: {"gateway_average_us":["ok","warning"],"gateway_no_reply":["unknown"],"gateway_unavailable":["unknown"],"probe_unavailable":["unknown"],"active_disabled":["skipped"]},
+    clock: {"clock_plausible":["ok"],"clock_implausible":["warning"],"clock_unavailable":["unknown"]},
+    uptime: {"uptime_seconds":["ok"],"uptime_unavailable":["unknown"]},
+    jitter: {"rtt_variation_us":["ok"],"variation_unavailable":["unknown"],"probe_unavailable":["unknown"],"active_disabled":["skipped"]},
+    mtu: {"wan_mtu_bytes":["ok"],"mtu_unavailable":["unknown"]},
+    interface_errors: {"net_error_counters":["ok"],"counters_unavailable":["unknown"]},
+    dns_latency: {"dns_elapsed_ms":["ok"],"dns_timing_unavailable":["unknown"],"probe_unavailable":["unknown"],"active_disabled":["skipped"]},
+    ethernet: {"ethernet_links":["ok"],"ethernet_no_link":["unknown"],"ethernet_unavailable":["unknown"]},
     usb_free: { usb_free_kib: ["ok","warning","critical"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
     usb_usage: { filesystem_percent: ["ok","warning","critical"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
     usb_fs: { usb_fs_ext2: ["ok"], usb_fs_ext3: ["ok"], usb_fs_ext4: ["ok"], usb_fs_exfat: ["ok"], usb_fs_vfat: ["ok"], usb_fs_ntfs: ["ok"], usb_fs_ntfs3: ["ok"], usb_fs_fuseblk: ["ok"], usb_fs_btrfs: ["ok"], usb_fs_xfs: ["ok"], usb_fs_f2fs: ["ok"], usb_fs_iso9660: ["ok"], usb_fs_udf: ["ok"], usb_fs_other: ["ok"], usb_fs_mixed: ["ok"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
@@ -187,14 +222,38 @@ var rules = {
     ping: { ping_reply: ['ok'], ping_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] },
     dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
 };
-var measurementUnits = { usb_free_kib: 'kib', filesystem_percent: 'percent', swap_percent: 'percent', ping_average_us: 'us', packet_loss: 'basis_points', storage_log_count: 'count', system_error_count: 'count', wg_interfaces: 'count', steer_up_count: 'count', collector_age: 'seconds', collector_stale: 'seconds',  overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
+var measurementUnits = { gateway_average_us: 'us', clock_plausible: 'epoch', clock_implausible: 'epoch', uptime_seconds: 'duration', rtt_variation_us: 'us', wan_mtu_bytes: 'bytes', net_error_counters: 'count', dns_elapsed_ms: 'ms', ethernet_links: 'count', usb_free_kib: 'kib', filesystem_percent: 'percent', swap_percent: 'percent', ping_average_us: 'us', packet_loss: 'basis_points', storage_log_count: 'count', system_error_count: 'count', wg_interfaces: 'count', steer_up_count: 'count', collector_age: 'seconds', collector_stale: 'seconds',  overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
+var newChecks = ["gateway","clock","uptime","jitter","mtu","interface_errors","dns_latency","ethernet"];
+var detailFields = {"total_kib":["Total capacity","kib"],"used_kib":["Used or unavailable","kib"],"free_kib":["Free space","kib"],"cpus":["Online CPU cores","count"],"sensors":["Readable thermal sensors","count"],"entries":["Current entries","count"],"limit":["Configured limit","count"],"running":["Running instances","count"],"instances":["Reported instances","count"],"radios_up":["Active radios","count"],"radios_total":["Reported radios","count"],"outputs_total":["Reported outputs","count"],"ntp_running":["Running sysntpd instances","count"],"ntp_instances":["Reported sysntpd instances","count"],"sent":["Packets sent","count"],"received":["Replies received","count"],"loss_bp":["Probe packet loss","basis_points"],"min_us":["Minimum RTT","us"],"max_us":["Maximum RTT","us"],"pairs":["Consecutive reply pairs","count"],"rx_errors":["RX errors","count"],"tx_errors":["TX errors","count"],"rx_dropped":["RX drops","count"],"tx_dropped":["TX drops","count"],"interfaces":["Observed interfaces","count"],"ports_total":["Observable ports","count"],"ports_up":["Active links","count"],"speed_min_mbps":["Minimum reported link speed","mbps"],"half_duplex":["Half-duplex active links","count"]};
+var detailAllowed = {"storage":["total_kib","used_kib"],"memory":["total_kib","used_kib"],"load":["cpus"],"temperature":["sensors"],"conntrack":["entries","limit"],"steer":["outputs_total"],"clock":["ntp_running","ntp_instances"],"gateway":["sent","received","loss_bp","min_us","max_us"],"jitter":["pairs"],"interface_errors":["rx_errors","tx_errors","rx_dropped","tx_dropped","interfaces"],"ethernet":["ports_total","ports_up","speed_min_mbps","half_duplex"],"dnsmasq":["running","instances"],"odhcpd":["running","instances"],"podkop":["running","instances"],"openvpn":["running","instances"],"wireless":["radios_up","radios_total"],"tmp":["total_kib","used_kib"],"swap":["total_kib","free_kib","used_kib"],"latency":["min_us","max_us"],"loss":["sent","received"]};
+var checkSources = {"storage":"df -Pk /overlay; /proc/mounts","memory":"/proc/meminfo","load":"/proc/loadavg; /proc/stat","temperature":"/sys/class/thermal/thermal_zone*/temp","conntrack":"/proc/sys/net/netfilter/nf_conntrack_count; nf_conntrack_max","tmp":"df -Pk /tmp; /proc/mounts","overlay_mode":"/proc/mounts","overlay_backing":"/proc/mounts","usb":"/proc/mounts; /sys/class/block","usb_free":"df -Pk; /proc/mounts; /sys/class/block","usb_usage":"df -Pk; /proc/mounts; /sys/class/block","usb_fs":"/proc/mounts; /sys/class/block","usb_access":"/proc/mounts; /sys/class/block","extroot":"/proc/mounts; /sys/class/block","inode":"df -Pi /overlay; stat -f","swap":"/proc/meminfo","route4":"ip -4 route show default","route6":"ip -6 route show default","packages":"command -v apk; command -v opkg","ubus":"command -v ubus","ping":"ping -c 3 -W 1 -w 4 1.1.1.1","latency":"ping -c 3 -W 1 -w 4 1.1.1.1","loss":"ping -c 3 -W 1 -w 4 1.1.1.1","dns":"nslookup example.com","wan":"ubus call network.interface.wan status","lan":"ubus call network.interface.lan status","firewall":"nft list tables","dnsmasq":"ubus call service list (dnsmasq)","odhcpd":"ubus call service list (odhcpd)","wireless":"ubus call network.wireless status","kernel_log":"dmesg; last 200 lines","system_log":"logread -l 200","wireguard":"wg show interfaces","steer":"steer status","podkop":"ubus call service list (podkop)","openvpn":"ubus call service list (openvpn)","collector":"/tmp/nightfall/hist.fine","gateway":"ip -4 route show default; bounded ping","clock":"date +%s; ubus service list (sysntpd)","uptime":"/proc/uptime","jitter":"ICMP reply sequence and RTT","mtu":"netifd WAN l3_device; /sys/class/net/*/mtu","interface_errors":"/proc/net/dev","dns_latency":"nslookup example.com; /proc/uptime","ethernet":"/sys/class/net/*/{type,carrier,speed,duplex}"};
+var relatedChecks = {"storage":["overlay_mode","overlay_backing","inode","extroot"],"memory":["swap","tmp","load"],"load":["memory","temperature","uptime"],"temperature":["load","uptime"],"conntrack":["memory","interface_errors"],"tmp":["memory","storage"],"overlay_mode":["storage","kernel_log"],"overlay_backing":["storage","extroot"],"usb":["usb_free","usb_usage","usb_fs","usb_access"],"usb_free":["usb_usage","usb_fs","usb_access"],"usb_usage":["usb_free","usb_fs","usb_access"],"usb_fs":["usb","usb_access"],"usb_access":["usb_fs","usb_usage","kernel_log"],"extroot":["overlay_backing","overlay_mode","usb"],"inode":["storage","overlay_mode"],"swap":["memory","load"],"route4":["wan","gateway","ping"],"route6":["wan","odhcpd"],"packages":["storage","overlay_mode"],"ubus":["wan","lan"],"ping":["wan","gateway","latency","loss","dns"],"latency":["gateway","jitter","loss","collector"],"loss":["gateway","latency","interface_errors"],"dns":["dns_latency","dnsmasq","ping"],"wan":["ethernet","mtu","route4","gateway"],"lan":["ethernet","wireless","dnsmasq"],"firewall":["wan","lan","route4"],"dnsmasq":["dns","dns_latency","lan"],"odhcpd":["route6","lan"],"wireless":["lan","interface_errors"],"kernel_log":["storage","overlay_mode","usb_access"],"system_log":["steer","kernel_log","clock"],"wireguard":["route4","steer","ping"],"steer":["wireguard","gateway","system_log","ping"],"podkop":["route4","dns","ping"],"openvpn":["route4","ping"],"collector":["latency","loss","clock"],"gateway":["wan","route4","latency","loss"],"clock":["uptime","system_log"],"uptime":["load","clock","system_log"],"jitter":["latency","loss","gateway"],"mtu":["wan","ethernet","interface_errors"],"interface_errors":["ethernet","wan","loss"],"dns_latency":["dns","dnsmasq","latency"],"ethernet":["wan","lan","interface_errors","mtu"]};
+function validateDetails(c) {
+    var result = {};
+    if (!c.details || typeof c.details !== 'object' || Array.isArray(c.details)) return result;
+    (detailAllowed[c.id] || []).forEach(function(k) {
+        var n = c.details[k];
+        if (!Number.isSafeInteger(n) || n < 0 || n > 9999999999) return;
+        if ((k === 'loss_bp' && n > 10000) || ((k === 'min_us' || k === 'max_us') && n > 10000000) ||
+            ((k === 'sent' || k === 'received') && n > 3) || (k === 'pairs' && (n < 1 || n > 2)) ||
+            ((k === 'ports_total' || k === 'ports_up' || k === 'half_duplex') && n > 32) || (k === 'interfaces' && n > 256)) return;
+        result[k] = n;
+    });
+    function ordered(a,b) { return !own(result,a) || !own(result,b) || result[a] <= result[b]; }
+    if (!ordered('used_kib','total_kib') || !ordered('free_kib','total_kib') ||
+        !ordered('received','sent') || !ordered('ports_up','ports_total') || !ordered('half_duplex','ports_up') ||
+        !ordered('min_us','max_us') || !ordered('running','instances') || !ordered('ntp_running','ntp_instances') || !ordered('radios_up','radios_total')) return {};
+    if (c.code === 'gateway_average_us' && ((own(result,'min_us') && c.value < result.min_us) || (own(result,'max_us') && c.value > result.max_us))) return {};
+    return result;
+}
 function validateReport(data, allowLegacy) {
-    if (!data || data.schema !== 1 || (data.version !== '0.1.0' && !(allowLegacy === true && data.version === '0.1.0-dev')) || typeof data.active !== 'boolean' ||
-        !Array.isArray(data.checks) || data.checks.length !== Object.keys(rules).length)
+    var legacy = !!data && allowLegacy === true && (data.version === '0.1.0' || data.version === '0.1.0-dev');
+    if (!data || data.schema !== 1 || (data.version !== '0.2.0' && !legacy) || typeof data.active !== 'boolean' ||
+        !Array.isArray(data.checks) || data.checks.length !== (legacy ? Object.keys(rules).length - newChecks.length : Object.keys(rules).length))
         throw new Error('Invalid diagnostic response');
     var seen = new Set();
     var checks = data.checks.map(function(c) {
-        if (!c || !own(rules, c.id) || seen.has(c.id) || !own(rules[c.id], c.code) ||
+        if (!c || !own(rules, c.id) || (legacy && newChecks.indexOf(c.id) >= 0) || seen.has(c.id) || !own(rules[c.id], c.code) ||
             rules[c.id][c.code].indexOf(c.status) < 0)
             throw new Error('Invalid diagnostic check');
         seen.add(c.id);
@@ -208,9 +267,17 @@ function validateReport(data, allowLegacy) {
             throw new Error('Invalid diagnostic measurement range');
         if (((c.code === 'filesystem_percent' || c.code === 'swap_percent') && c.value > 100) || (c.code === 'packet_loss' && c.value > 10000) || (c.code === 'ping_average_us' && c.value > 10000000))
             throw new Error('Invalid diagnostic measurement range');
-        if ((c.id === 'ping' || c.id === 'dns' || c.id === 'latency' || c.id === 'loss') && ((c.status === 'skipped') === data.active))
+        if (((c.code === 'gateway_average_us' || c.code === 'rtt_variation_us') && c.value > 10000000) ||
+            (c.code === 'dns_elapsed_ms' && c.value > 5000) || (c.code === 'wan_mtu_bytes' && (c.value < 68 || c.value > 65535)) ||
+            (c.code === 'ethernet_links' && (c.value < 1 || c.value > 32)) ||
+            (c.code === 'clock_plausible' && (c.value < 1700000000 || c.value > 4102444800)) ||
+            (c.code === 'clock_implausible' && c.value >= 1700000000 && c.value <= 4102444800))
+            throw new Error('Invalid diagnostic measurement range');
+        if (['ping','dns','latency','loss','gateway','jitter','dns_latency'].indexOf(c.id) >= 0 && ((c.status === 'skipped') === data.active))
             throw new Error('Inconsistent diagnostic mode');
-        return { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
+        var result = { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
+        if (!legacy) { var details = validateDetails(c); if (Object.keys(details).length) result.details = details; }
+        return result;
     });
     return { schema: 1, version: data.version, active: data.active, checks: checks };
 }
@@ -509,15 +576,97 @@ var russian = {
   "ubus or jsonfilter is unavailable; service state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние службы не проверено.",
   "ubus utility": "Утилита ubus",
   "udf": "udf",
-  "xfs": "xfs"
+  "xfs": "xfs",
+  "Gateway reachability": "Доступность шлюза",
+  "System clock": "Системное время",
+  "Router uptime": "Время работы",
+  "RTT variation": "Разброс задержки",
+  "WAN MTU": "MTU интерфейса WAN",
+  "Interface errors and drops": "Ошибки и потери интерфейсов",
+  "DNS response time": "Время ответа DNS",
+  "Ethernet links": "Соединения Ethernet",
+  "A bounded three-packet probe to the unique IPv4 main-table next-hop. This does not verify the actual path of client or VPN traffic.": "Ограниченная проба из трёх пакетов до единственного шлюза IPv4 в основной таблице. Фактический маршрут клиентского или VPN-трафика не подтверждён.",
+  "The selected gateway did not answer ICMP. It may filter ICMP even while forwarding traffic.": "Выбранный шлюз не ответил на ICMP. Он может фильтровать ICMP и при этом передавать трафик.",
+  "No unique suitable gateway or reliable probe summary is available.": "Нет единственного подходящего шлюза или достоверной сводки измерения.",
+  "The router clock is within the indicative 2023–2100 range. NTP synchronization and actual time accuracy are not verified.": "Часы роутера находятся в ориентировочном диапазоне 2023–2100 гг. Синхронизация NTP и точность времени не подтверждены.",
+  "The router clock is outside the indicative 2023–2100 range. Check time synchronization and certificates.": "Часы роутера вне ориентировочного диапазона 2023–2100 гг. Проверьте синхронизацию времени и сертификаты.",
+  "The router clock could not be read.": "Не удалось прочитать системное время.",
+  "Elapsed time since the current kernel boot. Reboot causes and past uptime are not known.": "Время с момента текущей загрузки ядра. Причины перезагрузок и предыдущие периоды работы неизвестны.",
+  "Kernel uptime is unavailable.": "Время работы ядра недоступно.",
+  "Mean absolute RTT difference between consecutive ICMP replies in the existing short probe, not a long-term jitter estimate.": "Средняя абсолютная разница RTT соседних ответов в существующей короткой ICMP-пробе, а не долгосрочная оценка джиттера.",
+  "Not enough consecutive ICMP replies with readable timestamps.": "Недостаточно последовательных ответов ICMP с доступными измерениями времени.",
+  "Configured MTU of the reported WAN layer-three device. Path MTU and fragmentation have not been tested.": "Настроенный MTU устройства WAN третьего уровня. MTU сетевого пути и фрагментация не проверялись.",
+  "A readable WAN layer-three MTU is unavailable.": "MTU устройства WAN третьего уровня недоступен.",
+  "Cumulative RX/TX errors and drops of visible non-loopback interfaces. Totals can include virtual interfaces and historical events; they are not current packet loss.": "Накопленные ошибки и отброшенные RX/TX пакеты видимых интерфейсов, кроме loopback. Учитываются и виртуальные интерфейсы, и прошлые события; это не текущие потери пакетов.",
+  "Interface counters are incomplete or outside the supported numeric range.": "Счётчики интерфейсов неполны или выходят за допустимый диапазон.",
+  "Elapsed time of the existing successful system resolver lookup, including process overhead and possible cache hits.": "Время существующего успешного запроса системного DNS-резолвера с учётом накладных расходов процесса и возможного кэша.",
+  "No successful timed DNS lookup with a reliable monotonic clock.": "Нет успешного замера DNS с достоверными монотонными часами.",
+  "Number of active observable physical Ethernet links. Some switch ports and drivers may not expose link information.": "Количество активных наблюдаемых физических соединений Ethernet. Некоторые порты коммутаторов и драйверы не предоставляют такие сведения.",
+  "No active link among observable Ethernet ports. Unused ports may be intentionally disconnected.": "Среди наблюдаемых Ethernet-портов нет активных соединений. Неиспользуемые порты могут быть намеренно отключены.",
+  "No sufficiently readable physical Ethernet link information.": "Недостаточно доступных сведений о физических соединениях Ethernet.",
+  "Total capacity": "Общий объём",
+  "Used or unavailable": "Занято или недоступно",
+  "Free space": "Свободно",
+  "Online CPU cores": "Ядер CPU онлайн",
+  "Readable thermal sensors": "Доступных термодатчиков",
+  "Current entries": "Текущих записей",
+  "Configured limit": "Настроенный лимит",
+  "Running instances": "Активных экземпляров",
+  "Reported instances": "Обнаруженных экземпляров",
+  "Active radios": "Активных радиомодулей",
+  "Reported radios": "Обнаруженных радиомодулей",
+  "Reported outputs": "Обнаружено выходов",
+  "Running sysntpd instances": "Активных экземпляров sysntpd",
+  "Reported sysntpd instances": "Обнаруженных экземпляров sysntpd",
+  "Packets sent": "Отправлено пакетов",
+  "Replies received": "Получено ответов",
+  "Probe packet loss": "Потери в пробе",
+  "Minimum RTT": "Минимальный RTT",
+  "Maximum RTT": "Максимальный RTT",
+  "Consecutive reply pairs": "Пар соседних ответов",
+  "RX errors": "Ошибки RX",
+  "TX errors": "Ошибки TX",
+  "RX drops": "Отброшено RX",
+  "TX drops": "Отброшено TX",
+  "Observed interfaces": "Наблюдаемых интерфейсов",
+  "Observable ports": "Наблюдаемых портов",
+  "Active links": "Активных соединений",
+  "Minimum reported link speed": "Минимальная скорость соединения",
+  "Half-duplex active links": "Активных полудуплексных соединений",
+  "Compare related results before changing settings; missing evidence is not proof of failure.": "Сопоставьте связанные результаты до изменения настроек. Отсутствие данных не доказывает неисправность.",
+  "Check the configured time service and system clock; do not disable certificate validation.": "Проверьте службу времени и системные часы. Не отключайте проверку сертификатов.",
+  "Compare repeat measurements; a single short probe or historical counter does not establish a fault.": "Сопоставьте повторные измерения. Одна короткая проба или накопленный счётчик не доказывают неисправность.",
+  "No active links": "Нет активных соединений",
+  "B": "Б",
+  "Mbit/s": "Мбит/с",
+  "d": "д",
+  "h": "ч",
+  "min": "мин",
+  "History": "История",
+  "Analysis": "Анализ",
+  "Technical": "Техническое",
+  "Related checks": "Связанные проверки",
+  "Recorded measurements": "Зафиксированные измерения",
+  "No additional numeric fields were recorded.": "Дополнительные числовые поля не были зафиксированы.",
+  "Source and scope": "Источник и область проверки",
+  "Diagnostic result code": "Код результата диагностики",
+  "Reported status": "Статус проверки",
+  "Read-only evidence from this report. No new diagnostic probe is launched when opening a card.": "Данные этого отчёта, только чтение. Открытие карточки не запускает новую диагностическую пробу.",
+  "Connection overview": "Состояние подключения",
+  "Logical evidence, not a verified traffic path.": "Логические признаки, а не подтверждённый маршрут трафика.",
+  "Connection overview is not a verdict for clients or VPN traffic.": "Схема подключения не является заключением о доступности сети у клиентов или VPN.",
+  "Recorded in the selected report": "Зафиксировано в выбранном отчёте",
+  "Available share": "Доля доступного",
+  "Occupied share": "Доля занятого",
+  "Router clock is displayed in the browser time zone.": "Время роутера отображается в часовом поясе браузера."
 };
 
-var version = '0.1.0';
+var version = '0.2.0';
 var groups = [
-    { key: 'system', icon: '▣', title: 'System', ids: ['memory', 'load', 'temperature', 'tmp', 'swap', 'packages', 'ubus'] },
+    { key: 'system', icon: '▣', title: 'System', ids: ['memory', 'load', 'temperature', 'tmp', 'swap', 'clock', 'uptime', 'packages', 'ubus'] },
     { key: 'storage', icon: '▤', title: 'Storage', ids: ['storage', 'overlay_mode', 'overlay_backing', 'extroot', 'usb', 'usb_free', 'usb_usage', 'usb_fs', 'usb_access', 'inode'] },
-    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping', 'latency', 'loss', 'conntrack'] },
-    { key: 'dns', icon: '◎', title: 'DNS and DHCP', ids: ['dns', 'dnsmasq', 'odhcpd'] },
+    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'gateway', 'ping', 'latency', 'jitter', 'loss', 'mtu', 'interface_errors', 'ethernet', 'conntrack'] },
+    { key: 'dns', icon: '◎', title: 'DNS and DHCP', ids: ['dns', 'dns_latency', 'dnsmasq', 'odhcpd'] },
     { key: 'wireless', icon: '◔', title: 'Wireless', ids: ['wireless'] },
     { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] },
     { key: 'vpn', icon: '◇', title: 'VPN and routing', ids: ['wireguard', 'steer', 'podkop', 'openvpn'] },
@@ -550,6 +699,10 @@ function initialLanguage() {
 
 function recommendation(c) {
     if (c.code === 'thermal_millidegrees') return 'Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated.';
+    if (c.code === 'active_disabled') return 'Run network checks to test this item.';
+    if (['gateway_no_reply','gateway_unavailable','variation_unavailable','dns_timing_unavailable','mtu_unavailable','ethernet_no_link','ethernet_unavailable'].indexOf(c.code) >= 0) return 'Compare related results before changing settings; missing evidence is not proof of failure.';
+    if (c.code === 'clock_implausible') return 'Check the configured time service and system clock; do not disable certificate validation.';
+    if (c.code === 'net_error_counters' || c.code === 'rtt_variation_us') return 'Compare repeat measurements; a single short probe or historical counter does not establish a fault.';
     if (c.status === 'ok' || c.status === 'skipped') return 'No further action required for this finding.';
     switch (c.code) {
     case 'storage_log_count': case 'system_error_count': return 'Review recent log entries locally; do not share unredacted logs.';
@@ -576,6 +729,7 @@ function recommendation(c) {
 
 // Cards display a concise finding, not merely a generic status.
 var shortResults = {
+    gateway_no_reply: 'No reply', gateway_unavailable: 'No measurement', ethernet_no_link: 'No active links',
     inode_not_applicable: 'Not applicable',
     usb_read_only: 'Read-only mount',
     usb_read_write: 'Read/write',
@@ -615,8 +769,15 @@ var shortResults = {
     fw4_present: 'Table present', fw4_absent: 'Table absent', usb_none: 'No mounted USB'
 };
 function formatMeasurement(code, value, tr, language) {
-    var unit = measurementUnits[code];
-    if (value === null || !unit) return '';
+    return formatUnit(measurementUnits[code], value, tr, language);
+}
+function formatUnit(unit, value, tr, language) {
+    if (value == null || !unit) return '';
+    if (unit === 'epoch') return new Date(value * 1000).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US');
+    if (unit === 'duration') { var d = Math.floor(value/86400), h = Math.floor(value%86400/3600), m = Math.floor(value%3600/60); return (d ? d + ' ' + tr('d') + ' ' : '') + h + ' ' + tr('h') + ' ' + m + ' ' + tr('min') + ' ' + Math.floor(value%60) + ' ' + tr('s'); }
+    if (unit === 'bytes') return value + ' ' + tr('B');
+    if (unit === 'mbps') return value + ' ' + tr('Mbit/s');
+    if (unit === 'ms') return value + ' ' + tr('ms');
     if (unit === 'us') return (value / 1000).toFixed(1) + ' ' + tr('ms');
     if (unit === 'seconds') return Math.round(value) + ' ' + tr('s');
     if (unit === 'kib') return value >= 1048576 ? (value / 1048576).toFixed(1) + ' ' + tr('GiB') : (value / 1024).toFixed(1) + ' ' + tr('MiB');
@@ -628,7 +789,7 @@ function formatMeasurement(code, value, tr, language) {
 }
 function addSamples(history, report, timestamp) {
     report.checks.forEach(function(c) {
-        if (c.value === null || !own(measurementUnits, c.code)) return;
+        if (c.value === null || !own(measurementUnits, c.code) || measurementUnits[c.code] === 'epoch') return;
         var series = history[c.id];
         if (!series || series.code !== c.code) series = history[c.id] = { code: c.code, points: [] };
         series.points.push({ time: timestamp, value: c.value });
@@ -846,7 +1007,7 @@ return view.extend({
         }
         function statusText(c) {
             // A readable thermal sensor does not certify a safe temperature.
-            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none' || c.code === 'inode_not_applicable') ? 'Not applicable' : statuses[c.status]);
+            return tr((['thermal_millidegrees','clock_plausible','uptime_seconds','rtt_variation_us','wan_mtu_bytes','net_error_counters','dns_elapsed_ms','ethernet_links'].indexOf(c.code) >= 0) ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none' || c.code === 'inode_not_applicable') ? 'Not applicable' : statuses[c.status]);
         }
         function showCheck(c, trigger) {
             if (detailDialog.open) return;
@@ -863,6 +1024,29 @@ return view.extend({
                 ]),
                 E('p', { 'class': 'nfd-muted nfd-dialog-time' }, tr('Last scan') + ': ' + stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US'))
             ];
+            var head = children;
+            var rows = [];
+            Object.keys(c.details || {}).forEach(function(k) {
+                if (!own(detailFields,k)) return;
+                var field=detailFields[k];
+                rows.push([tr(field[0]),formatUnit(field[1],c.details[k],tr,language)]);
+            });
+            var detailContent = [E('p', {}, tr(messages[c.code]))];
+            if (rows.length) detailContent.push(E('h4',{},tr('Recorded measurements')), E('div', {'class':'nfd-detail-grid'},rows.map(function(r) {
+                return E('div', {'class':'nfd-detail-pair'},[E('span',{},r[0]), E('strong',{},r[1])]);
+            })));
+            else detailContent.push(E('p', {'class':'nfd-muted'},tr('No additional numeric fields were recorded.')));
+            if ((c.id === 'memory' || c.id === 'storage') && c.details && c.details.total_kib > 0 && c.value !== null && c.value <= c.details.total_kib) {
+                var pct = Math.max(0,Math.min(100,c.value/c.details.total_kib*100));
+                detailContent.push(E('div',{'class':'nfd-detail-share'},[E('span',{},tr('Available share')+': '+pct.toFixed(1)+'%'),E('div',{'class':'nfd-progress'},[E('div',{'class':'nfd-progress-fill',style:'width:'+pct+'%'})])]));
+            }
+            if (c.id === 'clock') detailContent.push(E('p',{'class':'nfd-muted'},tr('Router clock is displayed in the browser time zone.')));
+            var related=(relatedChecks[c.id] || []).map(function(id){return report.checks.find(function(x){return x.id===id;});}).filter(Boolean);
+            if (related.length) detailContent.push(E('h4',{},tr('Related checks')), E('div',{'class':'nfd-related'},related.map(function(x) {
+                return E('div',{'class':'nfd-related-row nfd-'+x.status},[E('span',{},tr(labels[x.id])),E('strong',{},resultValue(x)),E('span',{'class':'nfd-badge nfd-'+x.status},icons[x.status]+' '+statusText(x))]);
+            })));
+            var detailsPanel=E('div',{'class':'nfd-dialog-section','data-detail-pane':'details'},detailContent);
+            children = [];
             var series = history[c.id];
             if (c.value !== null && series && series.code === c.code) {
                 var points = series.points.filter(function(p) { return p.time <= stamp.getTime(); });
@@ -904,6 +1088,8 @@ return view.extend({
                 });
                 children.push(E('div', { 'class':'nfd-dialog-section' }, [E('h4',{},tr('Collector history')),collectButton,collectBody]));
             }
+            var historyPanel=E('div',{'data-detail-pane':'history'},children);
+            children=[];
             if (c.id === 'system_log') {
                 var logBody = E('div', {}, []);
                 var logButton = E('button', { type:'button', 'class':'nfd-mini', 'data-log-load':'true' }, tr('Load current log breakdown'));
@@ -924,7 +1110,27 @@ return view.extend({
                 E('h4', {}, tr('What this check means')), E('p', {}, tr(messages[c.code])),
                 E('h4', {}, tr('Recommendation')), E('p', {}, tr(recommendation(c)))
             ]));
-            detailDialog.replaceChildren.apply(detailDialog, children);
+            var analysisPanel=E('div',{'data-detail-pane':'analysis'},children);
+            var technicalPanel=E('div',{'class':'nfd-dialog-section','data-detail-pane':'technical'},[
+                E('h4',{},tr('Source and scope')), E('code',{},checkSources[c.id] || ''),
+                E('p',{},tr('Diagnostic result code')+': '+c.code),
+                E('p',{},tr('Reported status')+': '+statusText(c)),
+                E('p',{'class':'nfd-muted'},tr('Read-only evidence from this report. No new diagnostic probe is launched when opening a card.'))
+            ]);
+            var panes=[detailsPanel,historyPanel,analysisPanel,technicalPanel], buttons=[];
+            function selectDetail(index) {
+                panes.forEach(function(p,i){p.hidden=i!==index;});
+                buttons.forEach(function(b,i){b.setAttribute('aria-pressed',i===index?'true':'false');});
+            }
+            ['Details','History','Analysis','Technical'].forEach(function(label,i){
+                var button=E('button', {type:'button','class':'nfd-mini','data-detail-tab':['details','history','analysis','technical'][i],'aria-pressed':'false'},tr(label));
+                button.addEventListener('click',function(){selectDetail(i);});
+                buttons.push(button);
+            });
+            head.push(E('div',{'class':'nfd-detail-tabs',role:'group','aria-label':tr('Details')},buttons));
+            head.push.apply(head,panes);
+            selectDetail(0);
+            detailDialog.replaceChildren.apply(detailDialog, head);
             detailDialog.setAttribute('aria-label', tr(labels[c.id]));
             detailDialog.setAttribute('data-modal-check', c.id);
             // Match the active theme's text polarity, including manually selected dark themes.
@@ -967,9 +1173,23 @@ return view.extend({
             });
             return E('div', { 'class': 'nfd-panel nfd-issues', 'data-issues': 'true' }, children);
         }
+        function renderConnectionOverview() {
+            var steps=['wan','route4','gateway','ping','dns'].map(function(id){return report.checks.find(function(c){return c.id===id;});}).filter(Boolean);
+            return E('div',{'class':'nfd-panel nfd-connection','data-connection-overview':'true'},[
+                E('h3',{},tr('Connection overview')),
+                E('div',{'class':'nfd-connection-steps'},steps.map(function(c){
+                    var button=E('button',{type:'button','class':'nfd-path-step nfd-'+c.status,'data-path-step':c.id},[
+                        E('span',{},tr(labels[c.id])), E('strong',{},resultValue(c)),
+                        E('span',{'class':'nfd-badge nfd-'+c.status},icons[c.status]+' '+statusText(c))
+                    ]);
+                    button.addEventListener('click',function(){showCheck(c,button);});return button;
+                })),
+                E('p',{'class':'nfd-muted'},tr('Logical evidence, not a verified traffic path.')+' '+tr('Connection overview is not a verdict for clients or VPN traffic.'))
+            ]);
+        }
         function renderResults() {
             var stats = summarize(report);
-            var total = Object.keys(rules).length;
+            var total = report ? report.checks.length : Object.keys(rules).length;
             var optional = report ? report.checks.filter(notApplicable).length : 0;
             var applicable = total - optional;
             var health = E('div', { 'class': 'nfd-panel nfd-health nfd-' + stats.state }, [
@@ -1015,6 +1235,7 @@ return view.extend({
                 content.push(E('p', { 'class': 'nfd-muted nfd-meta' }, tr('Last scan') + ': ' +
                     stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + (archiveView >= 0 ? ' · ' + tr('Saved report') : '') + ' · ' + tr(report.active ? 'Network mode' : 'Local mode') + ' · ' +
                     tr('Elapsed time') + ': ' + (elapsed / 1000).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ' + tr('s')));
+                content.push(renderConnectionOverview());
                 content.push(renderIssues());
                 var shown = 0;
                 groups.forEach(function(group) {
