@@ -1212,3 +1212,129 @@ msgstr "Уточните, должна ли пересылка работать 
 
 msgid "Kernel forwarding flag (1 enabled, 0 disabled). Disabled can be intentional; actual routing is not verified."
 msgstr "Флаг пересылки ядра (1 — включено, 0 — выключено). Отключение может быть штатным; фактическая маршрутизация не проверяется."
+
+msgid "Disabled Wi-Fi radios"
+msgstr "Отключённые радиомодули"
+
+msgid "Number of radios explicitly marked disabled by netifd; intentional disabling is not a fault."
+msgstr "Число радиомодулей, явно отключённых по данным netifd; штатное отключение не является неисправностью."
+
+msgid "Pending Wi-Fi radios"
+msgstr "Радиомодули в переходном состоянии"
+
+msgid "Number of radios marked pending by netifd. Repeat the scan if this persists."
+msgstr "Число радиомодулей в переходном состоянии по данным netifd. Повторите проверку, если состояние сохраняется."
+
+msgid "Wi-Fi access point interfaces"
+msgstr "Интерфейсы точек доступа Wi-Fi"
+
+msgid "Number of AP-mode interfaces visible to iw; this does not prove that clients can connect."
+msgstr "Число интерфейсов в режиме AP по данным iw; доступность подключения клиентов не подтверждается."
+
+msgid "Wi-Fi station interfaces"
+msgstr "Клиентские интерфейсы Wi-Fi"
+
+msgid "Number of managed-mode interfaces visible to iw; association or upstream connectivity is not verified."
+msgstr "Число интерфейсов в клиентском режиме по данным iw; подключение к вышестоящей сети не проверяется."
+
+msgid "Operating Wi-Fi frequencies"
+msgstr "Рабочие частоты Wi-Fi"
+
+msgid "Number of distinct reported operating frequencies, not a scan of nearby networks or interference."
+msgstr "Число различных рабочих частот; соседние сети и помехи не сканируются."
+
+msgid "Wi-Fi station associations"
+msgstr "Подключения клиентов Wi-Fi"
+
+msgid "Sum of observed station associations across up to four AP interfaces. This is not a count of unique devices; partial results are not reported."
+msgstr "Сумма наблюдаемых подключений к максимум четырём AP-интерфейсам. Это не число уникальных устройств; неполный результат не отображается."
+
+msgid "Widest Wi-Fi channel"
+msgstr "Максимальная ширина канала Wi-Fi"
+
+msgid "Largest reported channel width in MHz. This is not actual throughput or a channel quality measurement."
+msgstr "Максимальная заявленная ширина канала в МГц. Это не измерение скорости или качества канала."
+
+msgid "DNS UDP sockets"
+msgstr "Сокеты DNS UDP"
+
+msgid "Number of local unconnected UDP sockets on port 53 in readable IPv4 and IPv6 socket tables; the serving interface and reachability are not verified."
+msgstr "Число локальных UDP-сокетов без установленного соединения на порту 53 в доступных таблицах IPv4 и IPv6; интерфейс и доступность не проверяются."
+
+msgid "DNS TCP listeners"
+msgstr "Слушающие сокеты DNS TCP"
+
+msgid "Number of local listening TCP sockets on port 53 in readable IPv4 and IPv6 tables; this does not prove DNS responses."
+msgstr "Число локальных слушающих TCP-сокетов на порту 53 в доступных таблицах IPv4 и IPv6; наличие ответов DNS не подтверждается."
+
+msgid "DHCPv4 server sockets"
+msgstr "Сокеты сервера DHCPv4"
+
+msgid "Number of local unconnected IPv4 UDP sockets on port 67. A zero count may be normal when DHCP is served elsewhere."
+msgstr "Число локальных IPv4 UDP-сокетов без установленного соединения на порту 67. Ноль может быть нормой, если DHCP работает на другом устройстве."
+
+msgid "DHCPv6 server sockets"
+msgstr "Сокеты сервера DHCPv6"
+
+msgid "Number of local unconnected IPv6 UDP sockets on port 547. DHCPv6 is optional and SLAAC can work without it."
+msgstr "Число локальных IPv6 UDP-сокетов без установленного соединения на порту 547. DHCPv6 необязателен, SLAAC может работать без него."
+
+msgid "Current DHCPv4 leases"
+msgstr "Действующие аренды DHCPv4"
+
+msgid "Unexpired or infinite leases in the default dnsmasq lease file. Not a count of online clients; custom lease paths are not searched."
+msgstr "Неистёкшие и бессрочные аренды в стандартном файле dnsmasq. Это не число клиентов онлайн; нестандартные пути не проверяются."
+
+msgid "Expired DHCPv4 lease entries"
+msgstr "Истёкшие записи аренды DHCPv4"
+
+msgid "Expired entries still present in the default lease file. This is not evidence that DHCP failed."
+msgstr "Истёкшие записи, ещё присутствующие в стандартном файле аренды. Это не доказательство сбоя DHCP."
+
+msgid "IPv4 main-table routes"
+msgstr "Маршруты IPv4 в основной таблице"
+
+msgid "Number of rows in the IPv4 main routing table, including non-default routes. This is not a path or connectivity test."
+msgstr "Число записей основной таблицы маршрутизации IPv4, включая маршруты не по умолчанию. Это не проверка пути или доступности."
+
+msgid "IPv6 main-table routes"
+msgstr "Маршруты IPv6 в основной таблице"
+
+msgid "Number of rows in the IPv6 main routing table. An empty table may be intentional."
+msgstr "Число записей основной таблицы маршрутизации IPv6. Пустая таблица может быть штатной."
+
+msgid "IPv4 policy routing rules"
+msgstr "Правила policy routing IPv4"
+
+msgid "Number of kernel IPv4 routing rules, including standard rules. Rule contents and VPN traffic paths are not verified."
+msgstr "Число правил маршрутизации IPv4 ядра, включая стандартные правила. Содержимое правил и путь VPN-трафика не проверяются."
+
+msgid "IPv6 policy routing rules"
+msgstr "Правила policy routing IPv6"
+
+msgid "Number of kernel IPv6 routing rules, including standard rules. Rule contents are not exported or verified."
+msgstr "Число правил маршрутизации IPv6 ядра, включая стандартные правила. Содержимое правил не экспортируется и не проверяется."
+
+msgid "Unresolved network neighbors"
+msgstr "Не разрешённые сетевые соседи"
+
+msgid "Combined IPv4 and IPv6 neighbor entries in FAILED or INCOMPLETE state. Transient or stale entries can occur during normal operation."
+msgstr "Суммарное число соседей IPv4 и IPv6 в состояниях FAILED или INCOMPLETE. Временные и устаревшие записи возможны при штатной работе."
+
+msgid "WAN IPv4 addresses"
+msgstr "IPv4-адреса WAN"
+
+msgid "Number of global-scope IPv4 addresses on the netifd WAN L3 device. Global scope does not mean public; no address is exported."
+msgstr "Число IPv4-адресов области global на L3-устройстве WAN. Global не означает публичный адрес; адреса не экспортируются."
+
+msgid "WAN IPv6 addresses"
+msgstr "IPv6-адреса WAN"
+
+msgid "Number of global-scope IPv6 addresses on the netifd WAN L3 device; WAN6 may use a different device and delegated prefixes are not checked."
+msgstr "Число IPv6-адресов области global на L3-устройстве WAN; WAN6 может использовать другое устройство, делегированные префиксы не проверяются."
+
+msgid "Compare these local observations with related checks; missing or zero data can be normal depending on router configuration."
+msgstr "Сопоставьте локальные наблюдения со связанными проверками; отсутствие данных или нулевое значение может быть штатным в зависимости от конфигурации роутера."
+
+msgid "MHz"
+msgstr "МГц"

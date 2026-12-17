@@ -258,6 +258,7 @@ check_wireless() {
         emit wireless unknown wireless_unavailable
         return
     fi
+    wireless_reply=$reply
     outcome=0
     boolean_state "$states" || outcome=$?
     counts=$(boolean_counts "$states")
@@ -833,5 +834,148 @@ check_extra_aggregates() {
             0) emit "$id" unknown forwarding_state 0;;
             *) emit "$id" unknown aggregate_unavailable;;
         esac
+    done
+}
+
+# Priority network checks are passive. Never export names, addresses, SSIDs or leases.
+priority_unknown() { emit "$1" unknown aggregate_unavailable; }
+# A zero socket/address count is not a failure (e.g. bridge-only router).
+emit_presence_count() {
+    if ! is_uint "$3"; then priority_unknown "$1"
+    elif [ "$3" = 0 ]; then emit "$1" unknown "$2" 0
+    else emit "$1" ok "$2" "$3"; fi
+}
+wireless_flag_count() {
+    local states totals
+    [ -n "$wireless_reply" ] || return 1
+    states=$(printf '%s\n' "$wireless_reply" | jsonfilter -e "$1" 2>/dev/null) || return 1
+    totals=$(boolean_counts "$states")
+    [ -n "$totals" ] || return 1
+    # Require coverage of all radios, not just those with this optional field.
+    [ "${totals#* }" = "$2" ] || return 1
+    printf '%s\n' "${totals%% *}"
+}
+check_priority_wifi() {
+    local states totals total n output stats ap sta channels width names name count sum=0 bad=0
+    if [ -n "$wireless_reply" ]; then
+        states=$(printf '%s\n' "$wireless_reply" | jsonfilter -e '@[*].up' 2>/dev/null) || states=''
+        totals=$(boolean_counts "$states")
+        total=${totals#* }
+    else total=''; fi
+    if is_uint "$total"; then
+        n=$(wireless_flag_count '@[*].disabled' "$total")
+        emit_counter wifi_disabled wifi_disabled_count "$n"
+        n=$(wireless_flag_count '@[*].pending' "$total")
+        emit_counter wifi_pending wifi_pending_count "$n"
+    else priority_unknown wifi_disabled; priority_unknown wifi_pending; fi
+    if ! command -v timeout >/dev/null 2>&1 || ! command -v iw >/dev/null 2>&1 ||
+        ! output=$(timeout 1 iw dev 2>/dev/null); then
+        for n in wifi_ap wifi_sta wifi_channels wifi_clients wifi_width; do priority_unknown "$n"; done
+        return
+    fi
+    stats=$(printf '%s\n' "$output" | awk '
+        $1=="Interface" {iface++; typed=0; next}
+        $1=="type" && iface && !typed {typed=1; seen++; if($2=="AP"&&NF==2)ap++; if($2=="managed"&&NF==2)sta++}
+        $1=="channel" && iface {
+            freq=$3; sub(/^\(/,"",freq)
+            if(freq~/^[0-9]+$/ && freq+0>=2000 && freq+0<=100000) f[freq]=1
+            for(i=1;i<NF;i++) if($i=="width:"&&$(i+1)~/^[0-9]+$/&&$(i+1)+0<=320&&$(i+1)+0>width)width=$(i+1)+0
+        }
+        END {if(iface==seen){for(k in f)c++;printf "%d %d %d %d\n",ap,sta,c,width}}')
+    if [ -z "$stats" ]; then
+        for n in wifi_ap wifi_sta wifi_channels wifi_clients wifi_width; do priority_unknown "$n"; done
+        return
+    fi
+    IFS=' ' read -r ap sta channels width <<EOF
+$stats
+EOF
+    emit_counter wifi_ap wifi_ap_count "$ap"
+    emit_counter wifi_sta wifi_sta_count "$sta"
+    emit_counter wifi_channels wifi_channel_count "$channels"
+    if is_uint "$width" && [ "$width" -gt 0 ]; then emit wifi_width ok wifi_width_mhz "$width"
+    else priority_unknown wifi_width; fi
+    if ! is_uint "$ap" || [ "$ap" -gt 4 ]; then priority_unknown wifi_clients; return; fi
+    if [ "$ap" = 0 ]; then emit wifi_clients ok wifi_client_count 0; return; fi
+    names=$(printf '%s\n' "$output" | awk '$1=="Interface"{name=$2;next}$1=="type"&&$2=="AP"&&NF==2{print name}')
+    count=0
+    # Names are derived only from iw and checked before invocation; never evaluated.
+    for name in $names; do
+        case "$name" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) bad=1; break;; esac
+        [ "${#name}" -le 15 ] || { bad=1; break; }
+        count=$((count+1))
+        [ "$count" -le "$ap" ] || { bad=1; break; }
+        if ! n=$(timeout 1 iw dev "$name" station dump 2>/dev/null); then bad=1; break; fi
+        n=$(printf '%s\n' "$n" | awk '$1=="Station"{if(NF<2)bad=1;else n++}END{if(!bad)print n+0}')
+        is_uint "$n" || { bad=1; break; }
+        sum=$((sum+n))
+    done
+    if [ "$bad" = 0 ] && [ "$count" = "$ap" ]; then emit_counter wifi_clients wifi_client_count "$sum"
+    else priority_unknown wifi_clients; fi
+}
+socket_count() {
+    local port="$1" state="$2"
+    shift 2
+    # The caller supplies only fixed procfs paths. Missing families are unknown.
+    local path
+    for path in "$@"; do [ -r "$path" ] || return 1; done
+    awk -v port="$port" -v state="$state" '
+        FNR==1 {if($1!="sl"||$2!="local_address"||$4!="st")bad=1; headers++;next}
+        NF==0 {next}
+        {if(NF<4||$2!~/^[0-9A-Fa-f]+:[0-9A-Fa-f]+$/||$4!~/^[0-9A-Fa-f][0-9A-Fa-f]$/){bad=1;next}
+         split($2,a,":");if(toupper(a[2])==port&&toupper($4)==state)n++}
+        END{if(!bad&&headers==ARGC-1)print n+0;else exit 1}' "$@" 2>/dev/null
+}
+check_priority_dns() {
+    local n now counts current expired
+    n=$(socket_count 0035 07 /proc/net/udp /proc/net/udp6)
+    emit_presence_count dns_udp dns_udp_count "$n"
+    n=$(socket_count 0035 0A /proc/net/tcp /proc/net/tcp6)
+    emit_presence_count dns_tcp dns_tcp_count "$n"
+    n=$(socket_count 0043 07 /proc/net/udp)
+    emit_presence_count dhcp4_socket dhcp4_socket_count "$n"
+    n=$(socket_count 0223 07 /proc/net/udp6)
+    emit_presence_count dhcp6_socket dhcp6_socket_count "$n"
+    now=$(date +%s 2>/dev/null)
+    if is_uint "$now" && [ "$now" -ge 1700000000 ] && [ "$now" -le 4102444800 ] &&
+        command -v timeout >/dev/null 2>&1 && [ -f /tmp/dhcp.leases ]; then
+        counts=$(timeout 1 awk -v now="$now" '
+            NF==0{next}
+            NF!=5||$1!~/^[0-9]+$/||length($1)>10||$2!~/^[0-9A-Fa-f:]+$/||$3!~/^[0-9.]+$/{bad=1;next}
+            {if($1+0==0||$1+0>now)current++;else expired++}
+            END{if(!bad)printf "%d %d\n",current,expired;else exit 1}' /tmp/dhcp.leases 2>/dev/null) || counts=''
+        current=${counts%% *}; expired=${counts#* }
+        emit_counter dhcp_leases dhcp_lease_count "$current"
+        emit_counter dhcp_expired dhcp_expired_count "$expired"
+    else priority_unknown dhcp_leases; priority_unknown dhcp_expired; fi
+}
+check_priority_routing() {
+    local family output n routes rules a b valid=1
+    if ! command -v timeout >/dev/null 2>&1 || ! command -v ip >/dev/null 2>&1; then
+        for n in routes4 routes6 rules4 rules6 neighbors_unresolved wan_addresses4 wan_addresses6; do priority_unknown "$n"; done
+        return
+    fi
+    for family in 4 6; do
+        if output=$(timeout 1 ip -"$family" route show table main 2>/dev/null); then
+            n=$(printf '%s\n' "$output" | awk 'NF&&$1!="nexthop"{n++}END{print n+0}')
+            emit_counter "routes$family" "route${family}_count" "$n"
+        else priority_unknown "routes$family"; fi
+        if output=$(timeout 1 ip -"$family" rule show 2>/dev/null); then
+            n=$(printf '%s\n' "$output" | awk 'NF{if($1~/^[0-9]+:$/)n++;else bad=1}END{if(!bad)print n+0}')
+            emit_counter "rules$family" "rule${family}_count" "$n"
+        else priority_unknown "rules$family"; fi
+    done
+    a=$(timeout 1 ip -4 neigh show 2>/dev/null) || valid=0
+    b=$(timeout 1 ip -6 neigh show 2>/dev/null) || valid=0
+    if [ "$valid" = 1 ]; then
+        n=$(printf '%s\n%s\n' "$a" "$b" | awk 'NF&&($NF=="FAILED"||$NF=="INCOMPLETE"){n++}END{print n+0}')
+        emit_counter neighbors_unresolved neighbor_unresolved_count "$n"
+    else priority_unknown neighbors_unresolved; fi
+    case "$wan_device" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) valid=0;; *) valid=1;; esac
+    [ "${#wan_device}" -le 15 ] || valid=0
+    for family in 4 6; do
+        if [ "$valid" = 1 ] && output=$(timeout 1 ip -"$family" addr show dev "$wan_device" scope global 2>/dev/null); then
+            n=$(printf '%s\n' "$output" | awk -v kind="$( [ "$family" = 4 ] && echo inet || echo inet6 )" '$1==kind{n++}END{print n+0}')
+            emit_presence_count "wan_addresses$family" "wan_address${family}_count" "$n"
+        else priority_unknown "wan_addresses$family"; fi
     done
 }

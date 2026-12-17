@@ -54,6 +54,7 @@ check_extroot
 check_inode_swap
 gateway_routes=''
 wan_device=''
+wireless_reply=''
 check_routes
 check_components
 check_network
@@ -70,4 +71,7 @@ check_logs
 check_vpn
 check_collector
 check_extra_aggregates
+check_priority_wifi
+check_priority_dns
+check_priority_routing
 printf ']}\n'
