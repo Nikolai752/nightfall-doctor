@@ -207,3 +207,87 @@ msgstr "Все обнаруженные радиомодули неактивн�
 
 msgid "Some reported radios are up and others are down. Check whether this matches your configuration."
 msgstr "Часть обнаруженных радиомодулей активна, часть неактивна. Уточните, соответствует ли это настройкам."
+
+msgid "Router diagnostics"
+msgstr "Диагностический центр роутера"
+
+msgid "Read only"
+msgstr "Без изменения настроек"
+
+msgid "Health overview"
+msgstr "Состояние роутера"
+
+msgid "No issues detected in completed checks"
+msgstr "В выполненных проверках проблем не обнаружено"
+
+msgid "Critical issues detected"
+msgstr "Обнаружены критические проблемы"
+
+msgid "Attention required"
+msgstr "Требуется внимание"
+
+msgid "Diagnostics incomplete"
+msgstr "Диагностика неполная"
+
+msgid "Not run yet"
+msgstr "Диагностика ещё не запускалась"
+
+msgid "Completed checks"
+msgstr "Выполненные проверки"
+
+msgid "Total checks"
+msgstr "Всего проверок"
+
+msgid "All checks"
+msgstr "Все проверки"
+
+msgid "Issues and warnings"
+msgstr "Проблемы и предупреждения"
+
+msgid "Unverified"
+msgstr "Неопределённые и пропущенные"
+
+msgid "No matching checks"
+msgstr "Нет проверок, соответствующих фильтру."
+
+msgid "System and storage"
+msgstr "Система и накопители"
+
+msgid "Network and routing"
+msgstr "Сеть и маршрутизация"
+
+msgid "DNS and DHCP"
+msgstr "DNS и DHCP"
+
+msgid "Wireless"
+msgstr "Беспроводная сеть"
+
+msgid "Firewall"
+msgstr "Межсетевой экран"
+
+msgid "Last scan"
+msgstr "Последняя проверка"
+
+msgid "Local mode"
+msgstr "Локальный режим"
+
+msgid "Network mode"
+msgstr "Сетевой режим"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "MiB"
+msgstr "МиБ"
+
+msgid "Coverage is limited to the checks in this report; it is not a security or connectivity guarantee."
+msgstr "Оценка относится только к проверкам в этом отчёте и не гарантирует безопасность или доступность интернета."
+
+msgid "Select filter"
+msgstr "Фильтр результатов"
+
+msgid "Start local or network diagnostics to see results."
+msgstr "Запустите локальную или сетевую диагностику, чтобы увидеть результаты."
+
+msgid "Diagnostic result"
+msgstr "Результат диагностики"

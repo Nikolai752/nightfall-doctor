@@ -9,7 +9,9 @@ root/usr/libexec/nightfall-doctor-checks
 root/usr/libexec/rpcd/luci.nightfall-doctor
 root/usr/share/luci/menu.d/luci-app-nightfall-doctor.json
 root/usr/share/rpcd/acl.d/luci-app-nightfall-doctor.json
-htdocs/luci-static/resources/view/nightfall-doctor/overview.js'
+htdocs/luci-static/resources/view/nightfall-doctor/overview.js
+htdocs/luci-static/resources/view/nightfall-doctor/dashboard.css
+htdocs/luci-static/resources/view/nightfall-doctor/logo.svg'
 dest() { case "$1" in root/*) printf '/%s\n' "${1#root/}" ;; htdocs/*) printf '/www/%s\n' "${1#htdocs/}" ;; esac; }
 for src in $files; do
     target=$(dest "$src")
