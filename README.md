@@ -103,3 +103,5 @@ msgfmt --check -o /dev/null luci-app-nightfall-doctor/po/ru/nightfall-doctor.po
 ## Лицензия
 
 [Apache License 2.0](LICENSE).
+
+В отсутствие пригодного default-маршрута IPv6 в основной таблице состояние отмечается как неопределённое, а не как неисправность. Conntrack читается из procfs и отображается с точностью до сотых долей процента.

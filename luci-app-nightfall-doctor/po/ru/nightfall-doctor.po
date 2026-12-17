@@ -432,3 +432,6 @@ msgstr "Не обнаружено смонтированных USB-устрой�
 
 msgid "USB storage mount information could not be determined reliably."
 msgstr "Не удалось надёжно определить монтирования USB-накопителей."
+
+msgid "No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established."
+msgstr "В основной таблице нет пригодного маршрута IPv6 по умолчанию. Внешний IPv6 может быть отключён или использовать отдельные таблицы; неисправность не подтверждена."

@@ -19,7 +19,7 @@ class ScanTest(unittest.TestCase):
         self.busybox = shutil.which('busybox')
         if not self.busybox:
             self.fail('BusyBox is required')
-        for app in ('awk', 'readlink'):
+        for app in ('awk', 'readlink', 'cat'):
             (self.bin / app).symlink_to(self.busybox)
         self.mounts = self.base / 'mounts'
         self.memory = self.base / 'meminfo'
@@ -45,7 +45,7 @@ class ScanTest(unittest.TestCase):
         self.checks_file.write_text((LIB / 'nightfall-doctor-checks').read_text()
             .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory))
             .replace('/proc/stat', str(self.proc / 'stat')).replace('/proc/loadavg', str(self.proc / 'loadavg'))
-            .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/sys/class/', str(self.sys / 'class') + '/'))
+            .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/proc/sys/net/nf_conntrack_max', str(self.proc / 'nf_conntrack_max')).replace('/sys/class/', str(self.sys / 'class') + '/'))
         # Only test copies are rewritten; no production environment overrides.
         self.script.write_text((LIB / 'nightfall-doctor').read_text()
             .replace('PATH=/usr/sbin:/usr/bin:/sbin:/bin', 'PATH=' + str(self.bin))
@@ -82,7 +82,7 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['storage']['status'], 'ok')
         self.assertEqual(c['memory']['status'], 'ok')
         self.assertEqual(c['route4']['status'], 'ok')
-        self.assertEqual(c['route6']['status'], 'warning')
+        self.assertEqual(c['route6']['status'], 'unknown')
         self.assertEqual(c['packages']['code'], 'apk_present')
         self.assertEqual(c['dns']['status'], 'skipped')
         self.assertEqual(c['wan']['code'], 'interface_up')
@@ -93,7 +93,7 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['wireless']['code'], 'wireless_mixed')
         self.assertEqual(c['load']['value'], 25)
         self.assertEqual(c['temperature']['value'], 55000)
-        self.assertEqual(c['conntrack']['value'], 20)
+        self.assertEqual(c['conntrack']['value'], 2000)
         self.assertEqual(c['tmp']['value'], 8000)
         self.assertEqual(c['overlay_mode']['code'], 'overlay_rw')
         self.assertEqual(c['overlay_backing']['status'], 'unknown')
@@ -141,7 +141,7 @@ class ScanTest(unittest.TestCase):
         self.stub('ip', 'printf "blackhole default\\nunreachable default\\nprohibit default\\nthrow default\\n"')
         _, c = self.scan()
         self.assertEqual(c['route4']['status'], 'warning')
-        self.assertEqual(c['route6']['status'], 'warning')
+        self.assertEqual(c['route6']['status'], 'unknown')
         self.stub('ip', 'echo "unicast default dev SECRET"')
         _, c = self.scan()
         self.assertEqual(c['route4']['status'], 'ok')
@@ -213,6 +213,36 @@ class ScanTest(unittest.TestCase):
         for key in ('load', 'temperature', 'conntrack', 'tmp', 'overlay_mode', 'overlay_backing', 'usb'):
             self.assertEqual(c[key]['status'], 'unknown', key)
             self.assertIsNone(c[key]['value'])
+
+    def test_conntrack_procfs_read_and_precision(self):
+        # A final line without a newline must not be rejected by shell read.
+        (self.ct / 'nf_conntrack_count').write_text('261')
+        (self.ct / 'nf_conntrack_max').write_text('31232')
+        _, c = self.scan()
+        self.assertEqual(c['conntrack']['code'], 'conntrack_basis_points')
+        self.assertEqual(c['conntrack']['value'], 83)
+        self.assertEqual(c['conntrack']['status'], 'ok')
+        (self.ct / 'nf_conntrack_max').unlink()
+        (self.proc / 'nf_conntrack_max').write_text('31232\n')
+        _, c = self.scan()
+        self.assertEqual(c['conntrack']['value'], 83)
+        (self.ct / 'nf_conntrack_count').write_text('0\n')
+        _, c = self.scan()
+        self.assertEqual(c['conntrack']['value'], 0)
+        (self.ct / 'nf_conntrack_count').write_text('1\n2\n')
+        _, c = self.scan()
+        self.assertEqual(c['conntrack']['status'], 'unknown')
+        (self.ct / 'nf_conntrack_count').unlink()
+        _, c = self.scan()
+        self.assertEqual(c['conntrack']['status'], 'unknown')
+
+    def test_conntrack_exact_thresholds(self):
+        (self.ct / 'nf_conntrack_max').write_text('10000\n')
+        for n, status in ((7999, 'ok'), (8000, 'warning'), (9499, 'warning'), (9500, 'critical'), (11000, 'critical')):
+            (self.ct / 'nf_conntrack_count').write_text(str(n))
+            _, c = self.scan()
+            self.assertEqual(c['conntrack']['status'], status)
+            self.assertEqual(c['conntrack']['value'], min(n, 10000))
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')

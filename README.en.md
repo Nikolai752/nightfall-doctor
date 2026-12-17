@@ -53,3 +53,5 @@ Local tests need BusyBox, Python 3, Node.js and gettext. CI configuration is in 
 [Русский — основная документация](README.md) · [Roadmap](docs/ROADMAP.md) · [Security model](docs/SECURITY.md).
 
 License: Apache-2.0, matching the existing Nightfall OpenWrt project.
+
+An absent usable IPv6 default route in the main table is reported as unknown, not as a confirmed fault. Conntrack occupancy uses procfs reads and hundredths of a percent.

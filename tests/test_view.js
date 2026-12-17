@@ -25,7 +25,7 @@ const report = {
         { id: 'wireless', status: 'unknown', code: 'wireless_mixed', value: null },
         { id: 'load', status: 'ok', code: 'load_per_cpu', value: 25 },
         { id: 'temperature', status: 'ok', code: 'thermal_millidegrees', value: 55000 },
-        { id: 'conntrack', status: 'ok', code: 'conntrack_percent', value: 20 },
+        { id: 'conntrack', status: 'ok', code: 'conntrack_basis_points', value: 83 },
         { id: 'tmp', status: 'ok', code: 'tmp_kib', value: 8000 },
         { id: 'overlay_mode', status: 'ok', code: 'overlay_rw', value: null },
         { id: 'overlay_backing', status: 'ok', code: 'overlay_flash', value: null },
@@ -54,7 +54,7 @@ for (const mutate of [
     r => { r.checks[10].value = 1; },
     r => { r.checks[11].code = 'wireless_all_up'; },
     r => { r.checks[13].status = 'ok'; },
-    r => { r.checks[16].value = 101; },
+    r => { r.checks[16].value = 10001; },
     r => { r.checks[15].value = 200001; },
     r => { r.checks[20].value = 0; }
 ]) {
@@ -67,6 +67,9 @@ active.active = true;
 active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null };
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
 assert.equal(validate(active).active, true);
+const optionalIPv6 = JSON.parse(JSON.stringify(active));
+optionalIPv6.checks[3] = { id: 'route6', status: 'unknown', code: 'ipv6_default_unverified', value: null };
+assert.equal(validate(optionalIPv6).checks[3].status, 'unknown');
 console.log('Report contract tests passed (valid, active, redacted, 20 invalid cases)');
 
 
@@ -128,6 +131,7 @@ async function testRender() {
     assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 7);
     assert.ok(textOf(rendered).includes('55.0 °C'));
     assert.ok(textOf(rendered).includes('25%'));
+    assert.ok(textOf(rendered).includes('0,83%'));
     assert.ok(!textOf(rendered).includes('null'), 'LuCI E() stringifies null children');
     assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 16);
     assert.equal(health().attrs['data-health'], 'warning');

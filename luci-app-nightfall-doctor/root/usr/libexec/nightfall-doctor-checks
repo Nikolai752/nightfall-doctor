@@ -50,8 +50,11 @@ check_routes() {
             # Reject blackhole, unreachable, prohibit and throw routes as usable defaults.
             if printf '%s\n' "$routes" | awk '$1=="default" || ($1=="unicast" && $2=="default") { found=1 } END { exit !found }'; then
                 emit "route$family" ok default_present
+            elif [ "$family" = 6 ]; then
+                # IPv6 Internet access is optional; the main table alone cannot establish intent.
+                emit route6 unknown ipv6_default_unverified
             else
-                emit "route$family" warning default_absent
+                emit route4 warning default_absent
             fi
         else
             emit "route$family" unknown route_unavailable
@@ -251,21 +254,27 @@ check_temperature() {
 # Read only aggregate counters; do not dump the conntrack table.
 check_conntrack() {
     local count limit pct
-    if ! IFS= read -r count 2>/dev/null < /proc/sys/net/netfilter/nf_conntrack_count ||
-       ! IFS= read -r limit 2>/dev/null < /proc/sys/net/netfilter/nf_conntrack_max ||
-       ! is_uint "$count" || ! is_uint "$limit" || [ "$limit" -eq 0 ]; then
+    # sysctl procfs files are not ordinary files. BusyBox read may fail even
+    # when cat succeeds; command substitution also accepts a final line at EOF.
+    count=$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null) || count=''
+    limit=$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null) || limit=''
+    if ! is_uint "$limit" || [ "$limit" -eq 0 ]; then
+        limit=$(cat /proc/sys/net/nf_conntrack_max 2>/dev/null) || limit=''
+    fi
+    if ! is_uint "$count" || ! is_uint "$limit" || [ "$limit" -eq 0 ]; then
         emit conntrack unknown conntrack_unavailable
         return
     fi
-    pct=$(awk -v n="$count" -v m="$limit" 'BEGIN { v=n*100/m; if(v>100) v=100; printf "%d\n",v }')
+    # Integer hundredths of a percent; avoid flooring 0.83% to 0%.
+    pct=$(awk -v n="$count" -v m="$limit" 'BEGIN { v=n*10000/m; if(v>10000) v=10000; printf "%d\n",v }')
     if ! is_uint "$pct"; then
         emit conntrack unknown conntrack_unavailable
-    elif [ "$pct" -ge 95 ]; then
-        emit conntrack critical conntrack_percent "$pct"
-    elif [ "$pct" -ge 80 ]; then
-        emit conntrack warning conntrack_percent "$pct"
+    elif [ "$pct" -ge 9500 ]; then
+        emit conntrack critical conntrack_basis_points "$pct"
+    elif [ "$pct" -ge 8000 ]; then
+        emit conntrack warning conntrack_basis_points "$pct"
     else
-        emit conntrack ok conntrack_percent "$pct"
+        emit conntrack ok conntrack_basis_points "$pct"
     fi
 }
 

@@ -26,11 +26,13 @@ var statuses = {
     unknown: 'Unknown', skipped: 'Not checked'
 };
 var messages = {
+    ipv6_default_unverified: 'No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.',
     load_per_cpu: 'Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.',
     load_unavailable: 'CPU load or online CPU count could not be read.',
     thermal_millidegrees: 'Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made.',
     thermal_unavailable: 'No readable supported thermal-zone temperature was found.',
     conntrack_percent: 'Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.',
+    conntrack_basis_points: 'Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.',
     conntrack_unavailable: 'Connection tracking counters are unavailable or invalid.',
     tmp_kib: 'Free space on /tmp when mounted as tmpfs. Below 5 MiB: warning; below 2 MiB: critical.',
     tmp_unavailable: 'A separate tmpfs /tmp mount could not be checked.',
@@ -89,7 +91,7 @@ var serviceRules = { service_running: ['ok'], service_stopped: ['warning'], serv
 var rules = {
     load: { load_per_cpu: ["ok","warning"], load_unavailable: ["unknown"] },
     temperature: { thermal_millidegrees: ["ok"], thermal_unavailable: ["unknown"] },
-    conntrack: { conntrack_percent: ["ok","warning","critical"], conntrack_unavailable: ["unknown"] },
+    conntrack: { conntrack_basis_points: ["ok","warning","critical"], conntrack_percent: ["ok","warning","critical"], conntrack_unavailable: ["unknown"] },
     tmp: { tmp_kib: ["ok","warning","critical"], tmp_unavailable: ["unknown"] },
     overlay_mode: { overlay_rw: ["ok"], overlay_ro: ["critical"], overlay_mode_unknown: ["unknown"] },
     overlay_backing: { overlay_block: ["ok"], overlay_flash: ["ok"], overlay_backing_unknown: ["unknown"] },
@@ -101,13 +103,13 @@ var rules = {
     storage: { overlay_kib: ['ok', 'warning', 'critical'], overlay_unavailable: ['unknown'] },
     memory: { memory_kib: ['ok', 'warning', 'critical'], memory_unavailable: ['unknown'] },
     route4: { default_present: ['ok'], default_absent: ['warning'], route_unavailable: ['unknown'] },
-    route6: { default_present: ['ok'], default_absent: ['warning'], route_unavailable: ['unknown'] },
+    route6: { default_present: ['ok'], ipv6_default_unverified: ['unknown'], default_absent: ['warning'], route_unavailable: ['unknown'] },
     packages: { apk_present: ['ok'], opkg_present: ['ok'], package_manager_unknown: ['unknown'] },
     ubus: { ubus_present: ['ok'], ubus_unavailable: ['unknown'] },
     ping: { ping_reply: ['ok'], ping_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] },
     dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
 };
-var measurementUnits = { overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', tmp_kib: 'kib', usb_mount_count: 'count' };
+var measurementUnits = { overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
 function validateReport(data) {
     if (!data || data.schema !== 1 || data.version !== '0.1.0-dev' || typeof data.active !== 'boolean' ||
         !Array.isArray(data.checks) || data.checks.length !== Object.keys(rules).length)
@@ -124,7 +126,7 @@ function validateReport(data) {
         if (measured ? (!Number.isSafeInteger(c.value) || c.value < 0 || c.value > 9999999999) :
             (c.value != null))
             throw new Error('Invalid diagnostic measurement');
-        if ((c.code === 'conntrack_percent' && c.value > 100) || (c.code === 'thermal_millidegrees' && c.value > 200000) || (c.code === 'usb_mount_count' && c.value < 1))
+        if ((c.code === 'conntrack_percent' && c.value > 100) || (c.code === 'conntrack_basis_points' && c.value > 10000) || (c.code === 'thermal_millidegrees' && c.value > 200000) || (c.code === 'usb_mount_count' && c.value < 1))
             throw new Error('Invalid diagnostic measurement range');
         if ((c.id === 'ping' || c.id === 'dns') && ((c.status === 'skipped') === data.active))
             throw new Error('Inconsistent diagnostic mode');
@@ -212,6 +214,7 @@ var russian = {
   "No readable registered service instances. This service may be absent, disabled or replaced by another implementation.": "Нет доступных зарегистрированных экземпляров службы. Она может отсутствовать, быть отключена или заменена другой реализацией.",
   "No readable supported thermal-zone temperature was found.": "Не найдено доступных поддерживаемых температурных датчиков.",
   "No successful ICMP reply. ICMP may be blocked; this alone does not establish an outage.": "Ответ ICMP не получен. ICMP может блокироваться; это не доказывает отсутствие интернета.",
+  "No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.": "В основной таблице нет пригодного маршрута IPv6 по умолчанию. Внешний IPv6 может быть отключён или использовать отдельные таблицы; неисправность не подтверждена.",
   "Not checked": "Не проверено",
   "Not run yet": "Диагностика ещё не запускалась",
   "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.": "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись.",
@@ -312,6 +315,7 @@ function initialLanguage() {
 function recommendation(c) {
     switch (c.code) {
     case 'load_per_cpu': return 'Review sustained load and running processes; a short spike is not proof of a fault.';
+    case 'conntrack_basis_points':
     case 'conntrack_percent': return 'Inspect connection counts and traffic sources before changing conntrack limits.';
     case 'tmp_kib': return 'Check temporary files and active services; do not delete files used by running services.';
     case 'overlay_ro': return 'Back up configuration and inspect storage/kernel errors. Do not force a writable remount before identifying the cause.';
@@ -485,6 +489,7 @@ return view.extend({
                                 if (unit === 'kib') value = (c.value / 1024).toFixed(1) + ' ' + tr('MiB');
                                 else if (unit === 'temp') value = (c.value / 1000).toFixed(1) + ' °C';
                                 else if (unit === 'percent') value = c.value + '%';
+                                else if (unit === 'basis_points') value = (c.value / 100).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
                                 else if (unit === 'count') value = String(c.value);
                             }
                             var children = [
