@@ -77,26 +77,57 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  draft-release:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.prepare_release == true
+  release-v020:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.prepare_release == true))
     needs: package
     runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: nightfall-doctor-release-v0.2.0
+      cancel-in-progress: false
     permissions:
       contents: write
       actions: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: nightfall-doctor-*
-          path: release-input
-      - name: Verify main CI for the exact release commit
+      - name: Check release eligibility
+        id: eligible
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" --jq '.workflow_runs | map(select(.head_branch == "main" and .conclusion == "success")) | length' | grep -Eq '^[1-9][0-9]*$'
+          echo 'publish=false' >> "$GITHUB_OUTPUT"
+          grep -qx 'PKG_VERSION:=0.2.0' luci-app-nightfall-doctor/Makefile || exit 0
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            echo 'Release v0.2.0 already exists; no changes made.'
+            exit 0
+          fi
+          existing=$(git ls-remote --tags origin refs/tags/v0.2.0)
+          test -z "$existing" || { echo 'Existing tag requires owner review.' >&2; exit 1; }
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.eligible.outputs.publish == 'true'
+        with:
+          pattern: nightfall-doctor-*
+          path: release-input
+      - name: Verify main CI for the exact release commit
+        if: steps.eligible.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for attempt in $(seq 1 60); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" --jq '.workflow_runs | map(select(.head_branch == "main")) | sort_by(.created_at) | last | .conclusion // "pending"')
+            case "$result" in
+              success) exit 0 ;;
+              failure|cancelled|timed_out|action_required|startup_failure|stale) echo "Main CI: $result" >&2; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo 'Exact main commit CI did not pass within the bounded wait.' >&2
+          exit 1
       - name: Verify and prepare release assets
+        if: steps.eligible.outputs.publish == 'true'
         run: |
           set -eu
           grep -qx 'PKG_VERSION:=0.2.0' luci-app-nightfall-doctor/Makefile
@@ -107,7 +138,8 @@ jobs:
           cp release-input/nightfall-doctor-24.10.7-ipk/luci-app-nightfall-doctor_0.2.0-r1_all.ipk release-dist/
           cp install.sh uninstall.sh release-dist/
           (cd release-dist && sha256sum *.apk *.ipk install.sh uninstall.sh > SHA256SUMS)
-      - name: Create draft release for owner review
+      - name: Create verified release draft and publish on authorized main push
+        if: steps.eligible.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -121,7 +153,21 @@ jobs:
             echo 'Tag v0.2.0 already exists; review it manually before creating a release.' >&2
             exit 1
           fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
           gh release create v0.2.0 --target "$GITHUB_SHA" --draft \
             --title "Nightfall Doctor v0.2.0" \
             --notes-file docs/RELEASE-NOTES-v0.2.0.md \
             release-dist/*
+          # Verify the draft contains exactly the five expected, fully uploaded assets.
+          gh release view v0.2.0 --json isDraft,assets,targetCommitish --jq \
+            '.isDraft and (.assets | length == 5) and (([.assets[].name] | sort) == ["SHA256SUMS","install.sh","luci-app-nightfall-doctor-0.2.0-r1.apk","luci-app-nightfall-doctor_0.2.0-r1_all.ipk","uninstall.sh"])' | grep -qx true
+          mkdir published-check
+          gh release download v0.2.0 --pattern '*' --dir published-check
+          (cd published-check && sha256sum -c SHA256SUMS)
+          cmp release-dist/SHA256SUMS published-check/SHA256SUMS
+          # Manual workflow dispatch retains the original draft-only behavior.
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+            gh release edit v0.2.0 --draft=false --latest
+            gh release view v0.2.0 --json isDraft,url --jq 'select(.isDraft == false) | .url'
+          fi

@@ -24,11 +24,11 @@ First release: [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/
 
 ## Features
 
-> **v0.2.0 Advanced Diagnostics — release candidate.** 75 checks, expanded detail windows, related evidence and a logical connection overview. The published package remains [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0). See the [draft release notes](docs/RELEASE-NOTES-v0.2.0.md); device validation of the new build is pending.
+> **[v0.2.0 Advanced Diagnostics](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0)** — 75 checks, expanded detail windows and connection overview. APK upgrade and all 75 CLI results were verified on OpenWrt 25.12.6 (0.64 s local, 5.91 s network). Native IPK, real-device UI and worst-case RPC timeouts remain unverified. [Release notes](docs/RELEASE-NOTES-v0.2.0.md).
 
 ### New in v0.2.0
 
-- 75 checks instead of 37: gateway, clock, uptime, RTT variation, WAN MTU, interface error/drop counters, DNS response time and observable Ethernet links.
+- 38 new checks: 8 baseline network/system measurements, 10 system/TCP indicators and 20 Wi-Fi, DNS/DHCP and routing observations.
 - Four detail panes per check: Details, History, Analysis and Technical. Recorded measurements and related checks come from the selected report.
 - Logical WAN → default route → gateway → public ICMP → DNS overview, not a traceroute or proof of client/VPN routing.
 - Existing 0.1.0/0.1.0-dev reports retain their original 37 results; missing measurements are never fabricated.
@@ -80,14 +80,14 @@ Target releases: OpenWrt 24.10 (opkg) and 25.12 (apk), with LuCI and rpcd instal
 
 ## Package installation
 
-Download the matching package from [release v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0) and transfer it to `/tmp` on your router.
+Download the matching package from [release v0.2.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0) and transfer it to `/tmp` on your router.
 
 | OpenWrt | Package | Device validation |
 | --- | --- | --- |
-| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor-0.1.0-r1.apk) | Tested on 25.12.6 |
-| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor_0.1.0-r1_all.ipk) | SDK 24.10.7; native installation pending |
+| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/luci-app-nightfall-doctor-0.2.0-r1.apk) | Tested on 25.12.6 |
+| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/luci-app-nightfall-doctor_0.2.0-r1_all.ipk) | SDK 24.10.7; native installation pending |
 
-[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/uninstall.sh)
+[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/uninstall.sh)
 
 Verify its SHA-256 against a trusted checksum before installation. Do not disable signature verification globally or add temporary build keys to the system trust store.
 

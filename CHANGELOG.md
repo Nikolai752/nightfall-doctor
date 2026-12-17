@@ -1,22 +1,22 @@
 # История изменений
 
-## v0.2.0 — готовится / unreleased
+## v0.2.0 — 17.12.2026
 
 ### Русский
 
-- **Добавлено:** 38 проверок — шлюз, часы, uptime, разброс RTT, MTU WAN, RX/TX ошибки и drops, время DNS, Ethernet. Всего 75 проверок в девяти категориях.
+- **Добавлено:** 38 новых проверок: 8 базовых, 10 системных/TCP и 20 Wi-Fi, DNS/DHCP и маршрутизации. Всего 75 в девяти категориях.
 - **Добавлено:** четыре вкладки подробного окна, числовые детали, связанные проверки, источники измерений, логический обзор подключения.
 - **Улучшено:** обработка ответов BusyBox ping, раздельное отображение накопленных счётчиков и текущего статуса, перенос длинных названий на мобильных экранах.
 - **Совместимость:** старые сохранённые 37-пунктовые отчёты не переписываются; новые сведения строго валидируются, без новых RPC-методов и сырых данных.
-- **Ограничения:** MTU пути, точная синхронизация NTP, фактический VPN-маршрут и длительный джиттер не проверяются; аппаратные тесты новой версии остаются обязательными.
+- **Ограничения:** MTU пути, точная синхронизация NTP, фактический VPN-маршрут и длительный джиттер не проверяются; APK и 75 CLI-результатов подтверждены на OpenWrt 25.12.6; нативный IPK и новый UI на устройстве ещё не проверены.
 
 ### English
 
-- **Added:** 38 checks — gateway, clock, uptime, RTT variation, WAN MTU, RX/TX error/drop counters, DNS elapsed time and Ethernet. 75 checks in nine categories.
+- **Added:** 38 new checks: 8 baseline, 10 system/TCP and 20 Wi-Fi, DNS/DHCP and routing checks. 75 checks in nine categories.
 - **Added:** four detail panes, recorded numeric evidence, related checks, technical sources and logical connection overview.
 - **Improved:** BusyBox ping reply parsing, distinction between cumulative counters and live status, mobile wrapping.
 - **Compatibility:** existing 37-check browser archives remain intact; new fields are allowlisted without new RPC methods or raw data.
-- **Limitations:** no path MTU, verified NTP synchronization, actual VPN path or long-term jitter testing. New device validation remains required.
+- **Limitations:** no path MTU, verified NTP synchronization, actual VPN path or long-term jitter testing. APK upgrade and all 75 CLI results confirmed on OpenWrt 25.12.6; native IPK and real-device UI remain unverified.
 
 ---
 

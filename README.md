@@ -24,11 +24,11 @@
 
 ## Возможности
 
-> **v0.2.0 Advanced Diagnostics — в разработке.** 75 проверок, расширенные окна, связанные результаты и обзор подключения. Стабильный опубликованный пакет пока [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0). Новые функции описаны в [проекте выпуска](docs/RELEASE-NOTES-v0.2.0.md); аппаратная проверка новой сборки ещё предстоит.
+> **[v0.2.0 Advanced Diagnostics](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0)** — 75 проверок, расширенные окна и обзор подключения. На OpenWrt 25.12.6 подтверждены обновление APK и все 75 CLI-результатов (0,64 с локально, 5,91 с сетевая проверка). Нативный IPK, новый интерфейс на реальном телефоне и предельные RPC-таймауты ещё требуют отдельной проверки. [Описание выпуска](docs/RELEASE-NOTES-v0.2.0.md).
 
 ### Новое в v0.2.0
 
-- 75 проверок вместо 37. Новые: шлюз, системное время, uptime, разброс RTT, MTU WAN, счётчики ошибок/потерь интерфейсов, время DNS и наблюдаемые Ethernet-соединения.
+- 38 новых диагностик: 8 базовых измерений сети/системы, 10 системных и TCP-показателей, 20 проверок Wi-Fi, DNS/DHCP и маршрутизации.
 - В каждой карточке четыре вкладки: детали, история, анализ, техническое. Дополнительные измерения берутся из того же отчёта, связанные результаты помогают сопоставить признаки.
 - Логический обзор WAN → маршрут → шлюз → внешний ICMP → DNS. Это не трассировка и не проверка фактического маршрута клиентов.
 - Старые отчёты 0.1.0/0.1.0-dev сохраняются в браузере с исходными 37 результатами; недостающие данные не подделываются.
@@ -96,14 +96,14 @@ Nightfall Doctor работает независимо от [Nightfall OpenWrt](
 
 ## Установка из пакета
 
-Скачайте подходящий пакет из [релиза v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0) и перенесите его в `/tmp` роутера.
+Скачайте подходящий пакет из [релиза v0.2.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.2.0) и перенесите его в `/tmp` роутера.
 
 | OpenWrt | Пакет | Проверка на устройстве |
 | --- | --- | --- |
-| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor-0.1.0-r1.apk) | 25.12.6 — проверено |
-| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/luci-app-nightfall-doctor_0.1.0-r1_all.ipk) | SDK 24.10.7; нативная установка ещё не испытана |
+| 25.12 | [APK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/luci-app-nightfall-doctor-0.2.0-r1.apk) | 25.12.6 — проверено |
+| 24.10 | [IPK](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/luci-app-nightfall-doctor_0.2.0-r1_all.ipk) | SDK 24.10.7; нативная установка ещё не испытана |
 
-[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.1.0/uninstall.sh)
+[SHA256SUMS](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/SHA256SUMS) · [install.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/install.sh) · [uninstall.sh](https://github.com/Nikolai752/nightfall-doctor/releases/download/v0.2.0/uninstall.sh)
 
 Сверьте SHA-256 с опубликованной контрольной суммой из доверенного источника. Неподписанный APK допускается только при осознанном тестировании. Не добавляйте временные ключи сборки в доверенные ключи системы.
 
