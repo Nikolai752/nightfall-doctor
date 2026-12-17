@@ -28,7 +28,7 @@ emit() {
         printf ',"details":{'
         for item in "$@"; do
             key=${item%%=*}; number=${item#*=}
-            case "$key" in total_kib|used_kib|free_kib|cpus|sensors|entries|limit|running|instances|radios_up|radios_total|outputs_total|ntp_running|ntp_instances|sent|received|loss_bp|min_us|max_us|pairs|rx_errors|tx_errors|rx_dropped|tx_dropped|interfaces|ports_total|ports_up|speed_min_mbps|half_duplex) ;;
+            case "$key" in total_kib|used_kib|free_kib|cpus|sensors|entries|limit|running|instances|radios_up|radios_total|outputs_total|ntp_running|ntp_instances|sent|received|loss_bp|min_us|max_us|pairs|rx_errors|tx_errors|rx_dropped|tx_dropped|interfaces|ports_total|ports_up|speed_min_mbps|half_duplex|failed4|incomplete4|failed6|incomplete6) ;;
                 *) continue ;;
             esac
             is_uint "$number" || continue

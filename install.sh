@@ -36,7 +36,7 @@ if [ "$github" = 1 ]; then
     trap 'rm -rf "$work"' EXIT
     trap 'exit 1' HUP INT TERM
     base="https://github.com/Nikolai752/nightfall-doctor/releases/download/$tag"
-    download() { curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 --retry 2 --max-filesize 2097152 -o "$2" "$1"; }
+    download() { curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 --retry 2 --max-filesize 2097152 -o "$2" "$1"; }
     printf '%s\n' "Downloading Nightfall Doctor $tag ($filename) from GitHub..."
     download "$base/SHA256SUMS" "$work/SHA256SUMS" || fail 'Cannot download release checksums.'
     digest=$(awk -v name="$filename" '$2==name||$2=="*"name{if(NF!=2||length($1)!=64||$1!~/^[0-9a-f]+$/)bad=1;else{n++;d=$1}}END{if(!bad&&n==1)print d;else exit 1}' "$work/SHA256SUMS") || fail 'Missing or ambiguous package checksum.'

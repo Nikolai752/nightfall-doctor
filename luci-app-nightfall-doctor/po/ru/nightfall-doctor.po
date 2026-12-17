@@ -1491,3 +1491,15 @@ msgstr "Наличие стандартного модуля хранилища 
 
 msgid "Review related measurements and the technical source. Do not change settings based on a single observation."
 msgstr "Сопоставьте связанные измерения и технический источник. Не меняйте настройки по одному наблюдению."
+
+msgid "IPv4 FAILED"
+msgstr "IPv4: FAILED"
+
+msgid "IPv4 INCOMPLETE"
+msgstr "IPv4: INCOMPLETE"
+
+msgid "IPv6 FAILED"
+msgstr "IPv6: FAILED"
+
+msgid "IPv6 INCOMPLETE"
+msgstr "IPv6: INCOMPLETE"

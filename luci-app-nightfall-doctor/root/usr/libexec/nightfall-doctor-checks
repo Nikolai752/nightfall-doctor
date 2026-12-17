@@ -984,8 +984,20 @@ check_priority_routing() {
     a=$(timeout 1 ip -4 neigh show 2>/dev/null) || valid=0
     b=$(timeout 1 ip -6 neigh show 2>/dev/null) || valid=0
     if [ "$valid" = 1 ]; then
-        n=$(printf '%s\n%s\n' "$a" "$b" | awk 'NF&&($NF=="FAILED"||$NF=="INCOMPLETE"){n++}END{print n+0}')
-        emit_counter neighbors_unresolved neighbor_unresolved_count "$n"
+        local v4f v4i v6f v6i
+        n=$(printf '%s\n' "$a" | awk '{for(i=1;i<=NF;i++){if($i=="FAILED"){f++;break}if($i=="INCOMPLETE"){p++;break}}}END{print f+0,p+0}')
+        IFS=' ' read -r v4f v4i <<EOF
+$n
+EOF
+        n=$(printf '%s\n' "$b" | awk '{for(i=1;i<=NF;i++){if($i=="FAILED"){f++;break}if($i=="INCOMPLETE"){p++;break}}}END{print f+0,p+0}')
+        IFS=' ' read -r v6f v6i <<EOF
+$n
+EOF
+        if is_uint "$v4f" && is_uint "$v4i" && is_uint "$v6f" && is_uint "$v6i"; then
+            n=$(awk -v a="$v4f" -v b="$v4i" -v c="$v6f" -v d="$v6i" 'BEGIN{printf "%.0f\n",a+b+c+d}')
+            if is_uint "$n"; then emit neighbors_unresolved ok neighbor_unresolved_count "$n" "failed4=$v4f" "incomplete4=$v4i" "failed6=$v6f" "incomplete6=$v6i"
+            else priority_unknown neighbors_unresolved; fi
+        else priority_unknown neighbors_unresolved; fi
     else priority_unknown neighbors_unresolved; fi
     case "$wan_device" in ''|.|..|-*|*[!A-Za-z0-9_.:-]*) valid=0;; *) valid=1;; esac
     [ "${#wan_device}" -le 15 ] || valid=0
@@ -1046,11 +1058,15 @@ EOF
         raw=$(timeout 1 uci -q show firewall 2>/dev/null); then
         values=$(printf '%s\n' "$raw" | awk -v q="'" '
             function val(s){if(substr(s,1,1)==q&&substr(s,length(s),1)==q)return substr(s,2,length(s)-2);return s}
-            /^firewall\.[A-Za-z0-9_@\[\]-]+=/{
-                i=index($0,"=");k=substr($0,1,i-1);v=val(substr($0,i+1));if(v=="zone")zones[k]=1;else if(v=="redirect")redirects++
-                seen++;next}
-            /^firewall\.[A-Za-z0-9_@\[\]-]+\.name=/{i=index($0,"=");k=substr($0,1,i-6);name[k]=val(substr($0,i+1))}
-            /^firewall\.[A-Za-z0-9_@\[\]-]+\.input=/{i=index($0,"=");k=substr($0,1,i-7);input[k]=val(substr($0,i+1))}
+            /^firewall\./{
+                i=index($0,"=");if(!i)next
+                k=substr($0,1,i-1);v=val(substr($0,i+1))
+                n=split(k,part,/\./);if(part[1]!="firewall"||part[2]=="")next
+                section=part[1]"."part[2]
+                if(n==2){if(v=="zone")zones[section]=1;else if(v=="redirect")redirects++;seen++}
+                if(n==3&&part[3]=="name")name[section]=v
+                if(n==3&&part[3]=="input")input[section]=v
+            }
             END{if(seen){for(k in zones)if(name[k]=="wan"){wan++;if(toupper(input[k])=="ACCEPT")accept++}
                 printf "%s %d\n",(wan?accept+0:"x"),redirects}}')
     fi
@@ -1059,7 +1075,7 @@ EOF
         if [ "$a" -gt 0 ]; then emit wan_accept warning wan_accept_count "$a"; else emit wan_accept ok wan_accept_count 0; fi
     else priority_unknown wan_accept; fi
     emit_counter firewall_redirects firewall_redirect_count "$b"
-    emit_counter steer_down steer_down_count "$steer_down_total"
+    if command -v steer >/dev/null 2>&1; then emit_counter steer_down steer_down_count "$steer_down_total"; else emit steer_down skipped optional_absent; fi
     if ! command -v wg >/dev/null 2>&1; then
         emit wg_peers skipped optional_absent; emit wg_recent skipped optional_absent
     elif command -v timeout >/dev/null 2>&1 && raw=$(timeout 1 wg show all latest-handshakes 2>/dev/null); then
@@ -1072,7 +1088,7 @@ EOF
         total=${values%% *}; recent=${values#* }
         emit_counter wg_peers wg_peer_count "$total"; emit_counter wg_recent wg_recent_count "$recent"
     else priority_unknown wg_peers; priority_unknown wg_recent; fi
-    emit_counter podkop_instances podkop_running_count "$podkop_running_total"
+    if [ -e /etc/init.d/podkop ]; then emit_counter podkop_instances podkop_running_count "$podkop_running_total"; else emit podkop_instances skipped optional_absent; fi
     if [ -e /etc/init.d/zapret ] || [ -e /etc/init.d/zapret2 ]; then
         a=0;b=0
         if [ -e /etc/init.d/zapret ]; then a=$(optional_running_count zapret); fi

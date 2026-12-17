@@ -25,3 +25,5 @@
 Existing checks and 37/45/55/75-check archives remain supported. Explicit GitHub installer downloads the matching APK/IPK and SHA256SUMS over HTTPS, verifies the exact package checksum, then installs it. Use `sh install.sh --allow-unsigned --github v0.3.0` for a trusted-by-checksum APK or `sh install.sh --github v0.3.0` for IPK. Requires curl and trusted CA certificates. No global trust changes or background updates. A checksum is not an independent publisher signature.
 
 New hardware validation is pending. CI and SDK builds gate publication. Observations are bounded and read-only; kernel/driver differences can produce unknown results. Local listeners do not establish exposure; VPN counters do not establish traffic paths; diskstats may overlap partition counters. RPC/ACL unchanged, no raw identifiers/configuration exported.
+
+Дополнительно: детализация неразрешённых соседей по IPv4/IPv6 и FAILED/INCOMPLETE; счётчик OOM из vmstat не подменяется ограниченным журналом. / Unresolved neighbors now have separate IPv4/IPv6 FAILED/INCOMPLETE details; the lifetime OOM counter is never substituted with recent log lines.

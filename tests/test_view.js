@@ -125,6 +125,11 @@ Object.assign(priority.checks.find(c=>c.id==='dns_udp'),{status:'ok'}); assert.t
 const prior75=JSON.parse(JSON.stringify(report)); prior75.version='0.2.0'; prior75.checks=prior75.checks.slice(0,75);
 assert.throws(()=>validate(prior75)); assert.equal(validate(prior75,true).checks.length,75);
 const v030=JSON.parse(JSON.stringify(report)); Object.assign(v030.checks.find(c=>c.id==='wan_accept'),{status:'warning',code:'wan_accept_count',value:1}); assert.equal(validate(v030).checks.find(c=>c.id==='wan_accept').value,1); Object.assign(v030.checks.find(c=>c.id==='wan_accept'),{status:'ok'}); assert.throws(()=>validate(v030));
+const neighbors = JSON.parse(JSON.stringify(report));
+Object.assign(neighbors.checks.find(c=>c.id==='neighbors_unresolved'),{status:'ok',code:'neighbor_unresolved_count',value:3,details:{failed4:1,incomplete4:0,failed6:0,incomplete6:2,private:'SECRET'}});
+assert.deepEqual(validate(neighbors).checks.find(c=>c.id==='neighbors_unresolved').details,{failed4:1,incomplete4:0,failed6:0,incomplete6:2});
+neighbors.checks.find(c=>c.id==='neighbors_unresolved').details.failed4=2;
+assert.equal(validate(neighbors).checks.find(c=>c.id==='neighbors_unresolved').details,undefined);
 const sanitized = validate(report);
 assert.equal(sanitized.checks.length, 100);
 assert.equal(sanitized.checks[5].value, null);
