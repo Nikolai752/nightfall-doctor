@@ -1,0 +1,45 @@
+# Nightfall Doctor
+
+**Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
+
+Status: `0.1.0-dev` — development prototype, not a production release. English UI and Russian gettext source. Tested locally with BusyBox fixtures; real OpenWrt/LuCI and SDK package builds are pending.
+
+## What works in the prototype
+
+- Local checks: available `/overlay` space (when separately mounted), available RAM, IPv4/IPv6 default routes in the main table, presence of `apk`/`opkg` and `ubus` executables.
+- Optional active checks: router-originated ICMP to `1.1.1.1` and DNS lookup of `example.com` using the router resolver. Each uses a four-second timeout when available.
+- Narrow rpcd API, LuCI page under **Status → Nightfall Doctor**, explicit scan buttons, JSON export with fixed fields and no raw system logs, addresses, tokens or configuration dumps.
+- No automatic fixes, configuration writes or package modifications during a scan. No persistent data or background activity.
+
+A successful ping, DNS lookup or default route is not proof of client connectivity or correct policy routing. A missing IPv6 route can be intentional. The package-manager and ubus checks establish presence only, not service health. The space and memory thresholds are indicative and not device-specific.
+
+## Development test on a router
+
+Do not install over an existing packaged copy. Copy the extracted project directory to `/tmp` on a test OpenWrt router via SCP. Run as root inside the directory:
+
+```sh
+sh dev-install.sh
+/usr/libexec/nightfall-doctor
+/etc/init.d/rpcd restart
+ubus call luci.nightfall-doctor scan '{}'
+```
+
+Restarting rpcd may invalidate the current LuCI session; log in again. Open **Status → Nightfall Doctor**. The optional CLI network test is `/usr/libexec/nightfall-doctor --network`. The development installer does not install compiled LuCI translations. The UI will be in English until built/installed through the SDK with the Russian language package.
+
+Remove this development installation with `sh dev-uninstall.sh` from the same unmodified source directory, then restart rpcd again. The uninstall script refuses to remove changed files. Reboot is not required in the expected configuration. If the menu is stale after logging in, clear the LuCI cache using your normal administrator procedure.
+
+## Build and tests
+
+Copy or link `luci-app-nightfall-doctor` into the applications directory of the LuCI feed in a matching OpenWrt SDK/buildroot. Install the feed package, select it in `make menuconfig`, and build it with the matching OpenWrt toolchain. Package format depends on the selected release (IPK or APK). No package has yet been built or signed.
+
+```sh
+python3 tests/test_scan.py
+node --check luci-app-nightfall-doctor/htdocs/luci-static/resources/view/nightfall-doctor/overview.js
+msgfmt --check -o /dev/null luci-app-nightfall-doctor/po/ru/nightfall-doctor.po
+```
+
+Local tests need BusyBox, Python 3, Node.js and gettext. CI configuration is in `.github/workflows/ci.yml`. CI has not yet been run on GitHub.
+
+See [Russian overview](README.ru.md), [roadmap](docs/ROADMAP.md) and [security model](docs/SECURITY.md).
+
+License: Apache-2.0, matching the existing Nightfall OpenWrt project (proposed for this new repository).
