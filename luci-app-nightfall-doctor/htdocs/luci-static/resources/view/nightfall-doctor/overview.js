@@ -139,24 +139,31 @@ function validateReport(data) {
 var russian = {
   "A default route exists in the main routing table. This does not prove connectivity.": "В основной таблице есть маршрут по умолчанию. Это не подтверждает доступность интернета.",
   "A separate tmpfs /tmp mount could not be checked.": "Не удалось проверить отдельное монтирование /tmp как tmpfs.",
+  "Active": "Активен",
   "All checks": "Все проверки",
+  "All radios down": "Радиомодули отключены",
+  "All radios up": "Радиомодули активны",
   "All reported radios are down. Wi-Fi may be intentionally disabled; inspect wireless settings if needed.": "Все обнаруженные радиомодули неактивны. Wi-Fi может быть намеренно отключён; при необходимости проверьте настройки беспроводной сети.",
   "All reported radios are up according to netifd. Access point and client connectivity are not tested.": "По данным netifd все обнаруженные радиомодули активны. Работа точек доступа и подключение клиентов не проверены.",
   "All reported service instances are running according to procd. DNS and DHCP functionality is not established by this check.": "По данным procd все обнаруженные экземпляры службы работают. Это не подтверждает работоспособность DNS и DHCP.",
   "All reported service instances are stopped. Inspect the service and logs if it is expected to run.": "Все обнаруженные экземпляры службы остановлены. Если служба должна работать, проверьте её состояние и журнал.",
   "Attention required": "Требуется внимание",
   "Available memory": "Доступная оперативная память",
+  "Average": "Среднее",
   "Back up configuration and inspect storage/kernel errors. Do not force a writable remount before identifying the cause.": "Сохраните резервную копию настроек и изучите ошибки накопителя и ядра. Не перемонтируйте раздел на запись до выяснения причины.",
+  "Block device": "Блочное устройство",
   "CPU load or online CPU count could not be read.": "Не удалось прочитать среднюю нагрузку или число доступных ядер.",
   "CPU load per core": "Нагрузка на ядро CPU",
   "Check": "Проверка",
   "Check WAN settings and routing rules. For IPv6, first confirm that external IPv6 is actually expected; do not enable it just to clear this warning.": "Проверьте настройки WAN и правила маршрутизации. Для IPv6 сначала уточните, нужен ли выход в интернет по IPv6; не включайте его только ради устранения предупреждения.",
+  "Check details": "Подробности проверки",
   "Check physical connectivity and the intended interface configuration in Network → Interfaces.": "Проверьте физическое подключение и настройки нужного интерфейса в разделе «Сеть → Интерфейсы».",
   "Check temporary files and active services; do not delete files used by running services.": "Проверьте временные файлы и активные службы. Не удаляйте файлы, используемые работающими службами.",
   "Check the configured resolver and its reachability; compare with the ping result.": "Проверьте настроенный DNS-резолвер и его доступность; сопоставьте с результатом ping.",
   "Check the writable filesystem usage and remove only files or optional packages you know are safe to remove.": "Проверьте, чем занят записываемый раздел. Удаляйте только заведомо ненужные файлы или дополнительные пакеты.",
   "Check whether ICMP is blocked, and compare with DNS and WAN results before changing settings.": "Уточните, не блокируется ли ICMP, и сопоставьте результаты DNS и WAN перед изменением настроек.",
   "Check whether these service instances are intended to run, then inspect the system log for errors.": "Уточните, должны ли эти экземпляры службы работать, затем проверьте системный журнал на ошибки.",
+  "Close": "Закрыть",
   "Collapse category": "Свернуть категорию",
   "Completed checks": "Выполненные проверки",
   "Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall.": "Уточните, какой межсетевой экран должен использоваться, и проверьте состояние его службы. Не отключайте межсетевой экран.",
@@ -166,9 +173,11 @@ var russian = {
   "Critical": "Критично",
   "Critical issues detected": "Обнаружены критические проблемы",
   "Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.": "Заполнение таблицы conntrack относительно лимита. От 80% — предупреждение, от 95% — критично.",
+  "Current result": "Текущий результат",
   "DNS and DHCP": "DNS и DHCP",
   "DNS lookup": "Проверка DNS",
   "Details": "Подробнее",
+  "Detected": "Обнаружено",
   "Detected issues": "Обнаруженные проблемы",
   "Diagnostic result": "Результат диагностики",
   "Diagnostic summary": "Сводка диагностики",
@@ -187,6 +196,7 @@ var russian = {
   "ICMP reply received by the router from 1.1.1.1.": "Роутер получил ответ ICMP от 1.1.1.1.",
   "IPv4 default route": "Маршрут IPv4 по умолчанию",
   "IPv6 default route": "Маршрут IPv6 по умолчанию",
+  "Inactive": "Неактивен",
   "Inspect connection counts and traffic sources before changing conntrack limits.": "Проверьте число соединений и источники трафика перед изменением лимита conntrack.",
   "Inspect running processes and memory usage; avoid stopping unknown system services.": "Проверьте процессы и потребление памяти. Не останавливайте неизвестные системные службы.",
   "Issues and warnings": "Проблемы и предупреждения",
@@ -196,44 +206,69 @@ var russian = {
   "Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.": "Средняя нагрузка за минуту на одно логическое ядро. От 100% — возможна очередь задач; это не процент загрузки CPU.",
   "Local checks": "Локальная диагностика",
   "Local mode": "Локальный режим",
+  "Lookup failed": "Запрос не удался",
   "Lookup failed or timed out; inspect DNS configuration.": "DNS-запрос не удался или истекло время ожидания. Проверьте настройки DNS.",
+  "Manual scan history": "История ручных проверок",
+  "Maximum": "Макс.",
+  "Measured": "Измерено",
+  "Measurement history": "История измерений",
   "MemAvailable is not readable.": "Не удалось прочитать MemAvailable.",
   "MemAvailable. Below 16 MiB: warning; below 8 MiB: critical. Thresholds are indicative.": "MemAvailable. Менее 16 МиБ — предупреждение, менее 8 МиБ — критично. Пороги ориентировочные.",
   "MiB": "МиБ",
+  "Minimum": "Мин.",
+  "Mixed radio states": "Часть радиомодулей активна",
   "Mounted USB storage": "Подключённые USB-накопители",
+  "Name resolved": "Имя разрешено",
   "Neither apk nor opkg was detected.": "Не обнаружены ни apk, ни opkg.",
   "Network and routing": "Сеть и маршрутизация",
   "Network checks": "Сетевая диагностика",
   "Network mode": "Сетевой режим",
+  "No default route": "Нет маршрута",
   "No default route in the main table. This can be intentional with IPv6 disabled or policy routing.": "В основной таблице нет маршрута по умолчанию. Это может быть нормой при отключённом IPv6 или маршрутизации по правилам.",
   "No issues detected in completed checks": "В выполненных проверках проблем не обнаружено",
   "No issues in completed checks": "В выполненных проверках проблем не обнаружено",
   "No matching checks": "Нет проверок, соответствующих фильтру.",
+  "No measurement": "Нет измерения",
+  "No mounted USB": "Нет USB-монтирований",
   "No mounted USB sd/sr devices detected; this is optional and not a fault.": "Не обнаружено смонтированных USB-устройств sd/sr; это необязательно и не является неисправностью.",
   "No readable radio states. The device may have no Wi-Fi or use another implementation.": "Нет доступных состояний радиомодулей. Устройство может не иметь Wi-Fi или использовать другую реализацию.",
   "No readable registered service instances. This service may be absent, disabled or replaced by another implementation.": "Нет доступных зарегистрированных экземпляров службы. Она может отсутствовать, быть отключена или заменена другой реализацией.",
   "No readable supported thermal-zone temperature was found.": "Не найдено доступных поддерживаемых температурных датчиков.",
+  "No reply": "Нет ответа",
   "No successful ICMP reply. ICMP may be blocked; this alone does not establish an outage.": "Ответ ICMP не получен. ICMP может блокироваться; это не доказывает отсутствие интернета.",
+  "No time series for this check.": "Для этой проверки числовая история недоступна.",
   "No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.": "В основной таблице нет пригодного маршрута IPv6 по умолчанию. Внешний IPv6 может быть отключён или использовать отдельные таблицы; неисправность не подтверждена.",
   "Not checked": "Не проверено",
+  "Not detected": "Не обнаружено",
   "Not run yet": "Диагностика ещё не запускалась",
   "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.": "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись.",
   "OK": "Норма",
+  "Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded.": "Только числовые результаты ручных проверок (до 30). При перезагрузке страницы история очищается.",
+  "Open details": "Открыть подробности",
   "Overlay access mode": "Режим доступа Overlay",
   "Overlay storage type": "Тип накопителя Overlay",
   "Package manager": "Менеджер пакетов",
+  "Partly running": "Частично работает",
   "Public IPv4 ping": "Проверка IPv4 (ping)",
   "Read only": "Без изменения настроек",
   "Read-only diagnostics. Local checks do not contact external hosts. Network checks send a ping to 1.1.1.1 and resolve example.com from the router.": "Диагностика без изменения настроек. Локальные проверки не обращаются к внешним узлам. Сетевая проверка отправляет ping на 1.1.1.1 и разрешает example.com с роутера.",
+  "Read-only mount": "Только чтение",
+  "Read/write": "Чтение и запись",
   "Recommendation": "Рекомендация",
   "Repeat diagnostics": "Повторить диагностику",
+  "Repeat diagnostics to collect more measurements.": "Повторите диагностику, чтобы получить больше измерений.",
+  "Reply received": "Ответ получен",
   "Required probe tools or timeout utility not detected.": "Не обнаружены необходимые утилиты проверки или timeout.",
   "Review sustained load and running processes; a short spike is not proof of a fault.": "Проверьте длительную нагрузку и запущенные процессы. Краткий всплеск не доказывает неисправность.",
   "Review the check explanation before making any changes.": "Изучите пояснение к проверке перед изменением настроек.",
+  "Route present": "Маршрут есть",
+  "Route unverified": "Маршрут не подтверждён",
   "Router diagnostics": "Диагностический центр роутера",
   "Routing table could not be read.": "Не удалось прочитать таблицу маршрутизации.",
   "Run network checks to test this item.": "Запустите сетевую диагностику для этой проверки.",
+  "Running": "Работает",
   "Running diagnostics…": "Выполняется диагностика…",
+  "Samples": "Измерений",
   "Scan in progress": "Диагностика выполняется",
   "Select a diagnostic mode.": "Выберите режим диагностики.",
   "Select filter": "Фильтр результатов",
@@ -242,7 +277,10 @@ var russian = {
   "Some reported service instances are stopped. Check whether this is intentional.": "Часть обнаруженных экземпляров службы остановлена. Уточните, предусмотрено ли это настройками.",
   "Start local or network diagnostics to see results.": "Запустите локальную или сетевую диагностику, чтобы увидеть результаты.",
   "Status": "Статус",
+  "Stopped": "Остановлено",
   "System and storage": "Система и накопители",
+  "Table absent": "Таблица отсутствует",
+  "Table present": "Таблица присутствует",
   "Temporary memory filesystem": "Временная файловая система /tmp",
   "The /overlay mount is marked read-write; actual write operations were not tested.": "Раздел /overlay смонтирован для чтения и записи; пробная запись не выполнялась.",
   "The /overlay mount is read-only. Configuration changes may not persist.": "Раздел /overlay смонтирован только для чтения. Изменения настроек могут не сохраняться.",
@@ -258,19 +296,24 @@ var russian = {
   "The standard inet fw4 table is absent. Check whether Firewall4 or a custom firewall is intended.": "Стандартная таблица inet fw4 отсутствует. Уточните, используется ли Firewall4 или собственный межсетевой экран.",
   "The standard logical interface is missing or its state cannot be read. Check the interface name in Network → Interfaces.": "Стандартный логический интерфейс отсутствует или его состояние недоступно. Проверьте имя в разделе «Сеть → Интерфейсы».",
   "Thermal zones": "Температурные датчики",
+  "This session only": "Только текущая страница",
   "Total checks": "Всего проверок",
+  "UBI / MTD": "UBI / MTD",
   "USB storage mount information could not be determined reliably.": "Не удалось надёжно определить монтирования USB-накопителей.",
   "Unknown": "Неизвестно",
   "Unverified": "Неопределённые и пропущенные",
   "WAN interface": "Интерфейс WAN",
   "Warning": "Предупреждение",
+  "What this check means": "Что проверяется",
   "Wi-Fi radio state": "Состояние радиомодулей Wi-Fi",
   "Wireless": "Беспроводная сеть",
   "Writable flash": "Свободное место во флеш-памяти",
+  "apk": "apk",
   "apk executable detected; package database not checked.": "Обнаружен apk. База пакетов не проверялась.",
   "dnsmasq service (DNS/DHCP)": "Служба dnsmasq (DNS/DHCP)",
   "nft or timeout is unavailable; firewall table was not checked.": "Утилита nft или timeout недоступна; таблица межсетевого экрана не проверена.",
   "odhcpd service (DHCPv6/RA)": "Служба odhcpd (DHCPv6/RA)",
+  "opkg": "opkg",
   "opkg executable detected; package database not checked.": "Обнаружен opkg. База пакетов не проверялась.",
   "s": "с",
   "ubus executable detected; daemon health not checked.": "Обнаружена утилита ubus. Состояние службы не проверялось.",
@@ -332,12 +375,75 @@ function recommendation(c) {
     }
 }
 
+// Cards display a concise finding, not merely a generic status.
+var shortResults = {
+    overlay_rw: 'Read/write', overlay_ro: 'Read-only mount',
+    overlay_flash: 'UBI / MTD', overlay_block: 'Block device',
+    apk_present: 'apk', opkg_present: 'opkg', ubus_present: 'Detected',
+    package_manager_unknown: 'Not detected', ubus_unavailable: 'Not detected',
+    service_running: 'Running', service_stopped: 'Stopped', service_partial: 'Partly running',
+    interface_up: 'Active', interface_down: 'Inactive',
+    wireless_all_up: 'All radios up', wireless_all_down: 'All radios down', wireless_mixed: 'Mixed radio states',
+    default_present: 'Route present', default_absent: 'No default route', ipv6_default_unverified: 'Route unverified',
+    ping_reply: 'Reply received', ping_no_reply: 'No reply', dns_reply: 'Name resolved', dns_no_reply: 'Lookup failed',
+    fw4_present: 'Table present', fw4_absent: 'Table absent', usb_none: 'No mounted USB'
+};
+function formatMeasurement(code, value, tr, language) {
+    var unit = measurementUnits[code];
+    if (value === null || !unit) return '';
+    if (unit === 'kib') return (value / 1024).toFixed(1) + ' ' + tr('MiB');
+    if (unit === 'temp') return (value / 1000).toFixed(1) + ' °C';
+    if (unit === 'percent') return Math.round(value * 10) / 10 + '%';
+    if (unit === 'basis_points') return (value / 100).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    if (unit === 'count') return String(Math.round(value * 10) / 10);
+    return '';
+}
+function addSamples(history, report, timestamp) {
+    report.checks.forEach(function(c) {
+        if (c.value === null || !own(measurementUnits, c.code)) return;
+        var series = history[c.id];
+        if (!series || series.code !== c.code) series = history[c.id] = { code: c.code, points: [] };
+        series.points.push({ time: timestamp, value: c.value });
+        if (series.points.length > 30) series.points.shift();
+    });
+}
+function chartGeometry(points, width, height, padding) {
+    var values = points.map(function(p) { return p.value; });
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var first = points[0].time, last = points[points.length - 1].time;
+    // A flat series stays centered. Use actual scan time when timestamps differ.
+    return points.map(function(p, i) {
+        var x = padding + (width - 2 * padding) * (last > first ? Math.max(0, Math.min(1, (p.time - first) / (last - first))) : i / Math.max(1, points.length - 1));
+        var y = padding + (height - 2 * padding) * (max === min ? .5 : 1 - (p.value - min) / (max - min));
+        return x.toFixed(2) + ',' + y.toFixed(2);
+    }).join(' ');
+}
+function lineChart(points, small, label) {
+    var ns = 'http://www.w3.org/2000/svg', w = 640, h = small ? 52 : 180, pad = small ? 6 : 12;
+    function node(tag, attrs) {
+        var el = document.createElementNS(ns, tag);
+        Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+        return el;
+    }
+    var svg = node('svg', { viewBox: '0 0 ' + w + ' ' + h, preserveAspectRatio: 'none', 'class': small ? 'nfd-spark' : 'nfd-chart', 'aria-hidden': small ? 'true' : 'false' });
+    if (!small) {
+        svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
+        [0, .25, .5, .75, 1].forEach(function(f) {
+            var y = pad + (h - 2 * pad) * f;
+            svg.appendChild(node('line', { x1: pad, x2: w - pad, y1: y, y2: y, 'class': 'nfd-chart-grid' }));
+        });
+    }
+    svg.appendChild(node('polyline', { points: chartGeometry(points, w, h, pad), 'class': 'nfd-chart-line', 'vector-effect': 'non-scaling-stroke' }));
+    return svg;
+}
+
 return view.extend({
     handleSaveApply: null, handleSave: null, handleReset: null,
     render: function() {
         var language = initialLanguage(), report = null, filter = 'all', phase = 'idle', stamp = null;
         var lastMode = null, started = 0, elapsed = null, collapsed = Object.create(null), expanded = Object.create(null);
         var filters = ['all', 'issues', 'unverified'].concat(statusOrder);
+        var history = Object.create(null), modalTrigger = null;
         function selectFilter(next) {
             filter = filters.indexOf(next) >= 0 ? next : 'all';
             // A filter always exposes its matching categories; manual collapse remains available.
@@ -366,6 +472,11 @@ return view.extend({
         var statusOptions = statusOrder.map(function(s) { return E('option', { value: s }, ''); });
         var filterSelect = E('select', { 'data-action': 'filter', disabled: true }, [filterAll, filterIssues, filterUnverified].concat(statusOptions));
         filterSelect.value = filter;
+        var detailDialog = E('dialog', { 'class': 'nfd-detail-dialog', 'aria-label': 'Nightfall Doctor' }, []);
+        detailDialog.addEventListener('close', function() {
+            if (modalTrigger && modalTrigger.isConnected !== false && typeof modalTrigger.focus === 'function') modalTrigger.focus({ preventScroll: true });
+            modalTrigger = null;
+        });
         var root = E('div', { 'class': 'nfd', lang: language }, [
             E('link', { rel: 'stylesheet', href: L.resource('view/nightfall-doctor/dashboard.css') }),
             E('div', { 'class': 'nfd-header' }, [
@@ -380,7 +491,7 @@ return view.extend({
                 E('div', { 'class': 'nfd-actions' }, [local, network, repeat, download]),
                 E('div', { 'class': 'nfd-toolbar' }, [E('label', { 'class': 'nfd-field' }, [filterLabel, filterSelect])])
             ]),
-            result
+            result, detailDialog
         ]);
         function renderChrome() {
             root.setAttribute('lang', language);
@@ -400,6 +511,67 @@ return view.extend({
             statusOptions.forEach(function(option, i) { option.textContent = tr(statuses[statusOrder[i]]); });
             local.disabled = network.disabled = phase === 'running';
             download.disabled = filterSelect.disabled = !report || phase === 'running';
+        }
+        function resultValue(c) {
+            return formatMeasurement(c.code, c.value, tr, language) || tr(shortResults[c.code] || (c.status === 'unknown' ? 'No measurement' : statuses[c.status]));
+        }
+        function statusText(c) {
+            // A readable thermal sensor does not certify a safe temperature.
+            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : statuses[c.status]);
+        }
+        function showCheck(c, trigger) {
+            if (detailDialog.open) return;
+            modalTrigger = trigger;
+            var close = E('button', { type: 'button', 'class': 'nfd-dialog-close', 'data-modal-close': 'true', 'aria-label': tr('Close') }, '×');
+            close.addEventListener('click', function() { if (typeof detailDialog.close === 'function') detailDialog.close(); else detailDialog.removeAttribute('open'); });
+            var children = [
+                E('div', { 'class': 'nfd-dialog-head' }, [
+                    E('h3', {}, tr(labels[c.id])), close
+                ]),
+                E('div', { 'class': 'nfd-dialog-current nfd-' + c.status }, [
+                    E('div', {}, [E('span', { 'class': 'nfd-muted' }, tr('Current result')), E('strong', { 'class': 'nfd-dialog-value' }, resultValue(c))]),
+                    E('span', { 'class': 'nfd-badge nfd-' + c.status }, icons[c.status] + ' ' + statusText(c))
+                ]),
+                E('p', { 'class': 'nfd-muted nfd-dialog-time' }, tr('Last scan') + ': ' + stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US'))
+            ];
+            var series = history[c.id];
+            if (c.value !== null && series && series.code === c.code) {
+                var points = series.points, values = points.map(function(p) { return p.value; });
+                var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+                var avg = values.reduce(function(a, b) { return a + b; }, 0) / values.length;
+                var metrics = [[tr('Minimum'), formatMeasurement(c.code, min, tr, language)], [tr('Average'), formatMeasurement(c.code, avg, tr, language)], [tr('Maximum'), formatMeasurement(c.code, max, tr, language)], [tr('Samples'), String(values.length)]];
+                var historyChildren = [
+                    E('div', { 'class': 'nfd-history-heading' }, [E('h4', {}, tr('Measurement history')), E('span', { 'class': 'nfd-muted' }, tr('This session only'))]),
+                    E('div', { 'class': 'nfd-history-metrics' }, metrics.map(function(m) {
+                        return E('div', {}, [E('span', {}, m[0]), E('strong', {}, m[1])]);
+                    }))
+                ];
+                if (points.length > 1) {
+                    historyChildren.push(lineChart(points, false, tr('Manual scan history')));
+                    historyChildren.push(E('div', { 'class': 'nfd-chart-times' }, [
+                        E('span', {}, new Date(points[0].time).toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US')),
+                        E('span', {}, new Date(points[points.length - 1].time).toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US'))
+                    ]));
+                } else historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Repeat diagnostics to collect more measurements.')));
+                historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded.')));
+                children.push(E('div', { 'class': 'nfd-dialog-section', 'data-history': c.id }, historyChildren));
+            } else children.push(E('p', { 'class': 'nfd-muted' }, tr('No time series for this check.')));
+            children.push(E('div', { 'class': 'nfd-dialog-section' }, [
+                E('h4', {}, tr('What this check means')), E('p', {}, tr(messages[c.code])),
+                E('h4', {}, tr('Recommendation')), E('p', {}, tr(recommendation(c)))
+            ]));
+            detailDialog.replaceChildren.apply(detailDialog, children);
+            detailDialog.setAttribute('aria-label', tr(labels[c.id]));
+            detailDialog.setAttribute('data-modal-check', c.id);
+            // Match the active theme's text polarity, including manually selected dark themes.
+            if (typeof getComputedStyle === 'function' && detailDialog.style) {
+                var color = getComputedStyle(root).color.match(/\d+(\.\d+)?/g);
+                if (color && color.length >= 3)
+                    detailDialog.style.colorScheme = .2126 * Number(color[0]) + .7152 * Number(color[1]) + .0722 * Number(color[2]) > 140 ? 'dark' : 'light';
+            }
+            if (typeof detailDialog.showModal === 'function') detailDialog.showModal();
+            else detailDialog.setAttribute('open', '');
+            if (typeof close.focus === 'function') close.focus();
         }
         function renderIssues() {
             var issues = report.checks.filter(function(c) { return matches(c, 'issues'); }).sort(function(a, b) {
@@ -484,23 +656,21 @@ return view.extend({
                     shown += items.length;
                     var closed = !!collapsed[group.key];
                     var rows = E('div', { 'class': 'nfd-rows nfd-rows-' + items.length, 'data-group-rows': group.key }, items.map(function(c) {
-                            var unit = measurementUnits[c.code], value = '';
-                            if (c.value !== null) {
-                                if (unit === 'kib') value = (c.value / 1024).toFixed(1) + ' ' + tr('MiB');
-                                else if (unit === 'temp') value = (c.value / 1000).toFixed(1) + ' °C';
-                                else if (unit === 'percent') value = c.value + '%';
-                                else if (unit === 'basis_points') value = (c.value / 100).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
-                                else if (unit === 'count') value = String(c.value);
-                            }
+                            var value = formatMeasurement(c.code, c.value, tr, language);
                             var children = [
-                                E('div', { 'class': 'nfd-check-title' }, [
-                                    E('strong', {}, tr(labels[c.id])),
-                                    E('span', { 'class': 'nfd-badge nfd-' + c.status }, icons[c.status] + ' ' + tr(statuses[c.status]))
+                                E('span', { 'class': 'nfd-check-title' }, [
+                                    E('span', { 'class': 'nfd-check-label' }, tr(labels[c.id])),
+                                    E('span', { 'class': 'nfd-badge nfd-' + c.status }, icons[c.status] + ' ' + statusText(c))
                                 ]),
-                                E('p', {}, tr(messages[c.code]))
+                                E('strong', { 'class': value ? 'nfd-value' : 'nfd-finding' }, resultValue(c))
                             ];
-                            if (value) children.push(E('div', { 'class': 'nfd-value' }, value));
-                            return E('div', { 'class': 'nfd-check', 'data-check': c.id }, children);
+                            var series = history[c.id];
+                            if (value && series && series.code === c.code && series.points.length > 1)
+                                children.push(lineChart(series.points, true, ''));
+                            children.push(E('span', { 'class': 'nfd-card-more' }, tr('Open details') + ' ›'));
+                            var tile = E('button', { type: 'button', 'class': 'nfd-check nfd-' + c.status, 'data-check': c.id, 'aria-haspopup': 'dialog' }, children);
+                            tile.addEventListener('click', function() { showCheck(c, tile); });
+                            return tile;
                         }));
                     rows.hidden = closed;
                     var chevron = E('span', { 'class': 'nfd-chevron', 'aria-hidden': 'true' }, closed ? '▸' : '▾');
@@ -528,7 +698,7 @@ return view.extend({
             return Promise.resolve().then(scan).then(function(data) {
                 var checked = validateReport(data);
                 if (checked.active !== active) throw new Error('Unexpected diagnostic mode');
-                report = checked; stamp = new Date(); elapsed = Math.max(0, performance.now() - started); phase = 'done';
+                report = checked; stamp = new Date(); addSamples(history, checked, stamp.getTime()); elapsed = Math.max(0, performance.now() - started); phase = 'done';
                 renderResults();
             }).catch(function() {
                 report = null; stamp = null; phase = 'error';

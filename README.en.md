@@ -23,6 +23,8 @@ Responsive status cards, a coverage indicator, categorized checks and issue/unve
 
 Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
 
+Compact check tiles open a detail dialog. Numeric checks show a chart and min/mean/max of up to 30 manual measurements in the current page; no persistent history or background collector is introduced. Non-numeric checks show findings and explanations instead of artificial graphs.
+
 ## Development test on a router
 
 Do not install over an existing packaged copy. Copy the extracted project directory to `/tmp` on a test OpenWrt router via SCP. Run as root inside the directory:

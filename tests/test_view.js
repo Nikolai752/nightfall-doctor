@@ -79,6 +79,7 @@ function element(tag, attrs, children) {
     return {
         tag, attrs, children: (Array.isArray(children) ? children : children === undefined ? [] : [children]).map(c => c === null ? 'null' : c),
         disabled: !!attrs.disabled, events: {}, textContent: '', value: attrs.value,
+        open: false, showModal() { this.open = true; }, close() { this.open = false; if (this.events.close) this.events.close(); }, focus() { this.focused = true; },
         appendChild(child) { this.children.push(child); return child; },
         replaceChildren(...nodes) { this.children = nodes; this.textContent = ''; },
         setAttribute(name, value) { this.attrs[name] = value; },
@@ -98,12 +99,12 @@ function textOf(node) {
 }
 async function testRender() {
     let calls = [], invalid = false, wrongMode = false;
-    const rendered = new Function('_', 'rpc', 'view', 'E', 'L', source)(
+    const rendered = new Function('_', 'rpc', 'view', 'E', 'L', 'document', source)(
         x => x, { declare: ({method}) => async () => {
             calls.push(method);
             if (invalid) throw new Error('RPC failed');
             return method === 'scan_network' && !wrongMode ? active : report;
-        } }, { extend: x => x }, element, { resource: p => '/res/' + p }
+        } }, { extend: x => x }, element, { resource: p => '/res/' + p }, { createElementNS: (ns, tag) => element(tag, {}, []) }
     ).render();
     const action = name => findAll(rendered, n => n.attrs['data-action'] === name)[0];
     const checks = () => findAll(rendered, n => !!n.attrs['data-check']);
@@ -132,6 +133,23 @@ async function testRender() {
     assert.ok(textOf(rendered).includes('55.0 °C'));
     assert.ok(textOf(rendered).includes('25%'));
     assert.ok(textOf(rendered).includes('0,83%'));
+    const modal = findAll(rendered, n => n.tag === 'dialog')[0];
+    const tile = id => checks().find(n => n.attrs['data-check'] === id);
+    assert.equal(tile('memory').tag, 'button');
+    assert.ok(!textOf(tile('memory')).includes('MemAvailable'));
+    tile('memory').click();
+    assert.equal(modal.open, true);
+    assert.equal(modal.attrs['data-modal-check'], 'memory');
+    assert.ok(textOf(modal).includes('MemAvailable'));
+    assert.ok(textOf(modal).includes('Повторите диагностику'));
+    assert.equal(findAll(modal, n => n.tag === 'polyline').length, 0);
+    findAll(modal, n => n.attrs['data-modal-close'])[0].click();
+    assert.equal(modal.open, false);
+    assert.equal(tile('memory').focused, true);
+    tile('packages').click();
+    assert.ok(textOf(modal).includes('apk'));
+    assert.equal(findAll(modal, n => n.attrs['data-history']).length, 0);
+    findAll(modal, n => n.attrs['data-modal-close'])[0].click();
     assert.ok(!textOf(rendered).includes('null'), 'LuCI E() stringifies null children');
     assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 16);
     assert.equal(health().attrs['data-health'], 'warning');
@@ -183,6 +201,12 @@ async function testRender() {
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network', 'scan_network']);
     assert.equal(download.disabled, false);
+    assert.ok(findAll(tile('memory'), n => n.tag === 'polyline').length === 1);
+    tile('memory').click();
+    assert.equal(modal.open, true);
+    assert.equal(findAll(modal, n => n.tag === 'polyline').length, 1);
+    assert.ok(textOf(modal).includes('Samples'));
+    findAll(modal, n => n.attrs['data-modal-close'])[0].click();
     wrongMode = true;
     network.click();
     await new Promise(resolve => setImmediate(resolve));
@@ -198,7 +222,7 @@ async function testRender() {
 }
 testRender().catch(error => { console.error(error); process.exitCode = 1; });
 
-const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
+const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian, addSamples, chartGeometry };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
 const helpers = getHelpers({ declare: () => () => {} }, {});
 const allIds = helpers.groups.flatMap(g => g.ids);
 assert.equal(new Set(allIds).size, Object.keys(helpers.rules).length);
@@ -210,3 +234,11 @@ full.checks[0].status = 'unknown';
 assert.equal(helpers.summarize(full).state, 'unknown');
 full.checks[1].status = 'critical';
 assert.equal(helpers.summarize(full).state, 'critical');
+
+const history = Object.create(null);
+for (let i=0;i<35;i++) helpers.addSamples(history, report, i*1000);
+assert.equal(history.memory.points.length, 30);
+assert.equal(history.memory.points[0].time, 5000);
+assert.equal(history.route6, undefined);
+assert.equal(helpers.chartGeometry([{time:0,value:1},{time:10,value:1}],100,50,5), '5.00,25.00 95.00,25.00');
+assert.equal(helpers.chartGeometry([{time:0,value:1},{time:10,value:2}],100,50,5), '5.00,45.00 95.00,5.00');

@@ -435,3 +435,132 @@ msgstr "Не удалось надёжно определить монтиров
 
 msgid "No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established."
 msgstr "В основной таблице нет пригодного маршрута IPv6 по умолчанию. Внешний IPv6 может быть отключён или использовать отдельные таблицы; неисправность не подтверждена."
+
+msgid "Check details"
+msgstr "Подробности проверки"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Current result"
+msgstr "Текущий результат"
+
+msgid "What this check means"
+msgstr "Что проверяется"
+
+msgid "Measured"
+msgstr "Измерено"
+
+msgid "Measurement history"
+msgstr "История измерений"
+
+msgid "This session only"
+msgstr "Только текущая страница"
+
+msgid "Repeat diagnostics to collect more measurements."
+msgstr "Повторите диагностику, чтобы получить больше измерений."
+
+msgid "Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded."
+msgstr "Только числовые результаты ручных проверок (до 30). При перезагрузке страницы история очищается."
+
+msgid "Minimum"
+msgstr "Мин."
+
+msgid "Average"
+msgstr "Среднее"
+
+msgid "Maximum"
+msgstr "Макс."
+
+msgid "Samples"
+msgstr "Измерений"
+
+msgid "No time series for this check."
+msgstr "Для этой проверки числовая история недоступна."
+
+msgid "Open details"
+msgstr "Открыть подробности"
+
+msgid "Read/write"
+msgstr "Чтение и запись"
+
+msgid "Read-only mount"
+msgstr "Только чтение"
+
+msgid "UBI / MTD"
+msgstr "UBI / MTD"
+
+msgid "Block device"
+msgstr "Блочное устройство"
+
+msgid "Detected"
+msgstr "Обнаружено"
+
+msgid "Not detected"
+msgstr "Не обнаружено"
+
+msgid "Running"
+msgstr "Работает"
+
+msgid "Stopped"
+msgstr "Остановлено"
+
+msgid "Partly running"
+msgstr "Частично работает"
+
+msgid "Active"
+msgstr "Активен"
+
+msgid "Inactive"
+msgstr "Неактивен"
+
+msgid "All radios up"
+msgstr "Радиомодули активны"
+
+msgid "All radios down"
+msgstr "Радиомодули отключены"
+
+msgid "Mixed radio states"
+msgstr "Часть радиомодулей активна"
+
+msgid "Route present"
+msgstr "Маршрут есть"
+
+msgid "No default route"
+msgstr "Нет маршрута"
+
+msgid "Route unverified"
+msgstr "Маршрут не подтверждён"
+
+msgid "Reply received"
+msgstr "Ответ получен"
+
+msgid "No reply"
+msgstr "Нет ответа"
+
+msgid "Name resolved"
+msgstr "Имя разрешено"
+
+msgid "Lookup failed"
+msgstr "Запрос не удался"
+
+msgid "Table present"
+msgstr "Таблица присутствует"
+
+msgid "Table absent"
+msgstr "Таблица отсутствует"
+
+msgid "No mounted USB"
+msgstr "Нет USB-монтирований"
+
+msgid "apk"
+msgstr "apk"
+
+msgid "opkg"
+msgstr "opkg"
+
+msgid "No measurement"
+msgstr "Нет измерения"
+
+msgid "Manual scan history"
+msgstr "История ручных проверок"
