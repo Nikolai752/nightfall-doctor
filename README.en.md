@@ -2,7 +2,7 @@
 
 **Read-only, self-hosted OpenWrt diagnostics.** A standalone companion to Nightfall, with no theme dependency, cloud service or background daemon.
 
-Status: `0.1.0` release candidate, not yet published. Russian-first UI with English language selector. Manual OpenWrt 25.12.6 diagnostics and SDK APK/IPK builds have been verified; on-device package installation and Safari validation are pending.
+Status: `0.1.0` release candidate, not yet published. Russian-first UI with English language selector. OpenWrt 25.12.6 diagnostics, APK installation/removal/reinstallation, and SDK APK/IPK builds have been verified. The tester confirmed the mobile interface and default LuCI theme look good; native IPK installation on 24.10 and browser-specific history restoration remain pending.
 
 ## What works in the prototype
 
@@ -60,7 +60,7 @@ An absent usable IPv6 default route in the main table is reported as unknown, no
 
 ## Experimental expanded build
 
-37 checks in nine groups: USB mount aggregates, external USB overlay indication, inode/swap, three-packet ICMP RTT/loss, log error counts, optional WireGuard/Steer/Podkop/OpenVPN detection and Collector freshness. These are bounded, read-only indications, not filesystem repair, tunnel reachability, handshake or route verification. Raw logs and identifiers are not exported. Collector latency history is explicitly requested and kept separate from Doctor manual probes. The interactive chart has an axis, cursor and keyboard/touch range selector. Opt-in browser history retains at most 30 validated reports across reloads; no router-side persistence, automatic polling or cross-device synchronization. Chromium fixture tests cover 1440/390/320 px; real LuCI/Safari validation is pending.
+37 checks in nine groups: USB mount aggregates, external USB overlay indication, inode/swap, three-packet ICMP RTT/loss, log error counts, optional WireGuard/Steer/Podkop/OpenVPN detection and Collector freshness. These are bounded, read-only indications, not filesystem repair, tunnel reachability, handshake or route verification. Raw logs and identifiers are not exported. Collector latency history is explicitly requested and kept separate from Doctor manual probes. The interactive chart has an axis, cursor and keyboard/touch range selector. Opt-in browser history retains at most 30 validated reports across reloads; no router-side persistence, automatic polling or cross-device synchronization. Chromium fixture tests cover 1440/390/320 px; real LuCI mobile/default-theme visual validation passed; exact browser version and history restoration remain to be verified.
 
 Release readiness: [checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), [SDK package CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/packages.yml). UBIFS without a usable inode capacity is not applicable; the fixed log breakdown does not expose raw messages.
 

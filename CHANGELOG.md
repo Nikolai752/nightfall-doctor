@@ -23,7 +23,7 @@
 #### Ограничения
 - Не изменяет настройки и не запускает фоновый сборщик.
 - VPN, наличие маршрутов и служб — диагностические признаки, а не гарантия фактической доступности.
-- Пакеты, Safari и дополнительные платформы требуют испытаний перед выпуском.
+- APK испытан на OpenWrt 25.12.6; IPK собран для 24.10.7, аппаратное испытание IPK ещё предстоит.
 
 ---
 
@@ -48,4 +48,4 @@
 #### Limitations
 - Does not change router settings or run a background collector.
 - VPN, routes and service status are diagnostic indicators, not guarantees of end-to-end connectivity.
-- Packages, Safari and additional platforms still require validation before release.
+- APK tested on OpenWrt 25.12.6; IPK built for 24.10.7 but native IPK testing is still pending.
