@@ -141,3 +141,68 @@ check_firewall() {
         emit firewall warning fw4_absent
     fi
 }
+
+
+# Aggregate only booleans. A missing/malformed field is not a stopped service.
+# 0 = all true, 1 = all false, 2 = mixed, 3 = unknown.
+boolean_state() {
+    printf '%s\n' "$1" | awk '
+        $0=="true" || $0=="1" { yes++; next }
+        $0=="false" || $0=="0" { no++; next }
+        { invalid++ }
+        END {
+            if (invalid || !(yes+no)) exit 3
+            if (yes && no) exit 2
+            if (yes) exit 0
+            exit 1
+        }'
+}
+
+check_services() {
+    local service reply states outcome
+    for service in dnsmasq odhcpd; do
+        if ! command -v ubus >/dev/null 2>&1 || ! command -v jsonfilter >/dev/null 2>&1; then
+            emit "$service" unknown service_tools_unavailable
+            continue
+        fi
+        if ! reply=$(ubus -t 2 call service list "{\"name\":\"$service\"}" 2>/dev/null); then
+            emit "$service" unknown service_unavailable
+            continue
+        fi
+        if ! states=$(printf '%s\n' "$reply" | jsonfilter -e "@.$service.instances[*].running" 2>/dev/null); then
+            emit "$service" unknown service_unavailable
+            continue
+        fi
+        outcome=0
+        boolean_state "$states" || outcome=$?
+        case "$outcome" in
+            0) emit "$service" ok service_running ;;
+            1) emit "$service" warning service_stopped ;;
+            2) emit "$service" warning service_partial ;;
+            *) emit "$service" unknown service_unavailable ;;
+        esac
+    done
+}
+
+# netifd reports radio setup, not AP beaconing or client connectivity.
+# Do not assume a down radio is a fault: it may be deliberately disabled.
+check_wireless() {
+    local reply states outcome
+    if ! command -v ubus >/dev/null 2>&1 || ! command -v jsonfilter >/dev/null 2>&1; then
+        emit wireless unknown wireless_tools_unavailable
+        return
+    fi
+    if ! reply=$(ubus -t 2 call network.wireless status 2>/dev/null) ||
+       ! states=$(printf '%s\n' "$reply" | jsonfilter -e '@[*].up' 2>/dev/null); then
+        emit wireless unknown wireless_unavailable
+        return
+    fi
+    outcome=0
+    boolean_state "$states" || outcome=$?
+    case "$outcome" in
+        0) emit wireless ok wireless_all_up ;;
+        1) emit wireless unknown wireless_all_down ;;
+        2) emit wireless unknown wireless_mixed ;;
+        *) emit wireless unknown wireless_unavailable ;;
+    esac
+}

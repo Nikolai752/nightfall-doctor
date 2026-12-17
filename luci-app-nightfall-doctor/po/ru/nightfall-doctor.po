@@ -168,3 +168,42 @@ msgstr "Стандартная таблица inet fw4 существует. П�
 
 msgid "The standard inet fw4 table is absent. Check whether Firewall4 or a custom firewall is intended."
 msgstr "Стандартная таблица inet fw4 отсутствует. Уточните, используется ли Firewall4 или собственный межсетевой экран."
+
+msgid "dnsmasq service (DNS/DHCP)"
+msgstr "Служба dnsmasq (DNS/DHCP)"
+
+msgid "odhcpd service (DHCPv6/RA)"
+msgstr "Служба odhcpd (DHCPv6/RA)"
+
+msgid "Wi-Fi radio state"
+msgstr "Состояние радиомодулей Wi-Fi"
+
+msgid "ubus or jsonfilter is unavailable; service state was not checked."
+msgstr "Утилита ubus или jsonfilter недоступна; состояние службы не проверено."
+
+msgid "No readable registered service instances. This service may be absent, disabled or replaced by another implementation."
+msgstr "Нет доступных зарегистрированных экземпляров службы. Она может отсутствовать, быть отключена или заменена другой реализацией."
+
+msgid "All reported service instances are running according to procd. DNS and DHCP functionality is not established by this check."
+msgstr "По данным procd все обнаруженные экземпляры службы работают. Это не подтверждает работоспособность DNS и DHCP."
+
+msgid "All reported service instances are stopped. Inspect the service and logs if it is expected to run."
+msgstr "Все обнаруженные экземпляры службы остановлены. Если служба должна работать, проверьте её состояние и журнал."
+
+msgid "Some reported service instances are stopped. Check whether this is intentional."
+msgstr "Часть обнаруженных экземпляров службы остановлена. Уточните, предусмотрено ли это настройками."
+
+msgid "ubus or jsonfilter is unavailable; radio state was not checked."
+msgstr "Утилита ubus или jsonfilter недоступна; состояние радиомодулей не проверено."
+
+msgid "No readable radio states. The device may have no Wi-Fi or use another implementation."
+msgstr "Нет доступных состояний радиомодулей. Устройство может не иметь Wi-Fi или использовать другую реализацию."
+
+msgid "All reported radios are up according to netifd. Access point and client connectivity are not tested."
+msgstr "По данным netifd все обнаруженные радиомодули активны. Работа точек доступа и подключение клиентов не проверены."
+
+msgid "All reported radios are down. Wi-Fi may be intentionally disabled; inspect wireless settings if needed."
+msgstr "Все обнаруженные радиомодули неактивны. Wi-Fi может быть намеренно отключён; при необходимости проверьте настройки беспроводной сети."
+
+msgid "Some reported radios are up and others are down. Check whether this matches your configuration."
+msgstr "Часть обнаруженных радиомодулей активна, часть неактивна. Уточните, соответствует ли это настройкам."
