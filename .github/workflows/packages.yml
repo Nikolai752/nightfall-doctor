@@ -42,12 +42,36 @@ jobs:
       - name: Build LuCI package
         run: |
           cd "$RUNNER_TEMP/sdk"
+          # Register the application as a local feed before package metadata is generated.
+          mkdir -p "$RUNNER_TEMP/nightfall-feed"
+          cp -a "$GITHUB_WORKSPACE/luci-app-nightfall-doctor" "$RUNNER_TEMP/nightfall-feed/"
+          if [ ! -f feeds.conf ]; then cp feeds.conf.default feeds.conf; fi
+          printf '\nsrc-link nightfall %s\n' "$RUNNER_TEMP/nightfall-feed" >> feeds.conf
           ./scripts/feeds update -a
-          ./scripts/feeds install -a
-          cp -a "$GITHUB_WORKSPACE/luci-app-nightfall-doctor" package/
+          ./scripts/feeds install -p nightfall luci-app-nightfall-doctor
+          test -f package/feeds/nightfall/luci-app-nightfall-doctor/Makefile
+          # The SDK carries pre-generated package metadata. Rescan after adding the feed.
+          rm -rf tmp
           printf '%s\n' 'CONFIG_PACKAGE_luci-app-nightfall-doctor=m' > .config
           make defconfig
-          make -j2 package/luci-app-nightfall-doctor/compile V=s
+          grep -Eq '^CONFIG_PACKAGE_luci-app-nightfall-doctor=[my]
+      - name: Collect package and checksum
+        env:
+          FORMAT: ${{ matrix.format }}
+        run: |
+          mkdir -p dist
+          find "$RUNNER_TEMP/sdk/bin/packages" -type f -name "luci-app-nightfall-doctor_*.$FORMAT" -exec cp {} dist/ \;
+          # APK filenames may use a hyphen instead of an underscore.
+          find "$RUNNER_TEMP/sdk/bin/packages" -type f -name "luci-app-nightfall-doctor-*.$FORMAT" -exec cp {} dist/ \;
+          test "$(find dist -maxdepth 1 -name "*.$FORMAT" | wc -l)" -eq 1
+          (cd dist && sha256sum *."$FORMAT" > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightfall-doctor-${{ matrix.release }}-${{ matrix.format }}
+          path: dist/
+          if-no-files-found: error
+ .config
+          make -j2 package/feeds/nightfall/luci-app-nightfall-doctor/compile V=s
       - name: Collect package and checksum
         env:
           FORMAT: ${{ matrix.format }}
