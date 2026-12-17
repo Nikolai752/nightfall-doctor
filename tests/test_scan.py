@@ -19,16 +19,33 @@ class ScanTest(unittest.TestCase):
         self.busybox = shutil.which('busybox')
         if not self.busybox:
             self.fail('BusyBox is required')
-        for app in ('awk',):
+        for app in ('awk', 'readlink'):
             (self.bin / app).symlink_to(self.busybox)
         self.mounts = self.base / 'mounts'
         self.memory = self.base / 'meminfo'
         self.mounts.write_text('/dev/test /overlay ext4 rw 0 0\n')
         self.memory.write_text('MemAvailable: 65536 kB\n')
+        self.proc = self.base / 'proc'
+        self.proc.mkdir()
+        (self.proc / 'stat').write_text('cpu 1 2 3\ncpu0 1 2 3\ncpu1 1 2 3\n')
+        (self.proc / 'loadavg').write_text('0.50 0.30 0.10 1/10 1\n')
+        self.ct = self.proc / 'netfilter'
+        self.ct.mkdir()
+        (self.ct / 'nf_conntrack_count').write_text('20\n')
+        (self.ct / 'nf_conntrack_max').write_text('100\n')
+        self.sys = self.base / 'sys'
+        self.thermal = self.sys / 'class/thermal/thermal_zone0'
+        self.thermal.mkdir(parents=True)
+        (self.thermal / 'temp').write_text('55000\n')
+        self.block = self.sys / 'class/block'
+        self.block.mkdir(parents=True)
+        self.mounts.write_text('/dev/test /overlay ext4 rw 0 0\nnone /tmp tmpfs rw 0 0\n')
         self.script = self.base / 'scan'
         self.checks_file = self.base / 'checks'
         self.checks_file.write_text((LIB / 'nightfall-doctor-checks').read_text()
-            .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory)))
+            .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory))
+            .replace('/proc/stat', str(self.proc / 'stat')).replace('/proc/loadavg', str(self.proc / 'loadavg'))
+            .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/sys/class/', str(self.sys / 'class') + '/'))
         # Only test copies are rewritten; no production environment overrides.
         self.script.write_text((LIB / 'nightfall-doctor').read_text()
             .replace('PATH=/usr/sbin:/usr/bin:/sbin:/bin', 'PATH=' + str(self.bin))
@@ -53,9 +70,9 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(len(result['checks']), 14)
+        self.assertEqual(len(result['checks']), 21)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 14)
+        self.assertEqual(len(checks), 21)
         return result, checks
 
     def test_local(self):
@@ -74,6 +91,13 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['dnsmasq']['code'], 'service_running')
         self.assertEqual(c['odhcpd']['code'], 'service_stopped')
         self.assertEqual(c['wireless']['code'], 'wireless_mixed')
+        self.assertEqual(c['load']['value'], 25)
+        self.assertEqual(c['temperature']['value'], 55000)
+        self.assertEqual(c['conntrack']['value'], 20)
+        self.assertEqual(c['tmp']['value'], 8000)
+        self.assertEqual(c['overlay_mode']['code'], 'overlay_rw')
+        self.assertEqual(c['overlay_backing']['status'], 'unknown')
+        self.assertEqual(c['usb']['code'], 'usb_none')
         self.assertFalse((self.base / 'calls').exists())
 
     def test_active(self):
@@ -161,6 +185,34 @@ class ScanTest(unittest.TestCase):
         _, c = self.scan()
         self.assertEqual(c['dnsmasq']['code'], 'service_tools_unavailable')
         self.assertEqual(c['wireless']['code'], 'wireless_tools_unavailable')
+
+    def test_system_storage_thresholds_and_usb(self):
+        (self.proc / 'loadavg').write_text('2.50 0.30 0.10 1/10 1\n')
+        (self.ct / 'nf_conntrack_count').write_text('96\n')
+        self.mounts.write_text('/dev/sda1 /overlay ext4 ro 0 0\n/dev/sda1 /mnt/SECRET ext4 rw 0 0\nnone /tmp tmpfs rw 0 0\n')
+        target = self.sys / 'devices/usb1/1-1/block/sda/sda1'
+        target.mkdir(parents=True)
+        (self.block / 'sda1').symlink_to(target)
+        _, c = self.scan()
+        self.assertEqual(c['load']['status'], 'warning')
+        self.assertEqual(c['load']['value'], 125)
+        self.assertEqual(c['conntrack']['status'], 'critical')
+        self.assertEqual(c['overlay_mode']['status'], 'critical')
+        self.assertEqual(c['overlay_backing']['code'], 'overlay_block')
+        self.assertEqual(c['usb']['value'], 2)
+        (self.ct / 'nf_conntrack_count').write_text('80\n')
+        _, c = self.scan()
+        self.assertEqual(c['conntrack']['status'], 'warning')
+
+    def test_system_missing_and_invalid_values(self):
+        (self.proc / 'loadavg').write_text('SECRET\n')
+        (self.ct / 'nf_conntrack_max').write_text('0\n')
+        (self.thermal / 'temp').write_text('99999999\n')
+        self.mounts.write_text('/dev/sda1 /mnt/SECRET ext4 rw 0 0\n')
+        _, c = self.scan()
+        for key in ('load', 'temperature', 'conntrack', 'tmp', 'overlay_mode', 'overlay_backing', 'usb'):
+            self.assertEqual(c[key]['status'], 'unknown', key)
+            self.assertIsNone(c[key]['value'])
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')

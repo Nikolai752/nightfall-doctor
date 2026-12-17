@@ -22,11 +22,18 @@ const report = {
         { id: 'firewall', status: 'warning', code: 'fw4_absent', value: null },
         { id: 'dnsmasq', status: 'ok', code: 'service_running', value: null },
         { id: 'odhcpd', status: 'unknown', code: 'service_unavailable', value: null },
-        { id: 'wireless', status: 'unknown', code: 'wireless_mixed', value: null }
+        { id: 'wireless', status: 'unknown', code: 'wireless_mixed', value: null },
+        { id: 'load', status: 'ok', code: 'load_per_cpu', value: 25 },
+        { id: 'temperature', status: 'ok', code: 'thermal_millidegrees', value: 55000 },
+        { id: 'conntrack', status: 'ok', code: 'conntrack_percent', value: 20 },
+        { id: 'tmp', status: 'ok', code: 'tmp_kib', value: 8000 },
+        { id: 'overlay_mode', status: 'ok', code: 'overlay_rw', value: null },
+        { id: 'overlay_backing', status: 'ok', code: 'overlay_flash', value: null },
+        { id: 'usb', status: 'ok', code: 'usb_mount_count', value: 1 }
     ]
 };
 const sanitized = validate(report);
-assert.equal(sanitized.checks.length, 14);
+assert.equal(sanitized.checks.length, 21);
 assert.equal(sanitized.checks[5].value, null);
 assert.ok(!JSON.stringify(sanitized).includes('SECRET'));
 for (const mutate of [
@@ -46,7 +53,10 @@ for (const mutate of [
     r => { r.checks[8].code = 'fw4_present'; },
     r => { r.checks[10].value = 1; },
     r => { r.checks[11].code = 'wireless_all_up'; },
-    r => { r.checks[13].status = 'ok'; }
+    r => { r.checks[13].status = 'ok'; },
+    r => { r.checks[16].value = 101; },
+    r => { r.checks[15].value = 200001; },
+    r => { r.checks[20].value = 0; }
 ]) {
     const input = JSON.parse(JSON.stringify(report));
     mutate(input);
@@ -57,7 +67,7 @@ active.active = true;
 active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null };
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
 assert.equal(validate(active).active, true);
-console.log('Report contract tests passed (valid, active, redacted, 17 invalid cases)');
+console.log('Report contract tests passed (valid, active, redacted, 20 invalid cases)');
 
 
 
@@ -114,10 +124,12 @@ async function testRender() {
     assert.equal(download.disabled, false);
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
-    assert.equal(checks().length, 14);
-    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 2);
+    assert.equal(checks().length, 21);
+    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 7);
+    assert.ok(textOf(rendered).includes('55.0 °C'));
+    assert.ok(textOf(rendered).includes('25%'));
     assert.ok(!textOf(rendered).includes('null'), 'LuCI E() stringifies null children');
-    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 9);
+    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 16);
     assert.equal(health().attrs['data-health'], 'warning');
     assert.ok(!textOf(rendered).includes('SECRET'));
     assert.equal(action('repeat').disabled, false);
@@ -144,11 +156,11 @@ async function testRender() {
     assert.equal(filter.value, 'warning');
     assert.equal(card('warning').attrs['aria-pressed'], 'true');
     card('warning').click();
-    assert.equal(checks().length, 14);
+    assert.equal(checks().length, 21);
     card('critical').click();
     assert.equal(checks().length, 0);
     card('critical').click();
-    assert.equal(checks().length, 14);
+    assert.equal(checks().length, 21);
     filter.change('issues');
     assert.equal(checks().length, 2);
     filter.change('unverified');
@@ -161,7 +173,7 @@ async function testRender() {
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
-    assert.equal(checks().length, 14);
+    assert.equal(checks().length, 21);
     assert.equal(download.disabled, false);
     action('repeat').click();
     await new Promise(resolve => setImmediate(resolve));

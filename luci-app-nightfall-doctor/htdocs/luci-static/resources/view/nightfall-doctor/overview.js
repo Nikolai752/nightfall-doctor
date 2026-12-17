@@ -7,6 +7,13 @@ var localScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan' })
 var networkScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan_network' });
 
 var labels = {
+    load: 'CPU load per core',
+    temperature: 'Thermal zones',
+    conntrack: 'Connection tracking table',
+    tmp: 'Temporary memory filesystem',
+    overlay_mode: 'Overlay access mode',
+    overlay_backing: 'Overlay storage type',
+    usb: 'Mounted USB storage',
     dnsmasq: 'dnsmasq service (DNS/DHCP)', odhcpd: 'odhcpd service (DHCPv6/RA)', wireless: 'Wi-Fi radio state',
     storage: 'Writable flash', memory: 'Available memory',
     route4: 'IPv4 default route', route6: 'IPv6 default route',
@@ -19,6 +26,23 @@ var statuses = {
     unknown: 'Unknown', skipped: 'Not checked'
 };
 var messages = {
+    load_per_cpu: 'Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.',
+    load_unavailable: 'CPU load or online CPU count could not be read.',
+    thermal_millidegrees: 'Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made.',
+    thermal_unavailable: 'No readable supported thermal-zone temperature was found.',
+    conntrack_percent: 'Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.',
+    conntrack_unavailable: 'Connection tracking counters are unavailable or invalid.',
+    tmp_kib: 'Free space on /tmp when mounted as tmpfs. Below 5 MiB: warning; below 2 MiB: critical.',
+    tmp_unavailable: 'A separate tmpfs /tmp mount could not be checked.',
+    overlay_rw: 'The /overlay mount is marked read-write; actual write operations were not tested.',
+    overlay_ro: 'The /overlay mount is read-only. Configuration changes may not persist.',
+    overlay_mode_unknown: 'The /overlay mount mode could not be determined.',
+    overlay_block: 'The overlay source is a block device. This is not sufficient to establish extroot.',
+    overlay_flash: 'The overlay source uses a UBI or MTD device.',
+    overlay_backing_unknown: 'The overlay source is missing or not recognized.',
+    usb_mount_count: 'Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.',
+    usb_none: 'No mounted USB sd/sr devices detected; this is optional and not a fault.',
+    usb_unavailable: 'USB storage mount information could not be determined reliably.',
     service_tools_unavailable: 'ubus or jsonfilter is unavailable; service state was not checked.',
     service_unavailable: 'No readable registered service instances. This service may be absent, disabled or replaced by another implementation.',
     service_running: 'All reported service instances are running according to procd. DNS and DHCP functionality is not established by this check.',
@@ -63,6 +87,13 @@ var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 var interfaceRules = { interface_up: ['ok'], interface_down: ['warning'], interface_unavailable: ['unknown'], interface_tools_unavailable: ['unknown'] };
 var serviceRules = { service_running: ['ok'], service_stopped: ['warning'], service_partial: ['warning'], service_unavailable: ['unknown'], service_tools_unavailable: ['unknown'] };
 var rules = {
+    load: { load_per_cpu: ["ok","warning"], load_unavailable: ["unknown"] },
+    temperature: { thermal_millidegrees: ["ok"], thermal_unavailable: ["unknown"] },
+    conntrack: { conntrack_percent: ["ok","warning","critical"], conntrack_unavailable: ["unknown"] },
+    tmp: { tmp_kib: ["ok","warning","critical"], tmp_unavailable: ["unknown"] },
+    overlay_mode: { overlay_rw: ["ok"], overlay_ro: ["critical"], overlay_mode_unknown: ["unknown"] },
+    overlay_backing: { overlay_block: ["ok"], overlay_flash: ["ok"], overlay_backing_unknown: ["unknown"] },
+    usb: { usb_mount_count: ["ok"], usb_none: ["skipped"], usb_unavailable: ["unknown"] },
     dnsmasq: serviceRules, odhcpd: serviceRules,
     wireless: { wireless_all_up: ['ok'], wireless_all_down: ['unknown'], wireless_mixed: ['unknown'], wireless_unavailable: ['unknown'], wireless_tools_unavailable: ['unknown'] },
     wan: interfaceRules, lan: interfaceRules,
@@ -76,6 +107,7 @@ var rules = {
     ping: { ping_reply: ['ok'], ping_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] },
     dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
 };
+var measurementUnits = { overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', tmp_kib: 'kib', usb_mount_count: 'count' };
 function validateReport(data) {
     if (!data || data.schema !== 1 || data.version !== '0.1.0-dev' || typeof data.active !== 'boolean' ||
         !Array.isArray(data.checks) || data.checks.length !== Object.keys(rules).length)
@@ -86,12 +118,14 @@ function validateReport(data) {
             rules[c.id][c.code].indexOf(c.status) < 0)
             throw new Error('Invalid diagnostic check');
         seen.add(c.id);
-        var measured = c.code === 'overlay_kib' || c.code === 'memory_kib';
+        var measured = own(measurementUnits, c.code);
         // Some ubus JSON bridges omit unspecified fields; normalize only an absent
         // value of a non-measurement. Never pass arbitrary RPC fields to export.
         if (measured ? (!Number.isSafeInteger(c.value) || c.value < 0 || c.value > 9999999999) :
             (c.value != null))
             throw new Error('Invalid diagnostic measurement');
+        if ((c.code === 'conntrack_percent' && c.value > 100) || (c.code === 'thermal_millidegrees' && c.value > 200000) || (c.code === 'usb_mount_count' && c.value < 1))
+            throw new Error('Invalid diagnostic measurement range');
         if ((c.id === 'ping' || c.id === 'dns') && ((c.status === 'skipped') === data.active))
             throw new Error('Inconsistent diagnostic mode');
         return { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
@@ -102,6 +136,7 @@ function validateReport(data) {
 // Built-in locale for the manual installer; verified against the PO in CI.
 var russian = {
   "A default route exists in the main routing table. This does not prove connectivity.": "В основной таблице есть маршрут по умолчанию. Это не подтверждает доступность интернета.",
+  "A separate tmpfs /tmp mount could not be checked.": "Не удалось проверить отдельное монтирование /tmp как tmpfs.",
   "All checks": "Все проверки",
   "All reported radios are down. Wi-Fi may be intentionally disabled; inspect wireless settings if needed.": "Все обнаруженные радиомодули неактивны. Wi-Fi может быть намеренно отключён; при необходимости проверьте настройки беспроводной сети.",
   "All reported radios are up according to netifd. Access point and client connectivity are not tested.": "По данным netifd все обнаруженные радиомодули активны. Работа точек доступа и подключение клиентов не проверены.",
@@ -109,9 +144,13 @@ var russian = {
   "All reported service instances are stopped. Inspect the service and logs if it is expected to run.": "Все обнаруженные экземпляры службы остановлены. Если служба должна работать, проверьте её состояние и журнал.",
   "Attention required": "Требуется внимание",
   "Available memory": "Доступная оперативная память",
+  "Back up configuration and inspect storage/kernel errors. Do not force a writable remount before identifying the cause.": "Сохраните резервную копию настроек и изучите ошибки накопителя и ядра. Не перемонтируйте раздел на запись до выяснения причины.",
+  "CPU load or online CPU count could not be read.": "Не удалось прочитать среднюю нагрузку или число доступных ядер.",
+  "CPU load per core": "Нагрузка на ядро CPU",
   "Check": "Проверка",
   "Check WAN settings and routing rules. For IPv6, first confirm that external IPv6 is actually expected; do not enable it just to clear this warning.": "Проверьте настройки WAN и правила маршрутизации. Для IPv6 сначала уточните, нужен ли выход в интернет по IPv6; не включайте его только ради устранения предупреждения.",
   "Check physical connectivity and the intended interface configuration in Network → Interfaces.": "Проверьте физическое подключение и настройки нужного интерфейса в разделе «Сеть → Интерфейсы».",
+  "Check temporary files and active services; do not delete files used by running services.": "Проверьте временные файлы и активные службы. Не удаляйте файлы, используемые работающими службами.",
   "Check the configured resolver and its reachability; compare with the ping result.": "Проверьте настроенный DNS-резолвер и его доступность; сопоставьте с результатом ping.",
   "Check the writable filesystem usage and remove only files or optional packages you know are safe to remove.": "Проверьте, чем занят записываемый раздел. Удаляйте только заведомо ненужные файлы или дополнительные пакеты.",
   "Check whether ICMP is blocked, and compare with DNS and WAN results before changing settings.": "Уточните, не блокируется ли ICMP, и сопоставьте результаты DNS и WAN перед изменением настроек.",
@@ -119,9 +158,12 @@ var russian = {
   "Collapse category": "Свернуть категорию",
   "Completed checks": "Выполненные проверки",
   "Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall.": "Уточните, какой межсетевой экран должен использоваться, и проверьте состояние его службы. Не отключайте межсетевой экран.",
+  "Connection tracking counters are unavailable or invalid.": "Счётчики conntrack недоступны или некорректны.",
+  "Connection tracking table": "Таблица соединений Conntrack",
   "Coverage is limited to the checks in this report; it is not a security or connectivity guarantee.": "Оценка относится только к проверкам в этом отчёте и не гарантирует безопасность или доступность интернета.",
   "Critical": "Критично",
   "Critical issues detected": "Обнаружены критические проблемы",
+  "Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.": "Заполнение таблицы conntrack относительно лимита. От 80% — предупреждение, от 95% — критично.",
   "DNS and DHCP": "DNS и DHCP",
   "DNS lookup": "Проверка DNS",
   "Details": "Подробнее",
@@ -136,22 +178,27 @@ var russian = {
   "Firewall": "Межсетевой экран",
   "Firewall4 table": "Таблица Firewall4",
   "Free space on /overlay. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /overlay. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
+  "Free space on /tmp when mounted as tmpfs. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /tmp при монтировании как tmpfs. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
   "Health overview": "Состояние роутера",
   "Hide details": "Скрыть подробности",
+  "Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made.": "Наибольшая доступная температура thermal zone. Тип датчика и допустимые пределы зависят от устройства; перегрев не оценивался.",
   "ICMP reply received by the router from 1.1.1.1.": "Роутер получил ответ ICMP от 1.1.1.1.",
   "IPv4 default route": "Маршрут IPv4 по умолчанию",
   "IPv6 default route": "Маршрут IPv6 по умолчанию",
+  "Inspect connection counts and traffic sources before changing conntrack limits.": "Проверьте число соединений и источники трафика перед изменением лимита conntrack.",
   "Inspect running processes and memory usage; avoid stopping unknown system services.": "Проверьте процессы и потребление памяти. Не останавливайте неизвестные системные службы.",
   "Issues and warnings": "Проблемы и предупреждения",
   "LAN interface": "Интерфейс LAN",
   "Language": "Язык",
   "Last scan": "Последняя проверка",
+  "Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.": "Средняя нагрузка за минуту на одно логическое ядро. От 100% — возможна очередь задач; это не процент загрузки CPU.",
   "Local checks": "Локальная диагностика",
   "Local mode": "Локальный режим",
   "Lookup failed or timed out; inspect DNS configuration.": "DNS-запрос не удался или истекло время ожидания. Проверьте настройки DNS.",
   "MemAvailable is not readable.": "Не удалось прочитать MemAvailable.",
   "MemAvailable. Below 16 MiB: warning; below 8 MiB: critical. Thresholds are indicative.": "MemAvailable. Менее 16 МиБ — предупреждение, менее 8 МиБ — критично. Пороги ориентировочные.",
   "MiB": "МиБ",
+  "Mounted USB storage": "Подключённые USB-накопители",
   "Neither apk nor opkg was detected.": "Не обнаружены ни apk, ни opkg.",
   "Network and routing": "Сеть и маршрутизация",
   "Network checks": "Сетевая диагностика",
@@ -160,12 +207,17 @@ var russian = {
   "No issues detected in completed checks": "В выполненных проверках проблем не обнаружено",
   "No issues in completed checks": "В выполненных проверках проблем не обнаружено",
   "No matching checks": "Нет проверок, соответствующих фильтру.",
+  "No mounted USB sd/sr devices detected; this is optional and not a fault.": "Не обнаружено смонтированных USB-устройств sd/sr; это необязательно и не является неисправностью.",
   "No readable radio states. The device may have no Wi-Fi or use another implementation.": "Нет доступных состояний радиомодулей. Устройство может не иметь Wi-Fi или использовать другую реализацию.",
   "No readable registered service instances. This service may be absent, disabled or replaced by another implementation.": "Нет доступных зарегистрированных экземпляров службы. Она может отсутствовать, быть отключена или заменена другой реализацией.",
+  "No readable supported thermal-zone temperature was found.": "Не найдено доступных поддерживаемых температурных датчиков.",
   "No successful ICMP reply. ICMP may be blocked; this alone does not establish an outage.": "Ответ ICMP не получен. ICMP может блокироваться; это не доказывает отсутствие интернета.",
   "Not checked": "Не проверено",
   "Not run yet": "Диагностика ещё не запускалась",
+  "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.": "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись.",
   "OK": "Норма",
+  "Overlay access mode": "Режим доступа Overlay",
+  "Overlay storage type": "Тип накопителя Overlay",
   "Package manager": "Менеджер пакетов",
   "Public IPv4 ping": "Проверка IPv4 (ping)",
   "Read only": "Без изменения настроек",
@@ -173,6 +225,7 @@ var russian = {
   "Recommendation": "Рекомендация",
   "Repeat diagnostics": "Повторить диагностику",
   "Required probe tools or timeout utility not detected.": "Не обнаружены необходимые утилиты проверки или timeout.",
+  "Review sustained load and running processes; a short spike is not proof of a fault.": "Проверьте длительную нагрузку и запущенные процессы. Краткий всплеск не доказывает неисправность.",
   "Review the check explanation before making any changes.": "Изучите пояснение к проверке перед изменением настроек.",
   "Router diagnostics": "Диагностический центр роутера",
   "Routing table could not be read.": "Не удалось прочитать таблицу маршрутизации.",
@@ -187,14 +240,23 @@ var russian = {
   "Start local or network diagnostics to see results.": "Запустите локальную или сетевую диагностику, чтобы увидеть результаты.",
   "Status": "Статус",
   "System and storage": "Система и накопители",
+  "Temporary memory filesystem": "Временная файловая система /tmp",
+  "The /overlay mount is marked read-write; actual write operations were not tested.": "Раздел /overlay смонтирован для чтения и записи; пробная запись не выполнялась.",
+  "The /overlay mount is read-only. Configuration changes may not persist.": "Раздел /overlay смонтирован только для чтения. Изменения настроек могут не сохраняться.",
+  "The /overlay mount mode could not be determined.": "Не удалось определить режим монтирования /overlay.",
   "The default resolver returned a successful lookup for example.com.": "Системный DNS-резолвер успешно разрешил example.com.",
   "The logical interface is down. Check its configuration and physical link if this interface is expected to be active.": "Логический интерфейс неактивен. Проверьте его настройки и физическое подключение, если он должен работать.",
   "The logical interface is up according to netifd. This does not prove connectivity.": "По данным netifd логический интерфейс активен. Это не доказывает доступность сети.",
   "The nftables table list could not be read. Inspect firewall service and permissions.": "Не удалось прочитать список таблиц nftables. Проверьте службу межсетевого экрана и права доступа.",
+  "The overlay source is a block device. This is not sufficient to establish extroot.": "Источник overlay — блочное устройство. Этого недостаточно для подтверждения extroot.",
+  "The overlay source is missing or not recognized.": "Источник overlay отсутствует или не распознан.",
+  "The overlay source uses a UBI or MTD device.": "Источник overlay использует устройство UBI или MTD.",
   "The standard inet fw4 table exists. Rules and security policy have not been audited.": "Стандартная таблица inet fw4 существует. Правила и политика безопасности не проверялись.",
   "The standard inet fw4 table is absent. Check whether Firewall4 or a custom firewall is intended.": "Стандартная таблица inet fw4 отсутствует. Уточните, используется ли Firewall4 или собственный межсетевой экран.",
   "The standard logical interface is missing or its state cannot be read. Check the interface name in Network → Interfaces.": "Стандартный логический интерфейс отсутствует или его состояние недоступно. Проверьте имя в разделе «Сеть → Интерфейсы».",
+  "Thermal zones": "Температурные датчики",
   "Total checks": "Всего проверок",
+  "USB storage mount information could not be determined reliably.": "Не удалось надёжно определить монтирования USB-накопителей.",
   "Unknown": "Неизвестно",
   "Unverified": "Неопределённые и пропущенные",
   "WAN interface": "Интерфейс WAN",
@@ -218,8 +280,8 @@ var russian = {
 
 var version = '0.1.0-dev';
 var groups = [
-    { key: 'system', icon: '▣', title: 'System and storage', ids: ['storage', 'memory', 'packages', 'ubus'] },
-    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping'] },
+    { key: 'system', icon: '▣', title: 'System and storage', ids: ['storage', 'memory', 'load', 'temperature', 'tmp', 'overlay_mode', 'overlay_backing', 'usb', 'packages', 'ubus'] },
+    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping', 'conntrack'] },
     { key: 'dns', icon: '◎', title: 'DNS and DHCP', ids: ['dns', 'dnsmasq', 'odhcpd'] },
     { key: 'wireless', icon: '◔', title: 'Wireless', ids: ['wireless'] },
     { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] }
@@ -249,6 +311,10 @@ function initialLanguage() {
 
 function recommendation(c) {
     switch (c.code) {
+    case 'load_per_cpu': return 'Review sustained load and running processes; a short spike is not proof of a fault.';
+    case 'conntrack_percent': return 'Inspect connection counts and traffic sources before changing conntrack limits.';
+    case 'tmp_kib': return 'Check temporary files and active services; do not delete files used by running services.';
+    case 'overlay_ro': return 'Back up configuration and inspect storage/kernel errors. Do not force a writable remount before identifying the cause.';
     case 'overlay_kib': return 'Check the writable filesystem usage and remove only files or optional packages you know are safe to remove.';
     case 'memory_kib': return 'Inspect running processes and memory usage; avoid stopping unknown system services.';
     case 'default_absent': return 'Check WAN settings and routing rules. For IPv6, first confirm that external IPv6 is actually expected; do not enable it just to clear this warning.';
@@ -414,7 +480,13 @@ return view.extend({
                     shown += items.length;
                     var closed = !!collapsed[group.key];
                     var rows = E('div', { 'class': 'nfd-rows nfd-rows-' + items.length, 'data-group-rows': group.key }, items.map(function(c) {
-                            var value = c.value === null ? '' : (c.value / 1024).toFixed(1) + ' ' + tr('MiB');
+                            var unit = measurementUnits[c.code], value = '';
+                            if (c.value !== null) {
+                                if (unit === 'kib') value = (c.value / 1024).toFixed(1) + ' ' + tr('MiB');
+                                else if (unit === 'temp') value = (c.value / 1000).toFixed(1) + ' °C';
+                                else if (unit === 'percent') value = c.value + '%';
+                                else if (unit === 'count') value = String(c.value);
+                            }
                             var children = [
                                 E('div', { 'class': 'nfd-check-title' }, [
                                     E('strong', {}, tr(labels[c.id])),

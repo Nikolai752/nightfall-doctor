@@ -206,3 +206,128 @@ check_wireless() {
         *) emit wireless unknown wireless_unavailable ;;
     esac
 }
+
+
+# One-minute load average divided by the number of online CPUs, scaled by 100.
+# This is pressure (including uninterruptible tasks), not CPU utilization.
+check_load() {
+    local value
+    value=$(awk 'FNR==NR {
+        if ($1 ~ /^cpu[0-9]+$/) cpus++
+        next
+    }
+    FNR==1 && cpus>0 && $1 ~ /^[0-9]+([.][0-9]+)?$/ {
+        v=$1*100/cpus
+        if (v<=9999999999) printf "%.0f\n", v
+    }' /proc/stat /proc/loadavg 2>/dev/null) || value=''
+    if ! is_uint "$value"; then
+        emit load unknown load_unavailable
+    elif [ "$value" -ge 100 ]; then
+        emit load warning load_per_cpu
+    else
+        emit load ok load_per_cpu
+    fi
+}
+
+# Thermal zones may measure different components. Report only the highest
+# readable nonnegative millidegree value, not a guessed CPU temperature.
+check_temperature() {
+    local zone raw max=''
+    for zone in /sys/class/thermal/thermal_zone*/temp; do
+        [ -r "$zone" ] || continue
+        IFS= read -r raw < "$zone" || continue
+        is_uint "$raw" || continue
+        [ "$raw" -le 200000 ] || continue
+        if [ -z "$max" ] || [ "$raw" -gt "$max" ]; then max=$raw; fi
+    done
+    if [ -n "$max" ]; then
+        emit temperature ok thermal_millidegrees "$max"
+    else
+        emit temperature unknown thermal_unavailable
+    fi
+}
+
+# Read only aggregate counters; do not dump the conntrack table.
+check_conntrack() {
+    local count limit pct
+    if ! IFS= read -r count < /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null ||
+       ! IFS= read -r limit < /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null ||
+       ! is_uint "$count" || ! is_uint "$limit" || [ "$limit" -eq 0 ]; then
+        emit conntrack unknown conntrack_unavailable
+        return
+    fi
+    pct=$(awk -v n="$count" -v m="$limit" 'BEGIN { v=n*100/m; if(v>100) v=100; printf "%d\n",v }')
+    if ! is_uint "$pct"; then
+        emit conntrack unknown conntrack_unavailable
+    elif [ "$pct" -ge 95 ]; then
+        emit conntrack critical conntrack_percent "$pct"
+    elif [ "$pct" -ge 80 ]; then
+        emit conntrack warning conntrack_percent "$pct"
+    else
+        emit conntrack ok conntrack_percent "$pct"
+    fi
+}
+
+check_tmp() {
+    local disk free
+    if awk '$2=="/tmp" && $3=="tmpfs" { found=1 } END { exit !found }' /proc/mounts 2>/dev/null &&
+       disk=$(df -Pk /tmp 2>/dev/null); then
+        free=$(printf '%s\n' "$disk" | awk 'NR==2 {print $4}')
+    else
+        free=''
+    fi
+    if is_uint "$free"; then
+        emit tmp "$(storage_status "$free")" tmp_kib "$free"
+    else
+        emit tmp unknown tmp_unavailable
+    fi
+}
+
+check_overlay_mode() {
+    local mode
+    mode=$(awk '$2=="/overlay" { n=split($4,a,","); for(i=1;i<=n;i++) if(a[i]=="rw" || a[i]=="ro") print a[i] }' /proc/mounts 2>/dev/null) || mode=''
+    case "$mode" in
+        rw) emit overlay_mode ok overlay_rw ;;
+        ro) emit overlay_mode critical overlay_ro ;;
+        *) emit overlay_mode unknown overlay_mode_unknown ;;
+    esac
+}
+
+# A block-backed overlay alone does not establish that extroot is enabled.
+check_overlay_backing() {
+    local source
+    source=$(awk '$2=="/overlay" {print $1}' /proc/mounts 2>/dev/null) || source=''
+    case "$source" in
+        /dev/sd*|/dev/mmcblk*|/dev/nvme*|/dev/vd*|/dev/dm-*) emit overlay_backing ok overlay_block ;;
+        /dev/ubi*|/dev/mtdblock*) emit overlay_backing ok overlay_flash ;;
+        *) emit overlay_backing unknown overlay_backing_unknown ;;
+    esac
+}
+
+# Count mounted block-device entries that resolve through a USB sysfs bus.
+# Do not read files on the media, run fsck, or export mount paths/device names.
+check_usb_mounts() {
+    local devices dev name resolved count=0 uncertain=0
+    if ! command -v readlink >/dev/null 2>&1 || [ ! -d /sys/class/block ] ||
+       ! devices=$(awk '$1 ~ /^\/dev\/[A-Za-z0-9_.-]+$/ { print $1 }' /proc/mounts 2>/dev/null); then
+        emit usb unknown usb_unavailable
+        return
+    fi
+    for dev in $devices; do
+        name=${dev#/dev/}
+        case "$name" in sd*|sr*) ;; *) continue ;; esac
+        if ! resolved=$(readlink -f "/sys/class/block/$name" 2>/dev/null) ||
+           [ ! -e "/sys/class/block/$name" ]; then
+            uncertain=1
+            continue
+        fi
+        case "$resolved" in */usb[0-9]*/*) count=$((count+1));; esac
+    done
+    if [ "$uncertain" -eq 1 ]; then
+        emit usb unknown usb_unavailable
+    elif [ "$count" -gt 0 ]; then
+        emit usb ok usb_mount_count "$count"
+    else
+        emit usb skipped usb_none
+    fi
+}

@@ -15,6 +15,8 @@ Status: `0.1.0-dev` — development prototype, not a production release. Russian
 
 A successful ping, DNS lookup or default route is not proof of client connectivity or correct policy routing. A missing IPv6 route can be intentional. The package-manager and ubus checks establish presence only, not service health. The space and memory thresholds are indicative and not device-specific.
 
+Extended local diagnostics: per-core one-minute load (not CPU utilization), maximum readable thermal-zone temperature without universal overheat thresholds, conntrack occupancy, tmpfs free space, overlay mount mode and source type, and USB-backed sd/sr mount entry count. Block-backed overlay does not prove extroot; USB absence is optional.
+
 ## Dashboard
 
 Responsive status cards, a coverage indicator, categorized checks and issue/unverified filters. A partial scan never claims full health. JSON exports contain the complete validated report regardless of filtering.

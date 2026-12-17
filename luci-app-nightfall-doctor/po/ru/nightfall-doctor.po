@@ -348,3 +348,87 @@ msgstr "Изучите пояснение к проверке перед изм�
 
 msgid "Scan in progress"
 msgstr "Диагностика выполняется"
+
+msgid "Review sustained load and running processes; a short spike is not proof of a fault."
+msgstr "Проверьте длительную нагрузку и запущенные процессы. Краткий всплеск не доказывает неисправность."
+
+msgid "Inspect connection counts and traffic sources before changing conntrack limits."
+msgstr "Проверьте число соединений и источники трафика перед изменением лимита conntrack."
+
+msgid "Check temporary files and active services; do not delete files used by running services."
+msgstr "Проверьте временные файлы и активные службы. Не удаляйте файлы, используемые работающими службами."
+
+msgid "Back up configuration and inspect storage/kernel errors. Do not force a writable remount before identifying the cause."
+msgstr "Сохраните резервную копию настроек и изучите ошибки накопителя и ядра. Не перемонтируйте раздел на запись до выяснения причины."
+
+msgid "CPU load per core"
+msgstr "Нагрузка на ядро CPU"
+
+msgid "Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization."
+msgstr "Средняя нагрузка за минуту на одно логическое ядро. От 100% — возможна очередь задач; это не процент загрузки CPU."
+
+msgid "CPU load or online CPU count could not be read."
+msgstr "Не удалось прочитать среднюю нагрузку или число доступных ядер."
+
+msgid "Thermal zones"
+msgstr "Температурные датчики"
+
+msgid "Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made."
+msgstr "Наибольшая доступная температура thermal zone. Тип датчика и допустимые пределы зависят от устройства; перегрев не оценивался."
+
+msgid "No readable supported thermal-zone temperature was found."
+msgstr "Не найдено доступных поддерживаемых температурных датчиков."
+
+msgid "Connection tracking table"
+msgstr "Таблица соединений Conntrack"
+
+msgid "Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical."
+msgstr "Заполнение таблицы conntrack относительно лимита. От 80% — предупреждение, от 95% — критично."
+
+msgid "Connection tracking counters are unavailable or invalid."
+msgstr "Счётчики conntrack недоступны или некорректны."
+
+msgid "Temporary memory filesystem"
+msgstr "Временная файловая система /tmp"
+
+msgid "Free space on /tmp when mounted as tmpfs. Below 5 MiB: warning; below 2 MiB: critical."
+msgstr "Свободное место в /tmp при монтировании как tmpfs. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично."
+
+msgid "A separate tmpfs /tmp mount could not be checked."
+msgstr "Не удалось проверить отдельное монтирование /tmp как tmpfs."
+
+msgid "Overlay access mode"
+msgstr "Режим доступа Overlay"
+
+msgid "The /overlay mount is marked read-write; actual write operations were not tested."
+msgstr "Раздел /overlay смонтирован для чтения и записи; пробная запись не выполнялась."
+
+msgid "The /overlay mount is read-only. Configuration changes may not persist."
+msgstr "Раздел /overlay смонтирован только для чтения. Изменения настроек могут не сохраняться."
+
+msgid "The /overlay mount mode could not be determined."
+msgstr "Не удалось определить режим монтирования /overlay."
+
+msgid "Overlay storage type"
+msgstr "Тип накопителя Overlay"
+
+msgid "The overlay source is a block device. This is not sufficient to establish extroot."
+msgstr "Источник overlay — блочное устройство. Этого недостаточно для подтверждения extroot."
+
+msgid "The overlay source uses a UBI or MTD device."
+msgstr "Источник overlay использует устройство UBI или MTD."
+
+msgid "The overlay source is missing or not recognized."
+msgstr "Источник overlay отсутствует или не распознан."
+
+msgid "Mounted USB storage"
+msgstr "Подключённые USB-накопители"
+
+msgid "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked."
+msgstr "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись."
+
+msgid "No mounted USB sd/sr devices detected; this is optional and not a fault."
+msgstr "Не обнаружено смонтированных USB-устройств sd/sr; это необязательно и не является неисправностью."
+
+msgid "USB storage mount information could not be determined reliably."
+msgstr "Не удалось надёжно определить монтирования USB-накопителей."
