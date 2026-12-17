@@ -84,7 +84,7 @@ sh dev-uninstall.sh
 
 ## Разработка и тестирование
 
-Пакет `luci-app-nightfall-doctor` предназначен для сборки в соответствующем OpenWrt SDK с подключённым LuCI feed. Готовых и подписанных APK/IPK пока нет.
+Пакет `luci-app-nightfall-doctor` предназначен для сборки в соответствующем OpenWrt SDK с подключённым LuCI feed. Workflow [OpenWrt packages](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/packages.yml) собирает тестовые APK/IPK в соответствующих SDK. Публичных проверенных пакетов пока нет.
 
 Для локальных тестов нужны BusyBox, Python 3, Node.js и gettext:
 
@@ -100,7 +100,7 @@ msgfmt --check -o /dev/null luci-app-nightfall-doctor/po/ru/nightfall-doctor.po
 
 Диагностика WAN/LAN, Wi-Fi, DHCP, firewall4, USB и служб; адаптеры Steer, WireGuard и других систем маршрутизации; анализ ошибок, понятные рекомендации и история проверок. Автоматическое исправление настроек не входит в первый релиз.
 
-[План развития](docs/ROADMAP.md) · [Модель безопасности](docs/SECURITY.md) · [Сообщить о проблеме](https://github.com/Nikolai752/nightfall-doctor/issues)
+[Подготовка выпуска](docs/RELEASE.md) · [История изменений](CHANGELOG.md) · [План развития](docs/ROADMAP.md) · [Модель безопасности](docs/SECURITY.md) · [Сообщить о проблеме](https://github.com/Nikolai752/nightfall-doctor/issues)
 
 ## Лицензия
 
