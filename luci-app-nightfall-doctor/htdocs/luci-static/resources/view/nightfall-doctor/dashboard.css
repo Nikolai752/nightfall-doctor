@@ -62,3 +62,36 @@
 @media (max-width: 600px) {
     .nfd .nfd-rows { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Interactive dashboard; all controls remain inside the Doctor root. */
+.nfd .nfd-version { display:inline-block; font-size:.7rem; font-weight:500; margin-inline-start:.55rem; padding:.15rem .4rem; border:1px solid var(--nfd-line); border-radius:6px; vertical-align:middle; white-space:nowrap; }
+.nfd .nfd-controls { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.55rem; margin:.7rem 0; }
+.nfd .nfd-controls .nfd-actions,.nfd .nfd-controls .nfd-toolbar { margin:0; }
+.nfd .nfd-stat { text-align:start; color:inherit; width:100%; min-width:0; white-space:normal; cursor:pointer; box-shadow:none; }
+.nfd .nfd-stat[aria-pressed="true"] { outline:2px solid var(--nfd-tone); outline-offset:-2px; background:rgba(127,127,127,.13); }
+.nfd .nfd-stat:disabled { cursor:default; opacity:.72; }
+.nfd .nfd-issues h3 { margin:0 0 .65rem; padding:0; border:0; font-size:1rem; }
+.nfd .nfd-issue { border-inline-start:3px solid var(--nfd-tone); border-radius:8px; padding:.6rem .75rem; background:rgba(127,127,127,.06); margin-top:.5rem; }
+.nfd .nfd-issue-head { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.nfd .nfd-issue-head > strong { flex:1 1 11rem; }
+.nfd .nfd-mini,.nfd .nfd-group-toggle { color:inherit; background:none; box-shadow:none; border:1px solid var(--nfd-line); border-radius:8px; font:inherit; cursor:pointer; }
+.nfd .nfd-mini { padding:.28rem .65rem; min-height:32px; }
+.nfd .nfd-issue-detail { margin-top:.6rem; padding-top:.4rem; border-top:1px solid var(--nfd-line); }
+.nfd .nfd-issue-detail p { margin:.35rem 0 .6rem; line-height:1.5; }
+.nfd .nfd-group-toggle { display:flex; align-items:center; gap:.6rem; width:100%; padding:.35rem .15rem; text-align:start; min-height:40px; border:0; white-space:normal; }
+.nfd .nfd-group-toggle strong { flex:1; min-width:0; }
+.nfd .nfd-group-icon { display:grid; place-items:center; width:29px; height:29px; flex:none; border:1px solid var(--nfd-line); border-radius:8px; font-size:1.15rem; }
+.nfd .nfd-group-count { font-size:.82rem; opacity:.8; }
+.nfd .nfd-chevron { font-size:1rem; }
+.nfd .nfd-group-toggle + .nfd-rows { margin-top:.55rem; }
+.nfd [hidden] { display:none !important; }
+.nfd .nfd-spinner { display:inline-block; vertical-align:middle; width:1rem; height:1rem; border:2px solid var(--nfd-line); border-top-color:#17966b; border-radius:50%; animation:nfd-spin .8s linear infinite; }
+@keyframes nfd-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .nfd .nfd-spinner { animation:none; border-color:#17966b; } }
+@media (max-width:600px) {
+    .nfd .nfd-controls,.nfd .nfd-controls .nfd-actions,.nfd .nfd-controls .nfd-toolbar { width:100%; }
+    .nfd .nfd-controls .nfd-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+    .nfd .nfd-controls .nfd-actions .btn { min-height:42px; padding:.4rem; }
+    .nfd .nfd-controls .nfd-toolbar .nfd-field { width:100%; }
+    .nfd .nfd-controls .nfd-toolbar select { flex:1; }
+}

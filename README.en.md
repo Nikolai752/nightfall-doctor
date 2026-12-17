@@ -19,6 +19,8 @@ A successful ping, DNS lookup or default route is not proof of client connectivi
 
 Responsive status cards, a coverage indicator, categorized checks and issue/unverified filters. A partial scan never claims full health. JSON exports contain the complete validated report regardless of filtering.
 
+Summary cards filter by status, categories collapse, and the issues panel provides explanations and safe recommendations. Elapsed time is measured in the browser including RPC overhead; the running indicator is indeterminate. Repeat uses the last selected mode.
+
 ## Development test on a router
 
 Do not install over an existing packaged copy. Copy the extracted project directory to `/tmp` on a test OpenWrt router via SCP. Run as root inside the directory:

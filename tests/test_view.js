@@ -57,7 +57,7 @@ active.active = true;
 active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null };
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
 assert.equal(validate(active).active, true);
-console.log('Report contract tests passed (valid, active, redacted, 16 invalid cases)');
+console.log('Report contract tests passed (valid, active, redacted, 17 invalid cases)');
 
 
 
@@ -102,6 +102,8 @@ async function testRender() {
     assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-header')[0].tag, 'div');
     assert.equal(local.textContent, 'Локальная диагностика');
     assert.equal(download.disabled, true);
+    assert.equal(action('repeat').disabled, true);
+    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.1.0-dev').length, 1);
     assert.equal(health().attrs['data-health'], 'unknown');
     local.click();
     assert.equal(local.disabled, true);
@@ -118,6 +120,34 @@ async function testRender() {
     assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 9);
     assert.equal(health().attrs['data-health'], 'warning');
     assert.ok(!textOf(rendered).includes('SECRET'));
+    assert.equal(action('repeat').disabled, false);
+    assert.ok(textOf(rendered).includes('Время выполнения'));
+    const card = name => findAll(rendered, n => n.attrs['data-filter-card'] === name)[0];
+    const group = name => findAll(rendered, n => n.attrs['data-group'] === name)[0];
+    const rows = name => findAll(rendered, n => n.attrs['data-group-rows'] === name)[0];
+    const detail = findAll(rendered, n => n.attrs['data-detail'] === 'route6')[0];
+    const detailBody = findAll(rendered, n => n.attrs['data-issue-detail'] === 'route6')[0];
+    assert.equal(detailBody.hidden, true);
+    detail.click();
+    assert.equal(detailBody.hidden, false);
+    assert.equal(detail.attrs['aria-expanded'], 'true');
+    assert.ok(textOf(detailBody).includes('Рекомендация'));
+    detail.click();
+    assert.equal(detailBody.hidden, true);
+    group('system').click();
+    assert.equal(rows('system').hidden, true);
+    group('system').click();
+    assert.equal(rows('system').hidden, false);
+    card('warning').click();
+    assert.equal(checks().length, 2);
+    assert.equal(filter.value, 'warning');
+    assert.equal(card('warning').attrs['aria-pressed'], 'true');
+    card('warning').click();
+    assert.equal(checks().length, 14);
+    card('critical').click();
+    assert.equal(checks().length, 0);
+    card('critical').click();
+    assert.equal(checks().length, 14);
     filter.change('issues');
     assert.equal(checks().length, 2);
     filter.change('unverified');
@@ -132,6 +162,10 @@ async function testRender() {
     assert.deepEqual(calls, ['scan', 'scan_network']);
     assert.equal(checks().length, 14);
     assert.equal(download.disabled, false);
+    action('repeat').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ['scan', 'scan_network', 'scan_network']);
+    assert.equal(download.disabled, false);
     wrongMode = true;
     network.click();
     await new Promise(resolve => setImmediate(resolve));
@@ -143,7 +177,7 @@ async function testRender() {
     assert.equal(download.disabled, true);
     assert.equal(local.disabled, false);
     assert.ok(textOf(result).includes('Diagnostics failed. Check rpcd and permissions.'));
-    console.log('Dashboard lifecycle, language, filters, mode mismatch and failure tests passed');
+    console.log('Dashboard lifecycle, language, summary cards, collapse, issue details, elapsed time, repeat, mode mismatch and failure tests passed');
 }
 testRender().catch(error => { console.error(error); process.exitCode = 1; });
 

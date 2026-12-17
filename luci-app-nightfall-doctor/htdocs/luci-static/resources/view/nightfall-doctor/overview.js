@@ -110,25 +110,38 @@ var russian = {
   "Attention required": "Требуется внимание",
   "Available memory": "Доступная оперативная память",
   "Check": "Проверка",
+  "Check WAN settings and routing rules. For IPv6, first confirm that external IPv6 is actually expected; do not enable it just to clear this warning.": "Проверьте настройки WAN и правила маршрутизации. Для IPv6 сначала уточните, нужен ли выход в интернет по IPv6; не включайте его только ради устранения предупреждения.",
+  "Check physical connectivity and the intended interface configuration in Network → Interfaces.": "Проверьте физическое подключение и настройки нужного интерфейса в разделе «Сеть → Интерфейсы».",
+  "Check the configured resolver and its reachability; compare with the ping result.": "Проверьте настроенный DNS-резолвер и его доступность; сопоставьте с результатом ping.",
+  "Check the writable filesystem usage and remove only files or optional packages you know are safe to remove.": "Проверьте, чем занят записываемый раздел. Удаляйте только заведомо ненужные файлы или дополнительные пакеты.",
+  "Check whether ICMP is blocked, and compare with DNS and WAN results before changing settings.": "Уточните, не блокируется ли ICMP, и сопоставьте результаты DNS и WAN перед изменением настроек.",
+  "Check whether these service instances are intended to run, then inspect the system log for errors.": "Уточните, должны ли эти экземпляры службы работать, затем проверьте системный журнал на ошибки.",
+  "Collapse category": "Свернуть категорию",
   "Completed checks": "Выполненные проверки",
+  "Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall.": "Уточните, какой межсетевой экран должен использоваться, и проверьте состояние его службы. Не отключайте межсетевой экран.",
   "Coverage is limited to the checks in this report; it is not a security or connectivity guarantee.": "Оценка относится только к проверкам в этом отчёте и не гарантирует безопасность или доступность интернета.",
   "Critical": "Критично",
   "Critical issues detected": "Обнаружены критические проблемы",
   "DNS and DHCP": "DNS и DHCP",
   "DNS lookup": "Проверка DNS",
   "Details": "Подробности",
+  "Detected issues": "Обнаруженные проблемы",
   "Diagnostic result": "Результат диагностики",
   "Diagnostic summary": "Сводка диагностики",
   "Diagnostics failed. Check rpcd and permissions.": "Диагностика не удалась. Проверьте rpcd и права доступа.",
   "Diagnostics incomplete": "Диагностика неполная",
   "Download JSON": "Скачать JSON",
+  "Elapsed time": "Время выполнения",
+  "Expand category": "Развернуть категорию",
   "Firewall": "Межсетевой экран",
   "Firewall4 table": "Таблица Firewall4",
   "Free space on /overlay. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /overlay. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
   "Health overview": "Состояние роутера",
+  "Hide details": "Скрыть подробности",
   "ICMP reply received by the router from 1.1.1.1.": "Роутер получил ответ ICMP от 1.1.1.1.",
   "IPv4 default route": "Маршрут IPv4 по умолчанию",
   "IPv6 default route": "Маршрут IPv6 по умолчанию",
+  "Inspect running processes and memory usage; avoid stopping unknown system services.": "Проверьте процессы и потребление памяти. Не останавливайте неизвестные системные службы.",
   "Issues and warnings": "Проблемы и предупреждения",
   "LAN interface": "Интерфейс LAN",
   "Language": "Язык",
@@ -145,6 +158,7 @@ var russian = {
   "Network mode": "Сетевой режим",
   "No default route in the main table. This can be intentional with IPv6 disabled or policy routing.": "В основной таблице нет маршрута по умолчанию. Это может быть нормой при отключённом IPv6 или маршрутизации по правилам.",
   "No issues detected in completed checks": "В выполненных проверках проблем не обнаружено",
+  "No issues in completed checks": "В выполненных проверках проблем не обнаружено",
   "No matching checks": "Нет проверок, соответствующих фильтру.",
   "No readable radio states. The device may have no Wi-Fi or use another implementation.": "Нет доступных состояний радиомодулей. Устройство может не иметь Wi-Fi или использовать другую реализацию.",
   "No readable registered service instances. This service may be absent, disabled or replaced by another implementation.": "Нет доступных зарегистрированных экземпляров службы. Она может отсутствовать, быть отключена или заменена другой реализацией.",
@@ -156,11 +170,15 @@ var russian = {
   "Public IPv4 ping": "Проверка IPv4 (ping)",
   "Read only": "Без изменения настроек",
   "Read-only diagnostics. Local checks do not contact external hosts. Network checks send a ping to 1.1.1.1 and resolve example.com from the router.": "Диагностика без изменения настроек. Локальные проверки не обращаются к внешним узлам. Сетевая проверка отправляет ping на 1.1.1.1 и разрешает example.com с роутера.",
+  "Recommendation": "Рекомендация",
+  "Repeat diagnostics": "Повторить диагностику",
   "Required probe tools or timeout utility not detected.": "Не обнаружены необходимые утилиты проверки или timeout.",
+  "Review the check explanation before making any changes.": "Изучите пояснение к проверке перед изменением настроек.",
   "Router diagnostics": "Диагностический центр роутера",
   "Routing table could not be read.": "Не удалось прочитать таблицу маршрутизации.",
   "Run network checks to test this item.": "Запустите сетевую диагностику для этой проверки.",
   "Running diagnostics…": "Выполняется диагностика…",
+  "Scan in progress": "Диагностика выполняется",
   "Select a diagnostic mode.": "Выберите режим диагностики.",
   "Select filter": "Фильтр результатов",
   "Separate /overlay mount not detected or unreadable; inspect the writable filesystem manually.": "Отдельное монтирование /overlay не найдено или недоступно. Проверьте записываемую файловую систему вручную.",
@@ -189,6 +207,7 @@ var russian = {
   "nft or timeout is unavailable; firewall table was not checked.": "Утилита nft или timeout недоступна; таблица межсетевого экрана не проверена.",
   "odhcpd service (DHCPv6/RA)": "Служба odhcpd (DHCPv6/RA)",
   "opkg executable detected; package database not checked.": "Обнаружен opkg. База пакетов не проверялась.",
+  "s": "с",
   "ubus executable detected; daemon health not checked.": "Обнаружена утилита ubus. Состояние службы не проверялось.",
   "ubus executable not detected.": "Утилита ubus не обнаружена.",
   "ubus or jsonfilter is unavailable; interface state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние интерфейса не проверено.",
@@ -197,12 +216,13 @@ var russian = {
   "ubus utility": "Утилита ubus"
 };
 
+var version = '0.1.0-dev';
 var groups = [
-    { title: 'System and storage', ids: ['storage', 'memory', 'packages', 'ubus'] },
-    { title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping'] },
-    { title: 'DNS and DHCP', ids: ['dns', 'dnsmasq', 'odhcpd'] },
-    { title: 'Wireless', ids: ['wireless'] },
-    { title: 'Firewall', ids: ['firewall'] }
+    { key: 'system', icon: '▣', title: 'System and storage', ids: ['storage', 'memory', 'packages', 'ubus'] },
+    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping'] },
+    { key: 'dns', icon: '◎', title: 'DNS and DHCP', ids: ['dns', 'dnsmasq', 'odhcpd'] },
+    { key: 'wireless', icon: '◔', title: 'Wireless', ids: ['wireless'] },
+    { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] }
 ];
 var statusOrder = ['ok', 'warning', 'critical', 'unknown', 'skipped'];
 var icons = { ok: '✓', warning: '!', critical: '✕', unknown: '?', skipped: '–' };
@@ -219,6 +239,7 @@ function summarize(report) {
 function matches(c, filter) {
     if (filter === 'issues') return c.status === 'warning' || c.status === 'critical';
     if (filter === 'unverified') return c.status === 'unknown' || c.status === 'skipped';
+    if (statusOrder.indexOf(filter) >= 0) return c.status === filter;
     return true;
 }
 function initialLanguage() {
@@ -226,10 +247,34 @@ function initialLanguage() {
     catch (e) { return 'ru'; }
 }
 
+function recommendation(c) {
+    switch (c.code) {
+    case 'overlay_kib': return 'Check the writable filesystem usage and remove only files or optional packages you know are safe to remove.';
+    case 'memory_kib': return 'Inspect running processes and memory usage; avoid stopping unknown system services.';
+    case 'default_absent': return 'Check WAN settings and routing rules. For IPv6, first confirm that external IPv6 is actually expected; do not enable it just to clear this warning.';
+    case 'interface_down': return 'Check physical connectivity and the intended interface configuration in Network → Interfaces.';
+    case 'ping_no_reply': return 'Check whether ICMP is blocked, and compare with DNS and WAN results before changing settings.';
+    case 'dns_no_reply': return 'Check the configured resolver and its reachability; compare with the ping result.';
+    case 'fw4_absent': return 'Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall.';
+    case 'service_stopped':
+    case 'service_partial': return 'Check whether these service instances are intended to run, then inspect the system log for errors.';
+    default: return 'Review the check explanation before making any changes.';
+    }
+}
+
 return view.extend({
     handleSaveApply: null, handleSave: null, handleReset: null,
     render: function() {
         var language = initialLanguage(), report = null, filter = 'all', phase = 'idle', stamp = null;
+        var lastMode = null, started = 0, elapsed = null, collapsed = Object.create(null), expanded = Object.create(null);
+        var filters = ['all', 'issues', 'unverified'].concat(statusOrder);
+        function selectFilter(next) {
+            filter = filters.indexOf(next) >= 0 ? next : 'all';
+            // A filter always exposes its matching categories; manual collapse remains available.
+            collapsed = Object.create(null);
+            filterSelect.value = filter;
+            renderResults();
+        }
         function tr(s) { return language === 'ru' && own(russian, s) ? russian[s] : s; }
         var result = E('div', { 'class': 'nfd-results', 'aria-live': 'polite' }, []);
         var heading = E('p', { 'class': 'nfd-subtitle' }, '');
@@ -238,6 +283,7 @@ return view.extend({
         var local = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button', 'data-action': 'local' }, '');
         var network = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-action': 'network' }, '');
         var download = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'disabled': true, 'data-action': 'download' }, '');
+        var repeat = E('button', { 'class': 'btn cbi-button', type: 'button', disabled: true, 'data-action': 'repeat' }, '');
         var languageLabel = E('span', {}, '');
         var languageSelect = E('select', { 'data-action': 'language' }, [
             E('option', { value: 'ru' }, 'Русский'), E('option', { value: 'en' }, 'English')
@@ -247,20 +293,23 @@ return view.extend({
         var filterAll = E('option', { value: 'all' }, '');
         var filterIssues = E('option', { value: 'issues' }, '');
         var filterUnverified = E('option', { value: 'unverified' }, '');
-        var filterSelect = E('select', { 'data-action': 'filter', disabled: true }, [filterAll, filterIssues, filterUnverified]);
+        var statusOptions = statusOrder.map(function(s) { return E('option', { value: s }, ''); });
+        var filterSelect = E('select', { 'data-action': 'filter', disabled: true }, [filterAll, filterIssues, filterUnverified].concat(statusOptions));
         filterSelect.value = filter;
         var root = E('div', { 'class': 'nfd', lang: language }, [
             E('link', { rel: 'stylesheet', href: L.resource('view/nightfall-doctor/dashboard.css') }),
             E('div', { 'class': 'nfd-header' }, [
                 E('div', { 'class': 'nfd-brand' }, [
                     E('img', { 'class': 'nfd-logo', src: L.resource('view/nightfall-doctor/logo.svg'), alt: '', width: 56, height: 56 }),
-                    E('div', {}, [E('h2', {}, 'Nightfall Doctor'), heading, readonly])
+                    E('div', {}, [E('h2', {}, ['Nightfall Doctor', E('span', { 'class': 'nfd-version', 'data-version': version }, 'v' + version)]), heading, readonly])
                 ]),
                 E('label', { 'class': 'nfd-field' }, [languageLabel, languageSelect])
             ]),
             intro,
-            E('div', { 'class': 'nfd-actions' }, [local, network, download]),
-            E('div', { 'class': 'nfd-toolbar' }, [E('label', { 'class': 'nfd-field' }, [filterLabel, filterSelect])]),
+            E('div', { 'class': 'nfd-controls' }, [
+                E('div', { 'class': 'nfd-actions' }, [local, network, repeat, download]),
+                E('div', { 'class': 'nfd-toolbar' }, [E('label', { 'class': 'nfd-field' }, [filterLabel, filterSelect])])
+            ]),
             result
         ]);
         function renderChrome() {
@@ -271,13 +320,46 @@ return view.extend({
             local.textContent = tr('Local checks');
             network.textContent = tr('Network checks');
             download.textContent = tr('Download JSON');
+            repeat.textContent = tr('Repeat diagnostics');
+            repeat.disabled = lastMode === null || phase === 'running';
             languageLabel.textContent = tr('Language');
             filterLabel.textContent = tr('Select filter');
             filterAll.textContent = tr('All checks');
             filterIssues.textContent = tr('Issues and warnings');
             filterUnverified.textContent = tr('Unverified');
+            statusOptions.forEach(function(option, i) { option.textContent = tr(statuses[statusOrder[i]]); });
             local.disabled = network.disabled = phase === 'running';
             download.disabled = filterSelect.disabled = !report || phase === 'running';
+        }
+        function renderIssues() {
+            var issues = report.checks.filter(function(c) { return matches(c, 'issues'); }).sort(function(a, b) {
+                return (a.status === 'critical' ? 0 : 1) - (b.status === 'critical' ? 0 : 1);
+            });
+            var children = [E('h3', {}, tr('Detected issues') + ' · ' + issues.length)];
+            if (!issues.length) children.push(E('p', { 'class': 'nfd-muted' }, tr('No issues in completed checks')));
+            issues.forEach(function(c) {
+                var open = !!expanded[c.id];
+                var details = E('div', { 'class': 'nfd-issue-detail', 'data-issue-detail': c.id }, [
+                    E('p', {}, tr(messages[c.code])),
+                    E('strong', {}, tr('Recommendation')),
+                    E('p', {}, tr(recommendation(c)))
+                ]);
+                details.hidden = !open;
+                var toggle = E('button', { type: 'button', 'class': 'nfd-mini', 'data-detail': c.id, 'aria-expanded': open ? 'true' : 'false' }, tr(open ? 'Hide details' : 'Details'));
+                toggle.addEventListener('click', function() {
+                    open = !open; expanded[c.id] = open; details.hidden = !open;
+                    toggle.textContent = tr(open ? 'Hide details' : 'Details');
+                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                children.push(E('div', { 'class': 'nfd-issue nfd-' + c.status }, [
+                    E('div', { 'class': 'nfd-issue-head' }, [
+                        E('strong', {}, icons[c.status] + ' ' + tr(labels[c.id])),
+                        E('span', { 'class': 'nfd-badge nfd-' + c.status }, tr(statuses[c.status])),
+                        toggle
+                    ]), details
+                ]));
+            });
+            return E('div', { 'class': 'nfd-panel nfd-issues', 'data-issues': 'true' }, children);
         }
         function renderResults() {
             var stats = summarize(report);
@@ -297,26 +379,32 @@ return view.extend({
                 ])
             ]);
             var cards = E('div', { 'class': 'nfd-cards', 'aria-label': tr('Diagnostic summary') }, statusOrder.map(function(status) {
-                return E('div', { 'class': 'nfd-panel nfd-stat nfd-' + status }, [
+                var card = E('button', { type: 'button', 'class': 'nfd-panel nfd-stat nfd-' + status, 'data-filter-card': status,
+                    'aria-pressed': filter === status ? 'true' : 'false', disabled: !report || phase === 'running' }, [
                     E('span', { 'class': 'nfd-stat-label' }, icons[status] + ' ' + tr(statuses[status])),
                     E('strong', { 'data-count': status }, report ? String(stats.counts[status]) : '—')
                 ]);
+                card.addEventListener('click', function() { selectFilter(filter === status ? 'all' : status); });
+                return card;
             }));
             var content = [health, cards];
-            if (phase === 'running') content.push(E('div', { 'class': 'nfd-panel nfd-notice', role: 'status' }, tr('Running diagnostics…')));
+            if (phase === 'running') content.push(E('div', { 'class': 'nfd-panel nfd-notice', role: 'status' }, [
+                E('span', { 'class': 'nfd-spinner', 'aria-hidden': 'true' }), ' ', tr('Running diagnostics…'), ' · ', tr(lastMode ? 'Network mode' : 'Local mode')
+            ]));
             else if (phase === 'error') content.push(E('div', { 'class': 'nfd-panel nfd-notice nfd-critical', role: 'alert' }, tr('Diagnostics failed. Check rpcd and permissions.')));
             else if (!report) content.push(E('div', { 'class': 'nfd-panel nfd-notice' }, tr('Start local or network diagnostics to see results.')));
             else {
                 content.push(E('p', { 'class': 'nfd-muted nfd-meta' }, tr('Last scan') + ': ' +
-                    stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + tr(report.active ? 'Network mode' : 'Local mode')));
+                    stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + tr(report.active ? 'Network mode' : 'Local mode') + ' · ' +
+                    tr('Elapsed time') + ': ' + (elapsed / 1000).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ' + tr('s')));
+                content.push(renderIssues());
                 var shown = 0;
                 groups.forEach(function(group) {
                     var items = group.ids.map(function(id) { return report.checks.find(function(c) { return c.id === id; }); }).filter(function(c) { return c && matches(c, filter); });
                     if (!items.length) return;
                     shown += items.length;
-                    content.push(E('div', { 'class': 'nfd-panel nfd-group' }, [
-                        E('h3', {}, tr(group.title)),
-                        E('div', { 'class': 'nfd-rows nfd-rows-' + items.length }, items.map(function(c) {
+                    var closed = !!collapsed[group.key];
+                    var rows = E('div', { 'class': 'nfd-rows nfd-rows-' + items.length, 'data-group-rows': group.key }, items.map(function(c) {
                             var value = c.value === null ? '' : (c.value / 1024).toFixed(1) + ' ' + tr('MiB');
                             var children = [
                                 E('div', { 'class': 'nfd-check-title' }, [
@@ -327,8 +415,18 @@ return view.extend({
                             ];
                             if (value) children.push(E('div', { 'class': 'nfd-value' }, value));
                             return E('div', { 'class': 'nfd-check', 'data-check': c.id }, children);
-                        }))
-                    ]));
+                        }));
+                    rows.hidden = closed;
+                    var chevron = E('span', { 'class': 'nfd-chevron', 'aria-hidden': 'true' }, closed ? '▸' : '▾');
+                    var toggle = E('button', { type: 'button', 'class': 'nfd-group-toggle', 'data-group': group.key, 'aria-expanded': closed ? 'false' : 'true' }, [
+                        E('span', { 'class': 'nfd-group-icon', 'aria-hidden': 'true' }, group.icon),
+                        E('strong', {}, tr(group.title)), E('span', { 'class': 'nfd-group-count' }, String(items.length)), chevron
+                    ]);
+                    toggle.addEventListener('click', function() {
+                        closed = !closed; collapsed[group.key] = closed; rows.hidden = closed;
+                        toggle.setAttribute('aria-expanded', closed ? 'false' : 'true'); chevron.textContent = closed ? '▸' : '▾';
+                    });
+                    content.push(E('div', { 'class': 'nfd-panel nfd-group' }, [toggle, rows]));
                 });
                 if (!shown) content.push(E('div', { 'class': 'nfd-panel nfd-notice' }, tr('No matching checks')));
             }
@@ -338,12 +436,13 @@ return view.extend({
         }
         function run(scan, active) {
             if (phase === 'running') return;
-            phase = 'running'; report = null; stamp = null;
+            phase = 'running'; report = null; stamp = null; lastMode = active;
+            started = performance.now(); elapsed = null; expanded = Object.create(null);
             renderResults();
             return Promise.resolve().then(scan).then(function(data) {
                 var checked = validateReport(data);
                 if (checked.active !== active) throw new Error('Unexpected diagnostic mode');
-                report = checked; stamp = new Date(); phase = 'done';
+                report = checked; stamp = new Date(); elapsed = Math.max(0, performance.now() - started); phase = 'done';
                 renderResults();
             }).catch(function() {
                 report = null; stamp = null; phase = 'error';
@@ -352,9 +451,9 @@ return view.extend({
         }
         local.addEventListener('click', function() { run(localScan, false); });
         network.addEventListener('click', function() { run(networkScan, true); });
+        repeat.addEventListener('click', function() { if (lastMode !== null) run(lastMode ? networkScan : localScan, lastMode); });
         filterSelect.addEventListener('change', function() {
-            filter = ['all', 'issues', 'unverified'].indexOf(filterSelect.value) >= 0 ? filterSelect.value : 'all';
-            renderResults();
+            selectFilter(filterSelect.value);
         });
         languageSelect.addEventListener('change', function() {
             language = languageSelect.value === 'en' ? 'en' : 'ru';
