@@ -254,6 +254,7 @@ var russian = {
   "Collector history could not be loaded.": "Не удалось загрузить историю Collector.",
   "Collector latency (separate source)": "Задержка Collector (отдельный источник)",
   "Collector samples cover at most the last hour; they are not mixed with Doctor probes.": "Измерения Collector — максимум за последний час; они не смешиваются с проверками Doctor.",
+  "Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated.": "Сопоставьте измеренную температуру с допустимыми пределами конкретного устройства; перегрев не оценивался.",
   "Completed checks": "Выполненные проверки",
   "Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall.": "Уточните, какой межсетевой экран должен использоваться, и проверьте состояние его службы. Не отключайте межсетевой экран.",
   "Connection tracking counters are unavailable or invalid.": "Счётчики conntrack недоступны или некорректны.",
@@ -527,6 +528,7 @@ function initialLanguage() {
 }
 
 function recommendation(c) {
+    if (c.code === 'thermal_millidegrees') return 'Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated.';
     if (c.status === 'ok' || c.status === 'skipped') return 'No further action required for this finding.';
     switch (c.code) {
     case 'storage_log_count': case 'system_error_count': return 'Review recent log entries locally; do not share unredacted logs.';
@@ -986,8 +988,10 @@ return view.extend({
                                 E('strong', { 'class': value ? 'nfd-value' : 'nfd-finding' }, resultValue(c))
                             ];
                             var series = history[c.id];
-                            if (value && series && series.code === c.code && series.points.length > 1)
-                                children.push(lineChart(series.points, true, ''));
+                            if (value && series && series.code === c.code) {
+                                var visiblePoints = series.points.filter(function(p) { return p.time <= stamp.getTime(); });
+                                if (visiblePoints.length > 1) children.push(lineChart(visiblePoints, true, ''));
+                            }
                             children.push(E('span', { 'class': 'nfd-card-more' }, tr('Open details') + ' ›'));
                             var tile = E('button', { type: 'button', 'class': 'nfd-check nfd-' + c.status, 'data-check': c.id, 'data-series': c.id, 'aria-haspopup': 'dialog' }, children);
                             tile.addEventListener('click', function() { showCheck(c, tile); });

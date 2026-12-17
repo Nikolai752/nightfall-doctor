@@ -45,7 +45,7 @@ const report = {
         {"id":"steer","status":"unknown","code":"steer_no_up","value":null},
         {"id":"podkop","status":"unknown","code":"optional_state_unknown","value":null},
         {"id":"openvpn","status":"unknown","code":"optional_state_unknown","value":null},
-        {"id":"collector","status":"unknown","code":"collector_stale","value":null}
+        {"id":"collector","status":"unknown","code":"optional_state_unknown","value":null}
     ]
 };
 const sanitized = validate(report);

@@ -831,3 +831,6 @@ msgstr "Измерения Collector — максимум за последни�
 
 msgid "Loading…"
 msgstr "Загрузка…"
+
+msgid "Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated."
+msgstr "Сопоставьте измеренную температуру с допустимыми пределами конкретного устройства; перегрев не оценивался."
