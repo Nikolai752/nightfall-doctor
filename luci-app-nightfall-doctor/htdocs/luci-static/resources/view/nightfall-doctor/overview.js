@@ -5,8 +5,26 @@
 // SPDX-License-Identifier: Apache-2.0
 var localScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan' });
 var networkScan = rpc.declare({ object: 'luci.nightfall-doctor', method: 'scan_network' });
+var logSummary = rpc.declare({ object: 'luci.nightfall-doctor', method: 'log_summary' });
+var collectorHistory = rpc.declare({ object: 'luci.nightfall-doctor', method: 'collector_history' });
 
 var labels = {
+    usb_free: 'USB available space',
+    usb_usage: 'USB filesystem usage',
+    usb_fs: 'USB filesystem type',
+    usb_access: 'USB mount mode',
+    extroot: 'Overlay on external storage',
+    inode: 'Overlay inode usage',
+    swap: 'Swap usage',
+    latency: 'Internet latency',
+    loss: 'Packet loss',
+    kernel_log: 'Storage errors in kernel log',
+    system_log: 'System log errors',
+    wireguard: 'WireGuard interfaces',
+    steer: 'Steer outputs',
+    podkop: 'Podkop service',
+    openvpn: 'OpenVPN service',
+    collector: 'Nightfall Collector',
     load: 'CPU load per core',
     temperature: 'Thermal zones',
     conntrack: 'Connection tracking table',
@@ -26,6 +44,50 @@ var statuses = {
     unknown: 'Unknown', skipped: 'Not checked'
 };
 var messages = {
+    inode_not_applicable: 'UBIFS has no usable fixed inode capacity on this device. This check is not applicable.',
+    usb_free_kib: 'Minimum free space among checked USB mounts (up to four).',
+    usb_detail_unavailable: 'USB details could not be read completely.',
+    optional_absent: 'Optional component not detected; no fault is implied.',
+    filesystem_percent: 'Highest usage of the checked filesystem. At 90%: warning; at 98%: critical.',
+    usb_fs_ext2: 'ext2',
+    usb_fs_ext3: 'ext3',
+    usb_fs_ext4: 'ext4',
+    usb_fs_exfat: 'exFAT',
+    usb_fs_vfat: 'FAT (vfat)',
+    usb_fs_ntfs: 'ntfs',
+    usb_fs_ntfs3: 'ntfs3',
+    usb_fs_fuseblk: 'FUSE block filesystem',
+    usb_fs_btrfs: 'btrfs',
+    usb_fs_xfs: 'xfs',
+    usb_fs_f2fs: 'f2fs',
+    usb_fs_iso9660: 'iso9660',
+    usb_fs_udf: 'udf',
+    usb_fs_other: 'Other filesystem type',
+    usb_fs_mixed: 'Multiple filesystem types',
+    usb_read_only: 'At least one checked USB mount is read-only. This may be intentional.',
+    usb_read_write: 'All checked USB mounts report read-write mode. No write test was performed.',
+    extroot_internal: 'The current /overlay uses internal UBI/MTD; no external overlay is indicated.',
+    extroot_usb: 'The current /overlay source resolves to a USB block device. Boot configuration has not been verified.',
+    extroot_unverified: 'The origin of /overlay is not established; extroot cannot be confirmed.',
+    inode_unavailable: 'The filesystem or df does not expose a usable inode count.',
+    swap_percent: 'Allocated swap usage. Swap availability alone is not a health verdict.',
+    swap_unavailable: 'Swap counters are unavailable.',
+    ping_average_us: 'Average round-trip time from a three-packet router-originated ICMP probe. At 200 ms: indicative warning.',
+    probe_summary_unavailable: 'A valid ping summary could not be parsed.',
+    packet_loss: 'Loss in this short three-packet probe only, not a long-term estimate.',
+    storage_log_count: 'Recognized storage error signatures in the last 200 kernel log lines; entries may be historical.',
+    log_unavailable: 'The log could not be read.',
+    system_error_count: 'Error-level entries in the latest 200 available system log messages, excluding recognized routine Cron launches. Entries may be historical, including transient Steer warnings.',
+    wg_interfaces: 'Number of interfaces reported by wg. Handshakes and peer reachability are not checked.',
+    wg_none: 'No WireGuard interface is currently reported.',
+    optional_state_unknown: 'The optional component state could not be established.',
+    steer_up_count: 'Number of outputs marked up by steer status. Actual traffic and route tables are not verified.',
+    steer_no_up: 'No output is reported up; this may be intentional.',
+    vpn_service_running: 'Registered service instances are running according to procd; tunnel traffic is not verified.',
+    optional_stopped: 'The optional service is stopped; it may be deliberately disabled.',
+    optional_partial: 'Some optional service instances are stopped.',
+    collector_age: 'Age of the latest compatible Nightfall fine-history sample; this does not prove all collector functions are healthy.',
+    collector_stale: 'The latest compatible Nightfall sample is older than two minutes; check the configured sampling interval.',
     ipv6_default_unverified: 'No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.',
     load_per_cpu: 'Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.',
     load_unavailable: 'CPU load or online CPU count could not be read.',
@@ -89,6 +151,22 @@ var own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 var interfaceRules = { interface_up: ['ok'], interface_down: ['warning'], interface_unavailable: ['unknown'], interface_tools_unavailable: ['unknown'] };
 var serviceRules = { service_running: ['ok'], service_stopped: ['warning'], service_partial: ['warning'], service_unavailable: ['unknown'], service_tools_unavailable: ['unknown'] };
 var rules = {
+    usb_free: { usb_free_kib: ["ok","warning","critical"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    usb_usage: { filesystem_percent: ["ok","warning","critical"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    usb_fs: { usb_fs_ext2: ["ok"], usb_fs_ext3: ["ok"], usb_fs_ext4: ["ok"], usb_fs_exfat: ["ok"], usb_fs_vfat: ["ok"], usb_fs_ntfs: ["ok"], usb_fs_ntfs3: ["ok"], usb_fs_fuseblk: ["ok"], usb_fs_btrfs: ["ok"], usb_fs_xfs: ["ok"], usb_fs_f2fs: ["ok"], usb_fs_iso9660: ["ok"], usb_fs_udf: ["ok"], usb_fs_other: ["ok"], usb_fs_mixed: ["ok"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    usb_access: { usb_read_only: ["unknown"], usb_read_write: ["ok"], usb_detail_unavailable: ["unknown"], optional_absent: ["skipped"] },
+    extroot: { extroot_internal: ["ok"], extroot_usb: ["ok"], extroot_unverified: ["unknown"] },
+    inode: { filesystem_percent: ["ok","warning","critical"], inode_unavailable: ["unknown"], inode_not_applicable: ["skipped"] },
+    swap: { swap_percent: ["ok"], optional_absent: ["skipped"], swap_unavailable: ["unknown"] },
+    latency: { ping_average_us: ["ok","warning"], probe_summary_unavailable: ["unknown"], active_disabled: ["skipped"], probe_unavailable: ["unknown"] },
+    loss: { packet_loss: ["ok","warning"], probe_summary_unavailable: ["unknown"], active_disabled: ["skipped"], probe_unavailable: ["unknown"] },
+    kernel_log: { storage_log_count: ["ok","warning"], log_unavailable: ["unknown"] },
+    system_log: { system_error_count: ["ok","warning"], log_unavailable: ["unknown"] },
+    wireguard: { wg_interfaces: ["ok"], wg_none: ["skipped"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"] },
+    steer: { steer_up_count: ["ok"], steer_no_up: ["unknown"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"] },
+    podkop: { vpn_service_running: ["ok"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"], optional_stopped: ["unknown"], optional_partial: ["unknown"] },
+    openvpn: { vpn_service_running: ["ok"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"], optional_stopped: ["unknown"], optional_partial: ["unknown"] },
+    collector: { collector_age: ["ok"], collector_stale: ["unknown"], optional_absent: ["skipped"], optional_state_unknown: ["unknown"] },
     load: { load_per_cpu: ["ok","warning"], load_unavailable: ["unknown"] },
     temperature: { thermal_millidegrees: ["ok"], thermal_unavailable: ["unknown"] },
     conntrack: { conntrack_basis_points: ["ok","warning","critical"], conntrack_percent: ["ok","warning","critical"], conntrack_unavailable: ["unknown"] },
@@ -109,9 +187,9 @@ var rules = {
     ping: { ping_reply: ['ok'], ping_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] },
     dns: { dns_reply: ['ok'], dns_no_reply: ['warning'], probe_unavailable: ['unknown'], active_disabled: ['skipped'] }
 };
-var measurementUnits = { overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
-function validateReport(data) {
-    if (!data || data.schema !== 1 || data.version !== '0.1.0-dev' || typeof data.active !== 'boolean' ||
+var measurementUnits = { usb_free_kib: 'kib', filesystem_percent: 'percent', swap_percent: 'percent', ping_average_us: 'us', packet_loss: 'basis_points', storage_log_count: 'count', system_error_count: 'count', wg_interfaces: 'count', steer_up_count: 'count', collector_age: 'seconds', collector_stale: 'seconds',  overlay_kib: 'kib', memory_kib: 'kib', load_per_cpu: 'percent', thermal_millidegrees: 'temp', conntrack_percent: 'percent', conntrack_basis_points: 'basis_points', tmp_kib: 'kib', usb_mount_count: 'count' };
+function validateReport(data, allowLegacy) {
+    if (!data || data.schema !== 1 || (data.version !== '0.1.0' && !(allowLegacy === true && data.version === '0.1.0-dev')) || typeof data.active !== 'boolean' ||
         !Array.isArray(data.checks) || data.checks.length !== Object.keys(rules).length)
         throw new Error('Invalid diagnostic response');
     var seen = new Set();
@@ -128,18 +206,24 @@ function validateReport(data) {
             throw new Error('Invalid diagnostic measurement');
         if ((c.code === 'conntrack_percent' && c.value > 100) || (c.code === 'conntrack_basis_points' && c.value > 10000) || (c.code === 'thermal_millidegrees' && c.value > 200000) || (c.code === 'usb_mount_count' && c.value < 1))
             throw new Error('Invalid diagnostic measurement range');
-        if ((c.id === 'ping' || c.id === 'dns') && ((c.status === 'skipped') === data.active))
+        if (((c.code === 'filesystem_percent' || c.code === 'swap_percent') && c.value > 100) || (c.code === 'packet_loss' && c.value > 10000) || (c.code === 'ping_average_us' && c.value > 10000000))
+            throw new Error('Invalid diagnostic measurement range');
+        if ((c.id === 'ping' || c.id === 'dns' || c.id === 'latency' || c.id === 'loss') && ((c.status === 'skipped') === data.active))
             throw new Error('Inconsistent diagnostic mode');
         return { id: c.id, status: c.status, code: c.code, value: measured ? c.value : null };
     });
-    return { schema: 1, version: '0.1.0-dev', active: data.active, checks: checks };
+    return { schema: 1, version: data.version, active: data.active, checks: checks };
 }
 
 // Built-in locale for the manual installer; verified against the PO in CI.
 var russian = {
   "A default route exists in the main routing table. This does not prove connectivity.": "В основной таблице есть маршрут по умолчанию. Это не подтверждает доступность интернета.",
   "A separate tmpfs /tmp mount could not be checked.": "Не удалось проверить отдельное монтирование /tmp как tmpfs.",
+  "A valid ping summary could not be parsed.": "Не удалось получить корректную сводку ping.",
   "Active": "Активен",
+  "Active outputs": "Активные выходы",
+  "Age of the latest compatible Nightfall fine-history sample; this does not prove all collector functions are healthy.": "Возраст последнего совместимого замера истории Nightfall; это не подтверждает исправность всех функций Collector.",
+  "All checked USB mounts report read-write mode. No write test was performed.": "Все проверенные USB-монтирования доступны для чтения и записи. Пробная запись не выполнялась.",
   "All checks": "Все проверки",
   "All radios down": "Радиомодули отключены",
   "All radios up": "Радиомодули активны",
@@ -147,9 +231,13 @@ var russian = {
   "All reported radios are up according to netifd. Access point and client connectivity are not tested.": "По данным netifd все обнаруженные радиомодули активны. Работа точек доступа и подключение клиентов не проверены.",
   "All reported service instances are running according to procd. DNS and DHCP functionality is not established by this check.": "По данным procd все обнаруженные экземпляры службы работают. Это не подтверждает работоспособность DNS и DHCP.",
   "All reported service instances are stopped. Inspect the service and logs if it is expected to run.": "Все обнаруженные экземпляры службы остановлены. Если служба должна работать, проверьте её состояние и журнал.",
+  "Allocated swap usage. Swap availability alone is not a health verdict.": "Использование настроенной подкачки. Наличие Swap само по себе не определяет состояние системы.",
+  "Applicable checks": "Применимые проверки",
+  "At least one checked USB mount is read-only. This may be intentional.": "Хотя бы одно USB-монтирование доступно только для чтения. Это может быть предусмотрено настройками.",
   "Attention required": "Требуется внимание",
   "Available memory": "Доступная оперативная память",
   "Average": "Среднее",
+  "Average round-trip time from a three-packet router-originated ICMP probe. At 200 ms: indicative warning.": "Среднее время ответа при трёх ICMP-запросах с роутера. От 200 мс — ориентировочное предупреждение.",
   "Back up configuration and inspect storage/kernel errors. Do not force a writable remount before identifying the cause.": "Сохраните резервную копию настроек и изучите ошибки накопителя и ядра. Не перемонтируйте раздел на запись до выяснения причины.",
   "Block device": "Блочное устройство",
   "CPU load or online CPU count could not be read.": "Не удалось прочитать среднюю нагрузку или число доступных ядер.",
@@ -163,8 +251,15 @@ var russian = {
   "Check the writable filesystem usage and remove only files or optional packages you know are safe to remove.": "Проверьте, чем занят записываемый раздел. Удаляйте только заведомо ненужные файлы или дополнительные пакеты.",
   "Check whether ICMP is blocked, and compare with DNS and WAN results before changing settings.": "Уточните, не блокируется ли ICMP, и сопоставьте результаты DNS и WAN перед изменением настроек.",
   "Check whether these service instances are intended to run, then inspect the system log for errors.": "Уточните, должны ли эти экземпляры службы работать, затем проверьте системный журнал на ошибки.",
+  "Clear history": "Очистить историю",
   "Close": "Закрыть",
   "Collapse category": "Свернуть категорию",
+  "Collector data age": "Возраст данных Collector",
+  "Collector history": "История Collector",
+  "Collector history could not be loaded.": "Не удалось загрузить историю Collector.",
+  "Collector latency (separate source)": "Задержка Collector (отдельный источник)",
+  "Collector samples cover at most the last hour; they are not mixed with Doctor probes.": "Измерения Collector — максимум за последний час; они не смешиваются с проверками Doctor.",
+  "Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated.": "Сопоставьте измеренную температуру с допустимыми пределами конкретного устройства; перегрев не оценивался.",
   "Completed checks": "Выполненные проверки",
   "Confirm which firewall implementation is intended and inspect its service status. Do not disable the firewall.": "Уточните, какой межсетевой экран должен использоваться, и проверьте состояние его службы. Не отключайте межсетевой экран.",
   "Connection tracking counters are unavailable or invalid.": "Счётчики conntrack недоступны или некорректны.",
@@ -172,7 +267,10 @@ var russian = {
   "Coverage is limited to the checks in this report; it is not a security or connectivity guarantee.": "Оценка относится только к проверкам в этом отчёте и не гарантирует безопасность или доступность интернета.",
   "Critical": "Критично",
   "Critical issues detected": "Обнаружены критические проблемы",
+  "Cron": "Cron",
+  "Current Steer warnings can be compared with the Steer output check; a log entry alone does not establish a current outage.": "Сопоставьте предупреждения Steer с проверкой его выходов: сама запись журнала не подтверждает текущий сбой.",
   "Current conntrack entries relative to the configured limit. At least 80%: warning; at least 95%: critical.": "Заполнение таблицы conntrack относительно лимита. От 80% — предупреждение, от 95% — критично.",
+  "Current log breakdown": "Текущая разбивка журнала",
   "Current result": "Текущий результат",
   "DNS and DHCP": "DNS и DHCP",
   "DNS lookup": "Проверка DNS",
@@ -185,29 +283,46 @@ var russian = {
   "Diagnostics incomplete": "Диагностика неполная",
   "Download JSON": "Скачать JSON",
   "Elapsed time": "Время выполнения",
+  "Error-level entries in the latest 200 available system log messages, excluding recognized routine Cron launches. Entries may be historical, including transient Steer warnings.": "Записи уровня ошибки среди последних 200 сообщений, за исключением распознанных обычных запусков Cron. Записи могут быть старыми, в том числе временные предупреждения Steer.",
+  "Error-level entries in the latest 200 available system log messages; not proof of a current failure.": "Записи уровня ошибки среди последних 200 сообщений системного журнала; это не доказательство текущей неисправности.",
   "Expand category": "Развернуть категорию",
+  "FAT (vfat)": "FAT (vfat)",
+  "FUSE block filesystem": "Блочная файловая система FUSE",
   "Firewall": "Межсетевой экран",
   "Firewall4 table": "Таблица Firewall4",
   "Free space on /overlay. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /overlay. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
   "Free space on /tmp when mounted as tmpfs. Below 5 MiB: warning; below 2 MiB: critical.": "Свободное место в /tmp при монтировании как tmpfs. Менее 5 МиБ — предупреждение, менее 2 МиБ — критично.",
+  "GiB": "ГиБ",
   "Health overview": "Состояние роутера",
   "Hide details": "Скрыть подробности",
   "Highest readable thermal-zone temperature. Sensor type and safe limits depend on hardware; no overheating verdict is made.": "Наибольшая доступная температура thermal zone. Тип датчика и допустимые пределы зависят от устройства; перегрев не оценивался.",
+  "Highest usage of the checked filesystem. At 90%: warning; at 98%: critical.": "Заполнение файловой системы (для USB — максимальное). От 90% — предупреждение, от 98% — критично.",
+  "History storage is unavailable.": "Не удалось сохранить историю в браузере.",
   "ICMP reply received by the router from 1.1.1.1.": "Роутер получил ответ ICMP от 1.1.1.1.",
   "IPv4 default route": "Маршрут IPv4 по умолчанию",
   "IPv6 default route": "Маршрут IPv6 по умолчанию",
   "Inactive": "Неактивен",
   "Inspect connection counts and traffic sources before changing conntrack limits.": "Проверьте число соединений и источники трафика перед изменением лимита conntrack.",
   "Inspect running processes and memory usage; avoid stopping unknown system services.": "Проверьте процессы и потребление памяти. Не останавливайте неизвестные системные службы.",
+  "Integration": "Интеграция",
+  "Internet latency": "Задержка интернета",
   "Issues and warnings": "Проблемы и предупреждения",
   "LAN interface": "Интерфейс LAN",
   "Language": "Язык",
   "Last scan": "Последняя проверка",
+  "Latest report": "Последний отчёт",
+  "Load Collector latency history": "Загрузить историю задержки Collector",
   "Load average over one minute per online CPU. At or above 100%: possible contention; this is not CPU utilization.": "Средняя нагрузка за минуту на одно логическое ядро. От 100% — возможна очередь задач; это не процент загрузки CPU.",
+  "Load current log breakdown": "Загрузить текущую разбивку журнала",
+  "Loading…": "Загрузка…",
   "Local checks": "Локальная диагностика",
   "Local mode": "Локальный режим",
+  "Log breakdown unavailable.": "Разбивка журнала недоступна.",
+  "Log error entries": "Сообщения уровня ошибки",
+  "Logs": "Журналы",
   "Lookup failed": "Запрос не удался",
   "Lookup failed or timed out; inspect DNS configuration.": "DNS-запрос не удался или истекло время ожидания. Проверьте настройки DNS.",
+  "Loss in this short three-packet probe only, not a long-term estimate.": "Потери только в этой короткой пробе из трёх пакетов, не долгосрочная оценка.",
   "Manual scan history": "История ручных проверок",
   "Maximum": "Макс.",
   "Measured": "Измерено",
@@ -216,21 +331,29 @@ var russian = {
   "MemAvailable. Below 16 MiB: warning; below 8 MiB: critical. Thresholds are indicative.": "MemAvailable. Менее 16 МиБ — предупреждение, менее 8 МиБ — критично. Пороги ориентировочные.",
   "MiB": "МиБ",
   "Minimum": "Мин.",
+  "Minimum free space among checked USB mounts (up to four).": "Наименьшее свободное место среди проверенных USB-монтирований (до четырёх).",
   "Mixed radio states": "Часть радиомодулей активна",
   "Mounted USB storage": "Подключённые USB-накопители",
+  "Multiple filesystem types": "Несколько типов файловых систем",
   "Name resolved": "Имя разрешено",
   "Neither apk nor opkg was detected.": "Не обнаружены ни apk, ни opkg.",
   "Network and routing": "Сеть и маршрутизация",
   "Network checks": "Сетевая диагностика",
   "Network mode": "Сетевой режим",
+  "Nightfall Collector": "Сборщик Nightfall",
+  "No WireGuard interface is currently reported.": "Активные интерфейсы WireGuard не обнаружены.",
+  "No compatible Collector samples available.": "Нет совместимых измерений Collector.",
   "No default route": "Нет маршрута",
   "No default route in the main table. This can be intentional with IPv6 disabled or policy routing.": "В основной таблице нет маршрута по умолчанию. Это может быть нормой при отключённом IPv6 или маршрутизации по правилам.",
+  "No fault is established. Review the explanation if this component is expected to work.": "Неисправность не подтверждена. Изучите пояснение, если компонент должен работать.",
+  "No further action required for this finding.": "Дополнительных действий по этому результату не требуется.",
   "No issues detected in completed checks": "В выполненных проверках проблем не обнаружено",
   "No issues in completed checks": "В выполненных проверках проблем не обнаружено",
   "No matching checks": "Нет проверок, соответствующих фильтру.",
   "No measurement": "Нет измерения",
   "No mounted USB": "Нет USB-монтирований",
   "No mounted USB sd/sr devices detected; this is optional and not a fault.": "Не обнаружено смонтированных USB-устройств sd/sr; это необязательно и не является неисправностью.",
+  "No output is reported up; this may be intentional.": "Нет выходов со статусом up; это может быть предусмотрено настройками.",
   "No readable radio states. The device may have no Wi-Fi or use another implementation.": "Нет доступных состояний радиомодулей. Устройство может не иметь Wi-Fi или использовать другую реализацию.",
   "No readable registered service instances. This service may be absent, disabled or replaced by another implementation.": "Нет доступных зарегистрированных экземпляров службы. Она может отсутствовать, быть отключена или заменена другой реализацией.",
   "No readable supported thermal-zone temperature was found.": "Не найдено доступных поддерживаемых температурных датчиков.",
@@ -238,57 +361,99 @@ var russian = {
   "No successful ICMP reply. ICMP may be blocked; this alone does not establish an outage.": "Ответ ICMP не получен. ICMP может блокироваться; это не доказывает отсутствие интернета.",
   "No time series for this check.": "Для этой проверки числовая история недоступна.",
   "No usable IPv6 default route in the main table. External IPv6 may be disabled or use policy routing; a fault has not been established.": "В основной таблице нет пригодного маршрута IPv6 по умолчанию. Внешний IPv6 может быть отключён или использовать отдельные таблицы; неисправность не подтверждена.",
+  "Not applicable": "Не применяется",
+  "Not applicable checks": "Неприменимые проверки",
   "Not checked": "Не проверено",
   "Not detected": "Не обнаружено",
   "Not run yet": "Диагностика ещё не запускалась",
+  "Not used": "Не используется",
+  "Number of interfaces reported by wg. Handshakes and peer reachability are not checked.": "Количество интерфейсов по данным wg. Handshake и доступность пиров не проверялись.",
   "Number of mounted sd/sr device entries resolved through a USB bus. Disk health and free space are not checked.": "Число монтирований устройств sd/sr, определённых через шину USB. Состояние диска и свободное место не проверялись.",
+  "Number of outputs marked up by steer status. Actual traffic and route tables are not verified.": "Количество выходов со статусом up по данным steer status. Фактический трафик и таблицы маршрутизации не проверялись.",
+  "Numeric manual readings, up to 30.": "Числовые результаты ручных проверок, до 30 измерений.",
   "OK": "Норма",
   "Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded.": "Только числовые результаты ручных проверок (до 30). При перезагрузке страницы история очищается.",
   "Open details": "Открыть подробности",
+  "OpenVPN service": "Служба OpenVPN",
+  "Optional component not detected; no fault is implied.": "Необязательный компонент не обнаружен; это не неисправность.",
+  "Other filesystem type": "Другой тип файловой системы",
+  "Other sources": "Другие источники",
   "Overlay access mode": "Режим доступа Overlay",
+  "Overlay inode usage": "Заполнение inode Overlay",
+  "Overlay on external storage": "Внешний Overlay (Extroot)",
   "Overlay storage type": "Тип накопителя Overlay",
   "Package manager": "Менеджер пакетов",
+  "Packet loss": "Потери пакетов",
   "Partly running": "Частично работает",
+  "Podkop service": "Служба Podkop",
   "Public IPv4 ping": "Проверка IPv4 (ping)",
   "Read only": "Без изменения настроек",
   "Read-only diagnostics. Local checks do not contact external hosts. Network checks send a ping to 1.1.1.1 and resolve example.com from the router.": "Диагностика без изменения настроек. Локальные проверки не обращаются к внешним узлам. Сетевая проверка отправляет ping на 1.1.1.1 и разрешает example.com с роутера.",
   "Read-only mount": "Только чтение",
   "Read/write": "Чтение и запись",
+  "Recognized storage error signatures in the last 200 kernel log lines; entries may be historical.": "Распознанные признаки ошибок накопителей в последних 200 строках журнала ядра; записи могут быть старыми.",
   "Recommendation": "Рекомендация",
+  "Registered service instances are running according to procd; tunnel traffic is not verified.": "По данным procd экземпляры службы работают; прохождение трафика по туннелям не проверено.",
+  "Repeat a network scan and compare with other connectivity tests before changing routing.": "Повторите сетевую диагностику и сопоставьте с другими проверками связи перед изменением маршрутизации.",
   "Repeat diagnostics": "Повторить диагностику",
   "Repeat diagnostics to collect more measurements.": "Повторите диагностику, чтобы получить больше измерений.",
   "Reply received": "Ответ получен",
   "Required probe tools or timeout utility not detected.": "Не обнаружены необходимые утилиты проверки или timeout.",
+  "Review filesystem usage and create a backup before removing data.": "Проверьте заполнение файловой системы и создайте резервную копию перед удалением данных.",
+  "Review recent log entries locally; do not share unredacted logs.": "Изучите последние записи журнала локально; не публикуйте журнал без удаления личных данных.",
   "Review sustained load and running processes; a short spike is not proof of a fault.": "Проверьте длительную нагрузку и запущенные процессы. Краткий всплеск не доказывает неисправность.",
   "Review the check explanation before making any changes.": "Изучите пояснение к проверке перед изменением настроек.",
   "Route present": "Маршрут есть",
   "Route unverified": "Маршрут не подтверждён",
   "Router diagnostics": "Диагностический центр роутера",
+  "Routine Cron launches (excluded)": "Обычные запуски Cron (не считаются ошибками)",
   "Routing table could not be read.": "Не удалось прочитать таблицу маршрутизации.",
   "Run network checks to test this item.": "Запустите сетевую диагностику для этой проверки.",
   "Running": "Работает",
   "Running diagnostics…": "Выполняется диагностика…",
   "Samples": "Измерений",
+  "Save history on this browser": "Сохранять историю в этом браузере",
+  "Saved diagnostic history": "История отчётов",
+  "Saved in this browser": "Сохранено в этом браузере",
+  "Saved report": "Сохранённый отчёт",
   "Scan in progress": "Диагностика выполняется",
   "Select a diagnostic mode.": "Выберите режим диагностики.",
   "Select filter": "Фильтр результатов",
+  "Selected measurement": "Выбранное измерение",
   "Separate /overlay mount not detected or unreadable; inspect the writable filesystem manually.": "Отдельное монтирование /overlay не найдено или недоступно. Проверьте записываемую файловую систему вручную.",
+  "Some optional service instances are stopped.": "Часть экземпляров необязательной службы остановлена.",
   "Some reported radios are up and others are down. Check whether this matches your configuration.": "Часть обнаруженных радиомодулей активна, часть неактивна. Уточните, соответствует ли это настройкам.",
   "Some reported service instances are stopped. Check whether this is intentional.": "Часть обнаруженных экземпляров службы остановлена. Уточните, предусмотрено ли это настройками.",
   "Start local or network diagnostics to see results.": "Запустите локальную или сетевую диагностику, чтобы увидеть результаты.",
   "Status": "Статус",
+  "Steer": "Steer",
+  "Steer outputs": "Выходы Steer",
   "Stopped": "Остановлено",
+  "Storage": "Накопители",
+  "Storage errors in kernel log": "Ошибки накопителей в журнале ядра",
+  "Swap counters are unavailable.": "Счётчики подкачки недоступны.",
+  "Swap usage": "Использование Swap",
+  "System": "Система",
   "System and storage": "Система и накопители",
+  "System log errors": "Ошибки системного журнала",
   "Table absent": "Таблица отсутствует",
   "Table present": "Таблица присутствует",
   "Temporary memory filesystem": "Временная файловая система /tmp",
   "The /overlay mount is marked read-write; actual write operations were not tested.": "Раздел /overlay смонтирован для чтения и записи; пробная запись не выполнялась.",
   "The /overlay mount is read-only. Configuration changes may not persist.": "Раздел /overlay смонтирован только для чтения. Изменения настроек могут не сохраняться.",
   "The /overlay mount mode could not be determined.": "Не удалось определить режим монтирования /overlay.",
+  "The current /overlay source resolves to a USB block device. Boot configuration has not been verified.": "Текущий /overlay расположен на USB-блочном устройстве. Конфигурация загрузки не проверялась.",
+  "The current /overlay uses internal UBI/MTD; no external overlay is indicated.": "Текущий /overlay использует UBI/MTD; внешний Overlay не обнаружен.",
   "The default resolver returned a successful lookup for example.com.": "Системный DNS-резолвер успешно разрешил example.com.",
+  "The filesystem or df does not expose a usable inode count.": "Файловая система или df не предоставляет пригодный счётчик inode.",
+  "The latest compatible Nightfall sample is older than two minutes; check the configured sampling interval.": "Последний совместимый замер Nightfall старше двух минут; проверьте настроенный интервал сбора.",
+  "The log could not be read.": "Не удалось прочитать журнал.",
   "The logical interface is down. Check its configuration and physical link if this interface is expected to be active.": "Логический интерфейс неактивен. Проверьте его настройки и физическое подключение, если он должен работать.",
   "The logical interface is up according to netifd. This does not prove connectivity.": "По данным netifd логический интерфейс активен. Это не доказывает доступность сети.",
   "The nftables table list could not be read. Inspect firewall service and permissions.": "Не удалось прочитать список таблиц nftables. Проверьте службу межсетевого экрана и права доступа.",
+  "The optional component state could not be established.": "Не удалось определить состояние необязательного компонента.",
+  "The optional service is stopped; it may be deliberately disabled.": "Необязательная служба остановлена; она может быть намеренно отключена.",
+  "The origin of /overlay is not established; extroot cannot be confirmed.": "Источник /overlay не установлен; Extroot не подтверждён.",
   "The overlay source is a block device. This is not sufficient to establish extroot.": "Источник overlay — блочное устройство. Этого недостаточно для подтверждения extroot.",
   "The overlay source is missing or not recognized.": "Источник overlay отсутствует или не распознан.",
   "The overlay source uses a UBI or MTD device.": "Источник overlay использует устройство UBI или MTD.",
@@ -296,22 +461,43 @@ var russian = {
   "The standard inet fw4 table is absent. Check whether Firewall4 or a custom firewall is intended.": "Стандартная таблица inet fw4 отсутствует. Уточните, используется ли Firewall4 или собственный межсетевой экран.",
   "The standard logical interface is missing or its state cannot be read. Check the interface name in Network → Interfaces.": "Стандартный логический интерфейс отсутствует или его состояние недоступно. Проверьте имя в разделе «Сеть → Интерфейсы».",
   "Thermal zones": "Температурные датчики",
+  "This is a new read of the last 200 messages, not the saved report.": "Это новое чтение последних 200 сообщений, а не сохранённый отчёт.",
   "This session only": "Только текущая страница",
   "Total checks": "Всего проверок",
   "UBI / MTD": "UBI / MTD",
+  "UBIFS has no usable fixed inode capacity on this device. This check is not applicable.": "На этом устройстве UBIFS не предоставляет пригодный фиксированный лимит inode. Проверка не применяется.",
+  "USB": "USB",
+  "USB available space": "Свободное место USB",
+  "USB details could not be read completely.": "Не удалось полностью прочитать сведения USB.",
+  "USB filesystem type": "Файловая система USB",
+  "USB filesystem usage": "Заполнение USB",
+  "USB mount mode": "Режим доступа USB",
   "USB storage mount information could not be determined reliably.": "Не удалось надёжно определить монтирования USB-накопителей.",
   "Unknown": "Неизвестно",
   "Unverified": "Неопределённые и пропущенные",
+  "Up to 30 reports, stored only on this browser when enabled.": "До 30 отчётов; при включении сохраняются только в этом браузере.",
+  "VPN and routing": "VPN и маршрутизация",
   "WAN interface": "Интерфейс WAN",
   "Warning": "Предупреждение",
   "What this check means": "Что проверяется",
   "Wi-Fi radio state": "Состояние радиомодулей Wi-Fi",
+  "WireGuard interfaces": "Интерфейсы WireGuard",
   "Wireless": "Беспроводная сеть",
   "Writable flash": "Свободное место во флеш-памяти",
   "apk": "apk",
   "apk executable detected; package database not checked.": "Обнаружен apk. База пакетов не проверялась.",
+  "btrfs": "btrfs",
   "dnsmasq service (DNS/DHCP)": "Служба dnsmasq (DNS/DHCP)",
+  "exFAT": "exFAT",
+  "ext2": "ext2",
+  "ext3": "ext3",
+  "ext4": "ext4",
+  "f2fs": "f2fs",
+  "iso9660": "iso9660",
+  "ms": "мс",
   "nft or timeout is unavailable; firewall table was not checked.": "Утилита nft или timeout недоступна; таблица межсетевого экрана не проверена.",
+  "ntfs": "ntfs",
+  "ntfs3": "ntfs3",
   "odhcpd service (DHCPv6/RA)": "Служба odhcpd (DHCPv6/RA)",
   "opkg": "opkg",
   "opkg executable detected; package database not checked.": "Обнаружен opkg. База пакетов не проверялась.",
@@ -321,19 +507,26 @@ var russian = {
   "ubus or jsonfilter is unavailable; interface state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние интерфейса не проверено.",
   "ubus or jsonfilter is unavailable; radio state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние радиомодулей не проверено.",
   "ubus or jsonfilter is unavailable; service state was not checked.": "Утилита ubus или jsonfilter недоступна; состояние службы не проверено.",
-  "ubus utility": "Утилита ubus"
+  "ubus utility": "Утилита ubus",
+  "udf": "udf",
+  "xfs": "xfs"
 };
 
-var version = '0.1.0-dev';
+var version = '0.1.0';
 var groups = [
-    { key: 'system', icon: '▣', title: 'System and storage', ids: ['storage', 'memory', 'load', 'temperature', 'tmp', 'overlay_mode', 'overlay_backing', 'usb', 'packages', 'ubus'] },
-    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping', 'conntrack'] },
+    { key: 'system', icon: '▣', title: 'System', ids: ['memory', 'load', 'temperature', 'tmp', 'swap', 'packages', 'ubus'] },
+    { key: 'storage', icon: '▤', title: 'Storage', ids: ['storage', 'overlay_mode', 'overlay_backing', 'extroot', 'usb', 'usb_free', 'usb_usage', 'usb_fs', 'usb_access', 'inode'] },
+    { key: 'network', icon: '⇄', title: 'Network and routing', ids: ['wan', 'lan', 'route4', 'route6', 'ping', 'latency', 'loss', 'conntrack'] },
     { key: 'dns', icon: '◎', title: 'DNS and DHCP', ids: ['dns', 'dnsmasq', 'odhcpd'] },
     { key: 'wireless', icon: '◔', title: 'Wireless', ids: ['wireless'] },
-    { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] }
+    { key: 'firewall', icon: '⬡', title: 'Firewall', ids: ['firewall'] },
+    { key: 'vpn', icon: '◇', title: 'VPN and routing', ids: ['wireguard', 'steer', 'podkop', 'openvpn'] },
+    { key: 'logs', icon: '≡', title: 'Logs', ids: ['kernel_log', 'system_log'] },
+    { key: 'integration', icon: '⊕', title: 'Integration', ids: ['collector'] }
 ];
 var statusOrder = ['ok', 'warning', 'critical', 'unknown', 'skipped'];
 var icons = { ok: '✓', warning: '!', critical: '✕', unknown: '?', skipped: '–' };
+function notApplicable(c) { return c.status === 'skipped' && ['optional_absent','wg_none','usb_none','inode_not_applicable'].indexOf(c.code) >= 0; }
 function summarize(report) {
     var counts = { ok: 0, warning: 0, critical: 0, unknown: 0, skipped: 0 };
     if (!report) return { counts: counts, completed: 0, state: 'unknown', title: 'Not run yet' };
@@ -341,7 +534,7 @@ function summarize(report) {
     var completed = counts.ok + counts.warning + counts.critical;
     if (counts.critical) return { counts: counts, completed: completed, state: 'critical', title: 'Critical issues detected' };
     if (counts.warning) return { counts: counts, completed: completed, state: 'warning', title: 'Attention required' };
-    if (counts.unknown || counts.skipped) return { counts: counts, completed: completed, state: 'unknown', title: 'Diagnostics incomplete' };
+    if (counts.unknown || report.checks.some(function(c) { return c.status === 'skipped' && !notApplicable(c); })) return { counts: counts, completed: completed, state: 'unknown', title: 'Diagnostics incomplete' };
     return { counts: counts, completed: completed, state: 'ok', title: 'No issues detected in completed checks' };
 }
 function matches(c, filter) {
@@ -356,7 +549,13 @@ function initialLanguage() {
 }
 
 function recommendation(c) {
+    if (c.code === 'thermal_millidegrees') return 'Compare the measured temperature with the limits for your specific hardware; overheating was not evaluated.';
+    if (c.status === 'ok' || c.status === 'skipped') return 'No further action required for this finding.';
     switch (c.code) {
+    case 'storage_log_count': case 'system_error_count': return 'Review recent log entries locally; do not share unredacted logs.';
+    case 'packet_loss': case 'ping_average_us': return 'Repeat a network scan and compare with other connectivity tests before changing routing.';
+    case 'usb_free_kib': case 'filesystem_percent': return 'Review filesystem usage and create a backup before removing data.';
+    case 'ipv6_default_unverified': case 'optional_state_unknown': case 'optional_stopped': case 'optional_partial': case 'extroot_unverified': case 'usb_read_only': case 'steer_no_up': case 'collector_stale': return 'No fault is established. Review the explanation if this component is expected to work.';
     case 'load_per_cpu': return 'Review sustained load and running processes; a short spike is not proof of a fault.';
     case 'conntrack_basis_points':
     case 'conntrack_percent': return 'Inspect connection counts and traffic sources before changing conntrack limits.';
@@ -377,6 +576,33 @@ function recommendation(c) {
 
 // Cards display a concise finding, not merely a generic status.
 var shortResults = {
+    inode_not_applicable: 'Not applicable',
+    usb_read_only: 'Read-only mount',
+    usb_read_write: 'Read/write',
+    extroot_internal: 'Not used',
+    extroot_usb: 'USB',
+    extroot_unverified: 'Unknown',
+    optional_absent: 'Not applicable',
+    optional_stopped: 'Stopped',
+    optional_partial: 'Partly running',
+    wg_none: 'Not applicable',
+    steer_no_up: 'Not detected',
+    vpn_service_running: 'Running',
+    usb_fs_ext2: 'ext2',
+    usb_fs_ext3: 'ext3',
+    usb_fs_ext4: 'ext4',
+    usb_fs_exfat: 'exFAT',
+    usb_fs_vfat: 'FAT (vfat)',
+    usb_fs_ntfs: 'ntfs',
+    usb_fs_ntfs3: 'ntfs3',
+    usb_fs_fuseblk: 'FUSE block filesystem',
+    usb_fs_btrfs: 'btrfs',
+    usb_fs_xfs: 'xfs',
+    usb_fs_f2fs: 'f2fs',
+    usb_fs_iso9660: 'iso9660',
+    usb_fs_udf: 'udf',
+    usb_fs_other: 'Other filesystem type',
+    usb_fs_mixed: 'Multiple filesystem types',
     overlay_rw: 'Read/write', overlay_ro: 'Read-only mount',
     overlay_flash: 'UBI / MTD', overlay_block: 'Block device',
     apk_present: 'apk', opkg_present: 'opkg', ubus_present: 'Detected',
@@ -391,7 +617,9 @@ var shortResults = {
 function formatMeasurement(code, value, tr, language) {
     var unit = measurementUnits[code];
     if (value === null || !unit) return '';
-    if (unit === 'kib') return (value / 1024).toFixed(1) + ' ' + tr('MiB');
+    if (unit === 'us') return (value / 1000).toFixed(1) + ' ' + tr('ms');
+    if (unit === 'seconds') return Math.round(value) + ' ' + tr('s');
+    if (unit === 'kib') return value >= 1048576 ? (value / 1048576).toFixed(1) + ' ' + tr('GiB') : (value / 1024).toFixed(1) + ' ' + tr('MiB');
     if (unit === 'temp') return (value / 1000).toFixed(1) + ' °C';
     if (unit === 'percent') return Math.round(value * 10) / 10 + '%';
     if (unit === 'basis_points') return (value / 100).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
@@ -437,13 +665,88 @@ function lineChart(points, small, label) {
     return svg;
 }
 
+// Stored reports are validated exactly like RPC reports before use.
+var archiveKey = 'nightfall-doctor-history-v2', enabledKey = 'nightfall-doctor-history-enabled-v2';
+function decodeArchive(raw, now) {
+    if (typeof raw !== 'string' || raw.length > 300000) return [];
+    try {
+        var list = JSON.parse(raw);
+        if (!Array.isArray(list)) return [];
+        return list.slice(-30).map(function(item) {
+            try {
+                if (!item || !Number.isSafeInteger(item.time) || item.time < 1700000000000 || item.time > now + 300000 ||
+                    !Number.isFinite(item.elapsed) || item.elapsed < 0 || item.elapsed > 300000) return null;
+                return { time: item.time, elapsed: item.elapsed, report: validateReport(item.report, true) };
+            } catch (e) { return null; }
+        }).filter(Boolean).sort(function(a,b) { return a.time-b.time; });
+    } catch (e) { return []; }
+}
+function validateCollector(data) {
+    if (!data || data.schema !== 1 || !Array.isArray(data.points) || data.points.length > 240) throw new Error('Invalid Collector history');
+    var last = 0;
+    return data.points.map(function(p) {
+        if (!Array.isArray(p) || p.length !== 2 || !Number.isSafeInteger(p[0]) || p[0] < 1700000000 || p[0] > 4102444800 ||
+            p[0] <= last || !Number.isSafeInteger(p[1]) || p[1] < 0 || p[1] > 10000000) throw new Error('Invalid Collector point');
+        last = p[0];
+        return { time: p[0]*1000, value: p[1] };
+    });
+}
+function interactiveChart(points, code, tr, language) {
+    var values = points.map(function(p) { return p.value; });
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var svg = lineChart(points, false, tr('Manual scan history'));
+    var coords = chartGeometry(points, 640, 180, 12).split(' ').map(function(s) { return s.split(',').map(Number); });
+    var marker = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    marker.setAttribute('r', '5'); marker.setAttribute('class', 'nfd-chart-marker'); svg.appendChild(marker);
+    var readout = E('div', { 'class': 'nfd-chart-readout', 'data-chart-value': 'true', 'aria-live': 'polite' }, '');
+    var range = E('input', { type: 'range', min: 0, max: points.length-1, step: 1, 'class': 'nfd-chart-range', 'aria-label': tr('Selected measurement') });
+    function choose(index) {
+        index = Math.max(0, Math.min(points.length-1, Math.round(Number(index) || 0)));
+        range.value = index;
+        marker.setAttribute('cx', coords[index][0]); marker.setAttribute('cy', coords[index][1]);
+        var p = points[index];
+        readout.textContent = new Date(p.time).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + formatMeasurement(code,p.value,tr,language);
+        range.setAttribute('aria-valuetext', readout.textContent);
+    }
+    range.addEventListener('input', function() { choose(range.value); });
+    svg.addEventListener('pointermove', function(ev) {
+        if (ev.pointerType === 'touch') return;
+        var box = svg.getBoundingClientRect();
+        if (!box.width) return;
+        var x = (ev.clientX-box.left)*640/box.width, nearest = 0;
+        coords.forEach(function(p,i) { if(Math.abs(p[0]-x)<Math.abs(coords[nearest][0]-x)) nearest=i; });
+        choose(nearest);
+    });
+    var axis = E('div', { 'class': 'nfd-chart-axis' }, [
+        E('span', {}, max===min?'':formatMeasurement(code,max,tr,language)),
+        E('span', {}, formatMeasurement(code,(min+max)/2,tr,language)),
+        E('span', {}, max===min?'':formatMeasurement(code,min,tr,language))
+    ]);
+    choose(points.length-1);
+    return E('div', { 'class': 'nfd-chart-panel' }, [E('div', { 'class': 'nfd-chart-layout' }, [axis,svg]),readout,range]);
+}
+
 return view.extend({
     handleSaveApply: null, handleSave: null, handleReset: null,
     render: function() {
         var language = initialLanguage(), report = null, filter = 'all', phase = 'idle', stamp = null;
         var lastMode = null, started = 0, elapsed = null, collapsed = Object.create(null), expanded = Object.create(null);
         var filters = ['all', 'issues', 'unverified'].concat(statusOrder);
-        var history = Object.create(null), modalTrigger = null;
+        var history = Object.create(null), modalTrigger = null, archive = [], archiveView = -1, historyEnabled = false, historyError = false;
+        try {
+            historyEnabled = window.localStorage.getItem(enabledKey) === '1';
+            if (historyEnabled) archive = decodeArchive(window.localStorage.getItem(archiveKey), Date.now());
+        } catch (e) { historyEnabled = false; }
+        archive.forEach(function(item) { addSamples(history,item.report,item.time); });
+        if (archive.length) {
+            var saved = archive[archive.length-1]; archiveView = archive.length-1;
+            report = saved.report; stamp = new Date(saved.time); elapsed = saved.elapsed; lastMode = report.active; phase = 'done';
+        }
+        function persistArchive() {
+            if (!historyEnabled) return;
+            try { window.localStorage.setItem(archiveKey, JSON.stringify(archive)); window.localStorage.setItem(enabledKey, '1'); historyError = false; }
+            catch (e) { historyError = true; historyEnabled = false; try { window.localStorage.removeItem(enabledKey); window.localStorage.removeItem(archiveKey); } catch (ignore) {} }
+        }
         function selectFilter(next) {
             filter = filters.indexOf(next) >= 0 ? next : 'all';
             // A filter always exposes its matching categories; manual collapse remains available.
@@ -472,6 +775,12 @@ return view.extend({
         var statusOptions = statusOrder.map(function(s) { return E('option', { value: s }, ''); });
         var filterSelect = E('select', { 'data-action': 'filter', disabled: true }, [filterAll, filterIssues, filterUnverified].concat(statusOptions));
         filterSelect.value = filter;
+        var archiveToggle = E('input', { type: 'checkbox', 'data-action': 'archive-toggle' });
+        var archiveLabel = E('span', {}, '');
+        var archiveSelect = E('select', { 'data-action': 'archive-select' }, []);
+        var archiveTitle = E('span', {}, '');
+        var archiveClear = E('button', { type: 'button', 'class': 'nfd-mini', 'data-action': 'archive-clear' }, '');
+        var archiveNote = E('p', { 'class': 'nfd-muted' }, '');
         var detailDialog = E('dialog', { 'class': 'nfd-detail-dialog', 'aria-label': 'Nightfall Doctor' }, []);
         detailDialog.addEventListener('close', function() {
             if (modalTrigger && modalTrigger.isConnected !== false && typeof modalTrigger.focus === 'function') modalTrigger.focus({ preventScroll: true });
@@ -491,7 +800,10 @@ return view.extend({
                 E('div', { 'class': 'nfd-actions' }, [local, network, repeat, download]),
                 E('div', { 'class': 'nfd-toolbar' }, [E('label', { 'class': 'nfd-field' }, [filterLabel, filterSelect])])
             ]),
-            result, detailDialog
+            E('div', { 'class': 'nfd-archive' }, [
+                E('label', { 'class': 'nfd-archive-toggle' }, [archiveToggle,archiveLabel]),
+                E('label', { 'class': 'nfd-field' }, [archiveTitle,archiveSelect]), archiveClear, archiveNote
+            ]), result, detailDialog
         ]);
         function renderChrome() {
             root.setAttribute('lang', language);
@@ -511,13 +823,30 @@ return view.extend({
             statusOptions.forEach(function(option, i) { option.textContent = tr(statuses[statusOrder[i]]); });
             local.disabled = network.disabled = phase === 'running';
             download.disabled = filterSelect.disabled = !report || phase === 'running';
+            archiveToggle.checked = historyEnabled; archiveToggle.disabled = phase === 'running';
+            archiveLabel.textContent = tr('Save history on this browser');
+            archiveTitle.textContent = tr('Saved diagnostic history');
+            archiveClear.textContent = tr('Clear history');
+            archiveClear.disabled = !archive.length || phase === 'running';
+            archiveSelect.disabled = !archive.length || phase === 'running';
+            var options = [E('option', { value: '-1' }, tr('Latest report'))];
+            archive.forEach(function(item,i) {
+                var stats = summarize(item.report);
+                options.push(E('option', { value: String(i) }, new Date(item.time).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + tr(item.report.active ? 'Network mode' : 'Local mode') + ' · ' + stats.counts.warning + '/' + stats.counts.critical));
+            });
+            archiveSelect.replaceChildren.apply(archiveSelect,options);
+            archiveSelect.value = String(archiveView);
+            archiveNote.textContent = historyError ? tr('History storage is unavailable.') : tr('Up to 30 reports, stored only on this browser when enabled.');
         }
         function resultValue(c) {
+            if (c.code === 'collector_age') return tr('Active') + ' · ' + formatMeasurement(c.code,c.value,tr,language);
+            if (c.code === 'steer_up_count') return tr('Active outputs') + ': ' + c.value;
+            if (c.code === 'system_error_count') return tr('Log error entries') + ': ' + c.value;
             return formatMeasurement(c.code, c.value, tr, language) || tr(shortResults[c.code] || (c.status === 'unknown' ? 'No measurement' : statuses[c.status]));
         }
         function statusText(c) {
             // A readable thermal sensor does not certify a safe temperature.
-            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : statuses[c.status]);
+            return tr(c.code === 'thermal_millidegrees' ? 'Measured' : (c.code === 'optional_absent' || c.code === 'wg_none' || c.code === 'usb_none' || c.code === 'inode_not_applicable') ? 'Not applicable' : statuses[c.status]);
         }
         function showCheck(c, trigger) {
             if (detailDialog.open) return;
@@ -536,26 +865,61 @@ return view.extend({
             ];
             var series = history[c.id];
             if (c.value !== null && series && series.code === c.code) {
-                var points = series.points, values = points.map(function(p) { return p.value; });
+                var points = series.points.filter(function(p) { return p.time <= stamp.getTime(); });
+                if (!points.length) points = [{ time: stamp.getTime(), value: c.value }];
+                var values = points.map(function(p) { return p.value; });
                 var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
                 var avg = values.reduce(function(a, b) { return a + b; }, 0) / values.length;
                 var metrics = [[tr('Minimum'), formatMeasurement(c.code, min, tr, language)], [tr('Average'), formatMeasurement(c.code, avg, tr, language)], [tr('Maximum'), formatMeasurement(c.code, max, tr, language)], [tr('Samples'), String(values.length)]];
                 var historyChildren = [
-                    E('div', { 'class': 'nfd-history-heading' }, [E('h4', {}, tr('Measurement history')), E('span', { 'class': 'nfd-muted' }, tr('This session only'))]),
+                    E('div', { 'class': 'nfd-history-heading' }, [E('h4', {}, tr('Measurement history')), E('span', { 'class': 'nfd-muted' }, tr(historyEnabled ? 'Saved in this browser' : 'This session only'))]),
                     E('div', { 'class': 'nfd-history-metrics' }, metrics.map(function(m) {
                         return E('div', {}, [E('span', {}, m[0]), E('strong', {}, m[1])]);
                     }))
                 ];
                 if (points.length > 1) {
-                    historyChildren.push(lineChart(points, false, tr('Manual scan history')));
+                    historyChildren.push(interactiveChart(points,c.code,tr,language));
                     historyChildren.push(E('div', { 'class': 'nfd-chart-times' }, [
                         E('span', {}, new Date(points[0].time).toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US')),
                         E('span', {}, new Date(points[points.length - 1].time).toLocaleTimeString(language === 'ru' ? 'ru-RU' : 'en-US'))
                     ]));
                 } else historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Repeat diagnostics to collect more measurements.')));
-                historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Only successful numeric readings from manual scans are shown (up to 30). History is cleared when the page is reloaded.')));
-                children.push(E('div', { 'class': 'nfd-dialog-section', 'data-history': c.id }, historyChildren));
+                historyChildren.push(E('p', { 'class': 'nfd-muted' }, tr('Numeric manual readings, up to 30.')));
+                children.push(E('div', { 'class': 'nfd-dialog-section', 'data-history': c.id, 'data-series': c.id }, historyChildren));
             } else children.push(E('p', { 'class': 'nfd-muted' }, tr('No time series for this check.')));
+            if ((c.id === 'latency' || c.id === 'collector') && report.checks.some(function(x) { return x.id === 'collector' && x.code !== 'optional_absent'; })) {
+                var collectButton = E('button', { type:'button', 'class':'nfd-mini', 'data-collector-load':'true' }, tr('Load Collector latency history'));
+                var collectBody = E('div', { 'class':'nfd-collector-chart', 'data-series':'latency' }, []);
+                collectButton.addEventListener('click', function() {
+                    if (collectButton.disabled) return;
+                    collectButton.disabled = true; collectBody.textContent = tr('Loading…');
+                    Promise.resolve().then(collectorHistory).then(function(data) {
+                        var samples = validateCollector(data);
+                        if (!samples.length) { collectBody.textContent = tr('No compatible Collector samples available.'); return; }
+                        var nodes = [E('h4', {}, tr('Collector latency (separate source)')), E('p', { 'class':'nfd-muted' }, tr('Collector samples cover at most the last hour; they are not mixed with Doctor probes.'))];
+                        if (samples.length > 1) nodes.push(interactiveChart(samples,'ping_average_us',tr,language));
+                        else nodes.push(E('p', {}, formatMeasurement('ping_average_us',samples[0].value,tr,language)));
+                        collectBody.replaceChildren.apply(collectBody,nodes);
+                    }).catch(function() { collectBody.textContent = tr('Collector history could not be loaded.'); }).finally(function() { collectButton.disabled = false; });
+                });
+                children.push(E('div', { 'class':'nfd-dialog-section' }, [E('h4',{},tr('Collector history')),collectButton,collectBody]));
+            }
+            if (c.id === 'system_log') {
+                var logBody = E('div', {}, []);
+                var logButton = E('button', { type:'button', 'class':'nfd-mini', 'data-log-load':'true' }, tr('Load current log breakdown'));
+                logButton.addEventListener('click', function() {
+                    if (logButton.disabled) return;
+                    logButton.disabled = true;
+                    logBody.textContent = tr('Loading…');
+                    Promise.resolve().then(logSummary).then(function(data) {
+                        if (!data || data.schema !== 1 || data.available !== true ||
+                            !['cron','steer','other','cron_routine'].every(function(k) { return Number.isSafeInteger(data[k]) && data[k] >= 0 && data[k] <= 200; }) ||
+                            data.cron + data.steer + data.other + data.cron_routine > 200) throw new Error('Invalid log summary');
+                        logBody.replaceChildren(E('p', {}, tr('Cron') + ': ' + data.cron + ' · ' + tr('Steer') + ': ' + data.steer + ' · ' + tr('Other sources') + ': ' + data.other), E('p', {}, tr('Routine Cron launches (excluded)') + ': ' + data.cron_routine), E('p', {'class':'nfd-muted'}, tr('Current Steer warnings can be compared with the Steer output check; a log entry alone does not establish a current outage.')));
+                    }).catch(function() { logBody.textContent = tr('Log breakdown unavailable.'); }).finally(function() { logButton.disabled = false; });
+                });
+                children.push(E('div', { 'class':'nfd-dialog-section' }, [E('h4',{},tr('Current log breakdown')),E('p',{'class':'nfd-muted'},tr('This is a new read of the last 200 messages, not the saved report.')),logButton,logBody]));
+            }
             children.push(E('div', { 'class': 'nfd-dialog-section' }, [
                 E('h4', {}, tr('What this check means')), E('p', {}, tr(messages[c.code])),
                 E('h4', {}, tr('Recommendation')), E('p', {}, tr(recommendation(c)))
@@ -606,6 +970,8 @@ return view.extend({
         function renderResults() {
             var stats = summarize(report);
             var total = Object.keys(rules).length;
+            var optional = report ? report.checks.filter(notApplicable).length : 0;
+            var applicable = total - optional;
             var health = E('div', { 'class': 'nfd-panel nfd-health nfd-' + stats.state }, [
                 E('div', { 'class': 'nfd-health-main' }, [
                     E('span', { 'class': 'nfd-muted' }, tr('Health overview')),
@@ -613,10 +979,11 @@ return view.extend({
                     E('p', { 'class': 'nfd-muted' }, tr('Coverage is limited to the checks in this report; it is not a security or connectivity guarantee.'))
                 ]),
                 E('div', { 'class': 'nfd-coverage' }, [
-                    E('strong', {}, stats.completed + ' / ' + total),
-                    E('span', { 'class': 'nfd-muted' }, tr('Completed checks')),
-                    E('div', { 'class': 'nfd-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': stats.completed, 'aria-label': tr('Completed checks') }, [
-                        E('div', { 'class': 'nfd-progress-fill', style: 'width:' + (total ? stats.completed * 100 / total : 0) + '%' })
+                    E('strong', {}, stats.completed + ' / ' + applicable),
+                    E('span', { 'class': 'nfd-muted' }, tr('Completed checks') + ' · ' + tr('Applicable checks')),
+                    E('span', { 'class': 'nfd-muted' }, tr('Not applicable checks') + ': ' + optional),
+                    E('div', { 'class': 'nfd-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': applicable, 'aria-valuenow': stats.completed, 'aria-label': tr('Completed checks') }, [
+                        E('div', { 'class': 'nfd-progress-fill', style: 'width:' + (applicable ? stats.completed * 100 / applicable : 0) + '%' })
                     ])
                 ])
             ]);
@@ -646,7 +1013,7 @@ return view.extend({
             else if (!report) content.push(E('div', { 'class': 'nfd-panel nfd-notice' }, tr('Start local or network diagnostics to see results.')));
             else {
                 content.push(E('p', { 'class': 'nfd-muted nfd-meta' }, tr('Last scan') + ': ' +
-                    stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + ' · ' + tr(report.active ? 'Network mode' : 'Local mode') + ' · ' +
+                    stamp.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US') + (archiveView >= 0 ? ' · ' + tr('Saved report') : '') + ' · ' + tr(report.active ? 'Network mode' : 'Local mode') + ' · ' +
                     tr('Elapsed time') + ': ' + (elapsed / 1000).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ' + tr('s')));
                 content.push(renderIssues());
                 var shown = 0;
@@ -665,10 +1032,12 @@ return view.extend({
                                 E('strong', { 'class': value ? 'nfd-value' : 'nfd-finding' }, resultValue(c))
                             ];
                             var series = history[c.id];
-                            if (value && series && series.code === c.code && series.points.length > 1)
-                                children.push(lineChart(series.points, true, ''));
+                            if (value && series && series.code === c.code) {
+                                var visiblePoints = series.points.filter(function(p) { return p.time <= stamp.getTime(); });
+                                if (visiblePoints.length > 1) children.push(lineChart(visiblePoints, true, ''));
+                            }
                             children.push(E('span', { 'class': 'nfd-card-more' }, tr('Open details') + ' ›'));
-                            var tile = E('button', { type: 'button', 'class': 'nfd-check nfd-' + c.status, 'data-check': c.id, 'aria-haspopup': 'dialog' }, children);
+                            var tile = E('button', { type: 'button', 'class': 'nfd-check nfd-' + c.status, 'data-check': c.id, 'data-series': c.id, 'aria-haspopup': 'dialog' }, children);
                             tile.addEventListener('click', function() { showCheck(c, tile); });
                             return tile;
                         }));
@@ -692,13 +1061,16 @@ return view.extend({
         }
         function run(scan, active) {
             if (phase === 'running') return;
-            phase = 'running'; report = null; stamp = null; lastMode = active;
+            phase = 'running'; report = null; stamp = null; lastMode = active; archiveView = -1;
             started = performance.now(); elapsed = null; expanded = Object.create(null);
             renderResults();
             return Promise.resolve().then(scan).then(function(data) {
                 var checked = validateReport(data);
                 if (checked.active !== active) throw new Error('Unexpected diagnostic mode');
                 report = checked; stamp = new Date(); addSamples(history, checked, stamp.getTime()); elapsed = Math.max(0, performance.now() - started); phase = 'done';
+                archive.push({ time: stamp.getTime(), elapsed: elapsed, report: checked });
+                if (archive.length > 30) archive.shift();
+                persistArchive();
                 renderResults();
             }).catch(function() {
                 report = null; stamp = null; phase = 'error';
@@ -714,6 +1086,28 @@ return view.extend({
         languageSelect.addEventListener('change', function() {
             language = languageSelect.value === 'en' ? 'en' : 'ru';
             try { window.localStorage.setItem('nightfall-doctor-language', language); } catch (e) {}
+            renderResults();
+        });
+        archiveToggle.addEventListener('change', function() {
+            if (phase === 'running') return;
+            historyEnabled = !!archiveToggle.checked; historyError = false;
+            if (historyEnabled) persistArchive();
+            else { try { window.localStorage.removeItem(enabledKey); window.localStorage.removeItem(archiveKey); } catch (e) { historyError = true; } }
+            renderResults();
+        });
+        archiveSelect.addEventListener('change', function() {
+            if (phase === 'running' || !archive.length) return;
+            var index = Number(archiveSelect.value);
+            if (!Number.isInteger(index) || index < -1 || index >= archive.length) return;
+            var item = archive[index < 0 ? archive.length-1 : index];
+            report = item.report; stamp = new Date(item.time); elapsed = item.elapsed; archiveView = index; phase = 'done';
+            renderResults();
+        });
+        archiveClear.addEventListener('click', function() {
+            if (phase === 'running') return;
+            archive = []; history = Object.create(null); archiveView = -1; report = null; stamp = null; phase = 'idle';
+            if (historyEnabled) persistArchive();
+            else { try { window.localStorage.removeItem(archiveKey); } catch (e) { historyError = true; } }
             renderResults();
         });
         download.addEventListener('click', function() {

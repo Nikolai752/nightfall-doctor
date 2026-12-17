@@ -1,6 +1,6 @@
 {
   "luci-app-nightfall-doctor": {
     "description": "Read-only Nightfall Doctor checks",
-    "read": { "ubus": { "luci.nightfall-doctor": [ "scan", "scan_network" ] } }
+    "read": { "ubus": { "luci.nightfall-doctor": [ "scan", "scan_network", "collector_history", "log_summary" ] } }
   }
 }

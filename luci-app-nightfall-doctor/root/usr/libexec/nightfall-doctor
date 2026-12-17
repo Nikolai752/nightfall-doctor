@@ -9,12 +9,14 @@ export LC_ALL
 case "$#:$*" in
     0:) active=0 ;;
     1:--network) active=1 ;;
-    *) echo 'Usage: nightfall-doctor [--network]' >&2; exit 2 ;;
+    1:--log-summary) . /usr/libexec/nightfall-doctor-checks || exit 1; log_summary; exit $? ;;
+    1:--collector-history) . /usr/libexec/nightfall-doctor-checks || exit 1; collector_history; exit $? ;;
+    *) echo 'Usage: nightfall-doctor [--network|--collector-history|--log-summary]' >&2; exit 2 ;;
 esac
 
 . /usr/libexec/nightfall-doctor-checks || exit 1
 
-printf '{"schema":1,"version":"0.1.0-dev","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
+printf '{"schema":1,"version":"0.1.0","active":%s,"checks":[' "$( [ "$active" = 1 ] && echo true || echo false )"
 first=1
 emit() {
     [ "$first" = 1 ] || printf ','
@@ -31,6 +33,9 @@ check_tmp
 check_overlay_mode
 check_overlay_backing
 check_usb_mounts
+check_usb_details
+check_extroot
+check_inode_swap
 check_routes
 check_components
 check_network
@@ -38,4 +43,7 @@ check_interfaces
 check_firewall
 check_services
 check_wireless
+check_logs
+check_vpn
+check_collector
 printf ']}\n'

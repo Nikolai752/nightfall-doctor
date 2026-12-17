@@ -14,6 +14,10 @@ jobs:
           for script in luci-app-nightfall-doctor/root/usr/libexec/nightfall-doctor* luci-app-nightfall-doctor/root/usr/libexec/rpcd/luci.nightfall-doctor; do busybox ash -n "$script" || exit 1; done
           busybox ash -n dev-install.sh
           busybox ash -n dev-uninstall.sh
+          busybox ash -n install.sh
+          busybox ash -n uninstall.sh
+          busybox ash install.sh --help
+          busybox ash uninstall.sh --help
           python3 tests/test_scan.py
       - name: JavaScript syntax and menu JSON
         run: |
@@ -22,3 +26,17 @@ jobs:
           node --check luci-app-nightfall-doctor/htdocs/luci-static/resources/view/nightfall-doctor/overview.js
           python3 -m json.tool luci-app-nightfall-doctor/root/usr/share/luci/menu.d/luci-app-nightfall-doctor.json >/dev/null
           msgfmt --check -o /dev/null luci-app-nightfall-doctor/po/ru/nightfall-doctor.po
+
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test dependency
+        run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile dashboard fixture
+        run: node tests/test_browser.js

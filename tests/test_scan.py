@@ -19,7 +19,7 @@ class ScanTest(unittest.TestCase):
         self.busybox = shutil.which('busybox')
         if not self.busybox:
             self.fail('BusyBox is required')
-        for app in ('awk', 'readlink', 'cat'):
+        for app in ('awk', 'readlink', 'cat', 'tail'):
             (self.bin / app).symlink_to(self.busybox)
         self.mounts = self.base / 'mounts'
         self.memory = self.base / 'meminfo'
@@ -43,6 +43,9 @@ class ScanTest(unittest.TestCase):
         self.script = self.base / 'scan'
         self.checks_file = self.base / 'checks'
         self.checks_file.write_text((LIB / 'nightfall-doctor-checks').read_text()
+            .replace('/tmp/nightfall/hist.fine', str(self.base / 'hist.fine'))
+            .replace('/usr/libexec/nightfall-history', str(self.base / 'no-history'))
+            .replace('/etc/init.d/podkop', str(self.base / 'podkop')).replace('/etc/init.d/openvpn', str(self.base / 'openvpn'))
             .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory))
             .replace('/proc/stat', str(self.proc / 'stat')).replace('/proc/loadavg', str(self.proc / 'loadavg'))
             .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/proc/sys/net/nf_conntrack_max', str(self.proc / 'nf_conntrack_max')).replace('/sys/class/', str(self.sys / 'class') + '/'))
@@ -70,9 +73,10 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('SECRET', p.stdout)
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
-        self.assertEqual(len(result['checks']), 21)
+        self.assertEqual(result['version'], '0.1.0')
+        self.assertEqual(len(result['checks']), 37)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 21)
+        self.assertEqual(len(checks), 37)
         return result, checks
 
     def test_local(self):
@@ -244,6 +248,96 @@ class ScanTest(unittest.TestCase):
             self.assertEqual(c['conntrack']['status'], status)
             self.assertEqual(c['conntrack']['value'], min(n, 10000))
 
+    def test_expanded_network(self):
+        self.stub('ping', 'printf "3 packets transmitted, 2 packets received, 33%% packet loss\\nround-trip min/avg/max = 12.100/30.500/49.000 ms\\n"; exit 0')
+        _, c = self.scan('--network')
+        self.assertEqual(c['latency']['value'], 30500)
+        self.assertEqual(c['loss']['value'], 3300)
+        self.assertEqual(c['loss']['status'], 'warning')
+        _, c = self.scan()
+        self.assertEqual(c['latency']['status'], 'skipped')
+        self.assertEqual(c['loss']['status'], 'skipped')
+
+    def test_expanded_storage_and_adapters(self):
+        self.mounts.write_text('/dev/sda1 /overlay exfat rw 0 0\nnone /tmp tmpfs rw 0 0\n')
+        target = self.sys / 'devices/usb1/1-1/block/sda/sda1'
+        target.mkdir(parents=True)
+        (self.block / 'sda1').symlink_to(target)
+        self.stub('wg', 'echo SECRET')
+        self.stub('steer', 'printf "true\\nfalse\\n"')
+        self.stub('dmesg', 'printf "EXT4-fs error SECRET\\nordinary\\n"')
+        self.stub('logread', 'printf "Thu Dec 17 14:08:13 2026 daemon.err SECRET\\nordinary\\n"')
+        self.memory.write_text('MemAvailable: 65536 kB\nSwapTotal: 1000 kB\nSwapFree: 750 kB\n')
+        _, c = self.scan()
+        self.assertEqual(c['extroot']['code'], 'extroot_usb')
+        self.assertEqual(c['usb_fs']['code'], 'usb_fs_exfat')
+        self.assertEqual(c['usb_free']['value'], 8000)
+        self.assertEqual(c['usb_usage']['value'], 20)
+        self.assertEqual(c['usb_access']['code'], 'usb_read_write')
+        self.assertEqual(c['inode']['value'], 20)
+        self.assertEqual(c['swap']['value'], 25)
+        self.assertEqual(c['wireguard']['value'], 1)
+        self.assertEqual(c['steer']['value'], 1)
+        self.assertEqual(c['kernel_log']['value'], 1)
+        self.assertEqual(c['system_log']['value'], 1)
+        self.assertEqual(c['podkop']['status'], 'skipped')
+        self.mounts.write_text('/dev/sda1 /overlay exfat ro 0 0\n')
+        _, c = self.scan()
+        self.assertEqual(c['usb_access']['code'], 'usb_read_only')
+
+    def test_collector_history_is_bounded_and_redacted(self):
+        self.stub('date', 'echo 1797500000')
+        data = self.base / 'hist.fine'
+        data.write_text('1797495000 1 2 3 4 5 6 7 0 9\n1797499998 1 2 3 4 5 6 30.5 0 9\n1797499999 1 2 3 4 5 6 -1 0 9\n1797500000 1 2 3 4 5 6 SECRET 0 9\n')
+        raw = subprocess.check_output([self.busybox, 'ash', str(self.script), '--collector-history'], text=True, timeout=5)
+        self.assertEqual(json.loads(raw), {'schema': 1, 'points': [[1797499998, 30500]]})
+        _, c = self.scan()
+        self.assertEqual(c['collector']['value'], 0)
+        data.unlink()
+        self.assertEqual(json.loads(subprocess.check_output([self.busybox, 'ash', str(self.script), '--collector-history'], text=True)), {'schema': 1, 'points': []})
+
+    def test_inode_busybox_without_option(self):
+        self.mounts.write_text('/dev/ubi0_2 /overlay ubifs rw 0 0\n')
+        self.stub('df', 'case "$1" in -Pi) exit 1 ;; *) printf "Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/test 10000 2000 8000 20%% /overlay\\n" ;; esac')
+        _, c = self.scan()
+        self.assertEqual(c['inode']['code'], 'inode_not_applicable')
+        self.assertEqual(c['inode']['status'], 'skipped')
+        self.stub('stat', 'echo "100 5"')
+        _, c = self.scan()
+        self.assertEqual(c['inode']['value'], 95)
+        self.assertEqual(c['inode']['status'], 'warning')
+
+    def test_log_summary_redacted(self):
+        self.stub('logread', 'printf "Thu Dec 17 14:06:00 2026 cron.err crond[123]: SECRET\\nThu Dec 17 14:08:13 2026 daemon.err steerd[456]: SECRET\\nThu Dec 17 14:08:43 2026 daemon.crit other: SECRET\\n"')
+        raw = subprocess.check_output([self.busybox,'ash',str(self.script),'--log-summary'],text=True)
+        self.assertEqual(json.loads(raw), {'schema':1,'available':True,'cron':1,'steer':1,'other':1,'cron_routine':0})
+        self.assertNotIn('SECRET',raw)
+
+    def test_cron_launch_is_not_an_error(self):
+        self.stub('logread', 'printf "Thu Dec 17 14:06:00 2026 cron.err crond[2175]: USER root pid 13021 cmd SECRET\\nThu Dec 17 14:08:13 2026 daemon.err steerd[16474]: steer[warn] SECRET\\nThu Dec 17 14:10:00 2026 cron.err crond[2175]: failed to fork\\nThu Dec 17 14:11:00 2026 daemon.info other: payload daemon.err SECRET\\n"')
+        _, c = self.scan()
+        self.assertEqual(c['system_log']['value'], 2)
+        raw = subprocess.check_output([self.busybox,'ash',str(self.script),'--log-summary'],text=True)
+        self.assertEqual(json.loads(raw), {'schema':1,'available':True,'cron':1,'steer':1,'other':0,'cron_routine':1})
+        self.assertNotIn('SECRET',raw)
+        self.stub('logread', 'printf "Thu Dec 17 14:06:00 2026 cron.err crond[2175]: USER root pid 13021 cmd SECRET\\n"')
+        _, c = self.scan()
+        self.assertEqual(c['system_log']['status'], 'ok')
+        self.assertEqual(c['system_log']['value'], 0)
+        self.stub('logread', 'echo "unsupported log format"')
+        _, c = self.scan()
+        self.assertEqual(c['system_log']['status'], 'unknown')
+
+    def test_storage_and_routes_require_bounded_commands(self):
+        (self.bin / 'timeout').unlink()
+        _, c = self.scan()
+        for key in ('storage', 'tmp', 'route4', 'route6'):
+            self.assertEqual(c[key]['status'], 'unknown', key)
+        self.stub('timeout', 'case "$2" in df|ip) exit 124 ;; *) shift; exec "$@" ;; esac')
+        _, c = self.scan()
+        for key in ('storage', 'tmp', 'route4', 'route6'):
+            self.assertEqual(c[key]['status'], 'unknown', key)
+
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')
         self.stub('df', "printf 'header\\n/dev/test 10000 2000 invalid 20%% /overlay\\n'")
@@ -260,12 +354,12 @@ class ScanTest(unittest.TestCase):
     def test_rpc_contract(self):
         plugin = LIB / 'rpcd/luci.nightfall-doctor'
         r = subprocess.check_output([self.busybox, 'ash', str(plugin), 'list'], text=True)
-        self.assertEqual(json.loads(r), {'scan': {}, 'scan_network': {}})
+        self.assertEqual(json.loads(r), {'scan': {}, 'scan_network': {}, 'collector_history': {}, 'log_summary': {}})
         for args in (['call', 'evil'], ['call', 'scan', 'evil'], ['list', 'evil']):
             p = subprocess.run([self.busybox, 'ash', str(plugin), *args], capture_output=True)
             self.assertEqual(p.returncode, 1)
         acl = json.loads((ROOT / 'root/usr/share/rpcd/acl.d/luci-app-nightfall-doctor.json').read_text())
-        self.assertEqual(acl, {'luci-app-nightfall-doctor': {'description': 'Read-only Nightfall Doctor checks', 'read': {'ubus': {'luci.nightfall-doctor': ['scan', 'scan_network']}}}})
+        self.assertEqual(acl, {'luci-app-nightfall-doctor': {'description': 'Read-only Nightfall Doctor checks', 'read': {'ubus': {'luci.nightfall-doctor': ['scan', 'scan_network', 'collector_history', 'log_summary']}}}})
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -7,7 +7,7 @@ const validate = new Function('_', 'rpc', 'view',
     source.replace('return view.extend({', 'return validateReport;\n/* return view.extend({') + '\n*/'
 )(x => x, { declare: () => () => {} }, {});
 const report = {
-    schema: 1, version: '0.1.0-dev', active: false, extra: 'SECRET',
+    schema: 1, version: '0.1.0', active: false, extra: 'SECRET',
     checks: [
         { id: 'storage', status: 'ok', code: 'overlay_kib', value: 8192, secret: 'SECRET' },
         { id: 'memory', status: 'ok', code: 'memory_kib', value: 65536 },
@@ -29,11 +29,27 @@ const report = {
         { id: 'tmp', status: 'ok', code: 'tmp_kib', value: 8000 },
         { id: 'overlay_mode', status: 'ok', code: 'overlay_rw', value: null },
         { id: 'overlay_backing', status: 'ok', code: 'overlay_flash', value: null },
-        { id: 'usb', status: 'ok', code: 'usb_mount_count', value: 1 }
+        { id: 'usb', status: 'ok', code: 'usb_mount_count', value: 1 },
+        {"id":"usb_free","status":"unknown","code":"usb_detail_unavailable","value":null},
+        {"id":"usb_usage","status":"unknown","code":"usb_detail_unavailable","value":null},
+        {"id":"usb_fs","status":"unknown","code":"usb_detail_unavailable","value":null},
+        {"id":"usb_access","status":"unknown","code":"usb_read_only","value":null},
+        {"id":"extroot","status":"unknown","code":"extroot_unverified","value":null},
+        {"id":"inode","status":"unknown","code":"inode_unavailable","value":null},
+        {"id":"swap","status":"unknown","code":"swap_unavailable","value":null},
+        {"id":"latency","status":"skipped","code":"active_disabled","value":null},
+        {"id":"loss","status":"skipped","code":"active_disabled","value":null},
+        {"id":"kernel_log","status":"unknown","code":"log_unavailable","value":null},
+        {"id":"system_log","status":"unknown","code":"log_unavailable","value":null},
+        {"id":"wireguard","status":"unknown","code":"optional_state_unknown","value":null},
+        {"id":"steer","status":"unknown","code":"steer_no_up","value":null},
+        {"id":"podkop","status":"unknown","code":"optional_state_unknown","value":null},
+        {"id":"openvpn","status":"unknown","code":"optional_state_unknown","value":null},
+        {"id":"collector","status":"unknown","code":"optional_state_unknown","value":null}
     ]
 };
 const sanitized = validate(report);
-assert.equal(sanitized.checks.length, 21);
+assert.equal(sanitized.checks.length, 37);
 assert.equal(sanitized.checks[5].value, null);
 assert.ok(!JSON.stringify(sanitized).includes('SECRET'));
 for (const mutate of [
@@ -66,6 +82,7 @@ const active = JSON.parse(JSON.stringify(report));
 active.active = true;
 active.checks[6] = { id: 'ping', status: 'ok', code: 'ping_reply', value: null };
 active.checks[7] = { id: 'dns', status: 'warning', code: 'dns_no_reply', value: null };
+for (const id of ['latency','loss']) Object.assign(active.checks.find(c=>c.id===id), { status:'unknown', code:'probe_summary_unavailable' });
 assert.equal(validate(active).active, true);
 const optionalIPv6 = JSON.parse(JSON.stringify(active));
 optionalIPv6.checks[3] = { id: 'route6', status: 'unknown', code: 'ipv6_default_unverified', value: null };
@@ -117,7 +134,7 @@ async function testRender() {
     assert.equal(local.textContent, 'Локальная диагностика');
     assert.equal(download.disabled, true);
     assert.equal(action('repeat').disabled, true);
-    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.1.0-dev').length, 1);
+    assert.equal(findAll(rendered, n => n.attrs['data-version'] === '0.1.0').length, 1);
     assert.equal(health().attrs['data-health'], 'unknown');
     local.click();
     assert.equal(local.disabled, true);
@@ -128,7 +145,7 @@ async function testRender() {
     assert.equal(download.disabled, false);
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 7);
     assert.ok(textOf(rendered).includes('55.0 °C'));
     assert.ok(textOf(rendered).includes('25%'));
@@ -178,24 +195,24 @@ async function testRender() {
     assert.equal(filter.value, 'warning');
     assert.equal(card('warning').attrs['aria-pressed'], 'true');
     card('warning').click();
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     card('critical').click();
     assert.equal(checks().length, 0);
     card('critical').click();
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     filter.change('issues');
     assert.equal(checks().length, 2);
     filter.change('unverified');
-    assert.equal(checks().length, 5);
+    assert.equal(checks().length, 21);
     language.change('en');
     assert.equal(local.textContent, 'Local checks');
-    assert.equal(checks().length, 5);
+    assert.equal(checks().length, 21);
     assert.equal(calls.length, 1);
     filter.change('all');
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
-    assert.equal(checks().length, 21);
+    assert.equal(checks().length, 37);
     assert.equal(download.disabled, false);
     action('repeat').click();
     await new Promise(resolve => setImmediate(resolve));
@@ -222,7 +239,7 @@ async function testRender() {
 }
 testRender().catch(error => { console.error(error); process.exitCode = 1; });
 
-const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian, addSamples, chartGeometry };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
+const getHelpers = new Function('rpc', 'view', source.replace('return view.extend({', 'return { summarize, matches, groups, rules, russian, addSamples, chartGeometry, decodeArchive, validateCollector, notApplicable, formatMeasurement };\\n/* return view.extend({').replace('\\n/*', '\n/*') + '\n*/');
 const helpers = getHelpers({ declare: () => () => {} }, {});
 const allIds = helpers.groups.flatMap(g => g.ids);
 assert.equal(new Set(allIds).size, Object.keys(helpers.rules).length);
@@ -242,3 +259,22 @@ assert.equal(history.memory.points[0].time, 5000);
 assert.equal(history.route6, undefined);
 assert.equal(helpers.chartGeometry([{time:0,value:1},{time:10,value:1}],100,50,5), '5.00,25.00 95.00,25.00');
 assert.equal(helpers.chartGeometry([{time:0,value:1},{time:10,value:2}],100,50,5), '5.00,45.00 95.00,5.00');
+
+const saved = { time: 1797500000000, elapsed: 200, report: active };
+const decoded = helpers.decodeArchive(JSON.stringify([saved,{time:0,elapsed:1,report:active}]),1797500001000);
+assert.equal(decoded.length,1);
+assert.ok(!JSON.stringify(decoded).includes('SECRET'));
+assert.equal(helpers.decodeArchive('malformed',1797500001000).length,0);
+assert.equal(helpers.decodeArchive(JSON.stringify(Array(35).fill(saved)),1797500001000).length,30);
+assert.deepEqual(helpers.validateCollector({schema:1,points:[[1797500000,30000]]}),[{time:1797500000000,value:30000}]);
+assert.throws(()=>helpers.validateCollector({schema:1,points:[[1797500000,1],[1797500000,2]]}));
+assert.throws(()=>helpers.validateCollector({schema:1,points:[[1797500000,'SECRET']]}));
+
+assert.equal(helpers.notApplicable({status:'skipped',code:'inode_not_applicable'}),true);
+assert.equal(helpers.notApplicable({status:'skipped',code:'active_disabled'}),false);
+assert.equal(helpers.formatMeasurement('usb_free_kib',30706176,x=>x,'en'),'29.3 GiB');
+
+const legacyReport = JSON.parse(JSON.stringify(active));
+legacyReport.version = '0.1.0-dev';
+assert.throws(() => validate(legacyReport));
+assert.equal(helpers.decodeArchive(JSON.stringify([{time:1797500000000,elapsed:100,report:legacyReport}]),1797500001000)[0].report.version,'0.1.0-dev');
