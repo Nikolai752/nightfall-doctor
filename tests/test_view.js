@@ -53,11 +53,24 @@ const report = {
         {"id":"mtu","status":"unknown","code":"mtu_unavailable","value":null},
         {"id":"interface_errors","status":"unknown","code":"counters_unavailable","value":null},
         {"id":"dns_latency","status":"skipped","code":"active_disabled","value":null},
-        {"id":"ethernet","status":"unknown","code":"ethernet_unavailable","value":null}
+        {"id":"ethernet","status":"unknown","code":"ethernet_unavailable","value":null},
+        {"id":"tasks","status":"ok","code":"task_count","value":0},
+        {"id":"blocked_tasks","status":"ok","code":"blocked_task_count","value":0},
+        {"id":"oom","status":"ok","code":"oom_kill_count","value":0},
+        {"id":"dirty_memory","status":"ok","code":"dirty_memory_kib","value":0},
+        {"id":"file_handles","status":"ok","code":"file_handle_bp","value":0},
+        {"id":"tcp_established","status":"ok","code":"tcp_established_count","value":0},
+        {"id":"tcp_retransmits","status":"ok","code":"tcp_retransmit_count","value":0},
+        {"id":"tcp_listen_drops","status":"ok","code":"tcp_listen_drop_count","value":0},
+        {"id":"forward4","status":"ok","code":"forwarding_state","value":1},
+        {"id":"forward6","status":"ok","code":"forwarding_state","value":1}
     ]
 };
+const prior = JSON.parse(JSON.stringify(report)); prior.checks = prior.checks.slice(0,45);
+assert.throws(()=>validate(prior));
+assert.equal(validate(prior,true).checks.length,45);
 const sanitized = validate(report);
-assert.equal(sanitized.checks.length, 45);
+assert.equal(sanitized.checks.length, 55);
 assert.equal(sanitized.checks[5].value, null);
 assert.ok(!JSON.stringify(sanitized).includes('SECRET'));
 assert.deepEqual(sanitized.checks[1].details,{total_kib:262144,used_kib:196608});
@@ -163,8 +176,8 @@ async function testRender() {
     assert.equal(download.disabled, false);
     assert.equal(local.disabled, false);
     assert.equal(result.attrs['aria-busy'], 'false');
-    assert.equal(checks().length, 45);
-    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 7);
+    assert.equal(checks().length, 55);
+    assert.equal(findAll(rendered, n => n.attrs.class === 'nfd-value').length, 17);
     assert.ok(textOf(rendered).includes('55.0 °C'));
     assert.ok(textOf(rendered).includes('25%'));
     assert.ok(textOf(rendered).includes('0,83%'));
@@ -195,7 +208,7 @@ async function testRender() {
     assert.equal(findAll(modal, n => n.attrs['data-history']).length, 0);
     findAll(modal, n => n.attrs['data-modal-close'])[0].click();
     assert.ok(!textOf(rendered).includes('null'), 'LuCI E() stringifies null children');
-    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 16);
+    assert.equal(findAll(rendered, n => n.attrs.role === 'progressbar')[0].attrs['aria-valuenow'], 26);
     assert.equal(health().attrs['data-health'], 'warning');
     assert.ok(!textOf(rendered).includes('SECRET'));
     assert.equal(action('repeat').disabled, false);
@@ -222,11 +235,11 @@ async function testRender() {
     assert.equal(filter.value, 'warning');
     assert.equal(card('warning').attrs['aria-pressed'], 'true');
     card('warning').click();
-    assert.equal(checks().length, 45);
+    assert.equal(checks().length, 55);
     card('critical').click();
     assert.equal(checks().length, 0);
     card('critical').click();
-    assert.equal(checks().length, 45);
+    assert.equal(checks().length, 55);
     filter.change('issues');
     assert.equal(checks().length, 2);
     filter.change('unverified');
@@ -239,7 +252,7 @@ async function testRender() {
     network.click();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(calls, ['scan', 'scan_network']);
-    assert.equal(checks().length, 45);
+    assert.equal(checks().length, 55);
     assert.equal(download.disabled, false);
     action('repeat').click();
     await new Promise(resolve => setImmediate(resolve));

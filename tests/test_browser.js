@@ -61,7 +61,7 @@ async function mount(page) {
             await page.locator('[data-action="archive-toggle"]').check();
             for(let i=0;i<2;i++) {
                 await page.locator('[data-action="network"]').click();
-                await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===45);
+                await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===55);
             }
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1), 'page overflow at '+width);
             await page.locator('[data-check="memory"]').click();
@@ -94,7 +94,7 @@ async function mount(page) {
             await page.locator('[data-modal-close]').click();
             await page.reload();
             await mount(page);
-            await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===45);
+            await page.waitForFunction(()=>document.querySelectorAll('[data-check]').length===55);
             assert.ok(await page.locator('[data-action="archive-toggle"]').isChecked());
             assert.ok((await page.locator('.nfd-meta').textContent()).includes('Сохранённый отчёт'));
             await page.locator('[data-action="archive-clear"]').click();

@@ -69,4 +69,5 @@ check_wireless
 check_logs
 check_vpn
 check_collector
+check_extra_aggregates
 printf ']}\n'

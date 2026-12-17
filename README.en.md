@@ -1,6 +1,6 @@
 # Nightfall Doctor
 
-![Nightfall Doctor — 45 checks, nine categories](docs/assets/banner.svg)
+![Nightfall Doctor — 55 checks, nine categories](docs/assets/banner.svg)
 
 [![CI](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikolai752/nightfall-doctor/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -24,11 +24,11 @@ First release: [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/
 
 ## Features
 
-> **v0.2.0 Advanced Diagnostics — release candidate.** 45 checks, expanded detail windows, related evidence and a logical connection overview. The published package remains [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0). See the [draft release notes](docs/RELEASE-NOTES-v0.2.0.md); device validation of the new build is pending.
+> **v0.2.0 Advanced Diagnostics — release candidate.** 55 checks, expanded detail windows, related evidence and a logical connection overview. The published package remains [v0.1.0](https://github.com/Nikolai752/nightfall-doctor/releases/tag/v0.1.0). See the [draft release notes](docs/RELEASE-NOTES-v0.2.0.md); device validation of the new build is pending.
 
 ### New in v0.2.0
 
-- 45 checks instead of 37: gateway, clock, uptime, RTT variation, WAN MTU, interface error/drop counters, DNS response time and observable Ethernet links.
+- 55 checks instead of 37: gateway, clock, uptime, RTT variation, WAN MTU, interface error/drop counters, DNS response time and observable Ethernet links.
 - Four detail panes per check: Details, History, Analysis and Technical. Recorded measurements and related checks come from the selected report.
 - Logical WAN → default route → gateway → public ICMP → DNS overview, not a traceroute or proof of client/VPN routing.
 - Existing 0.1.0/0.1.0-dev reports retain their original 37 results; missing measurements are never fabricated.
@@ -134,3 +134,5 @@ Release readiness: [checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), [SDK
 
 Recognized BusyBox crond routine launch messages logged at cron.err are excluded from the error count and reported separately. Other error-level entries, including Steer warnings, remain visible.
 
+
+Ten additional local checks: kernel tasks, blocked tasks, OOM kills, dirty memory, kernel file handle usage, local TCP sockets, TCP retransmissions, TCP ListenDrops, IPv4 and IPv6 forwarding. Cumulative counters do not establish current faults. Earlier 45-check development reports are accepted only in saved history.

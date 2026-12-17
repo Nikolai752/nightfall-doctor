@@ -780,3 +780,58 @@ check_ethernet() {
 boolean_counts() {
     printf '%s\n' "$1" | awk '$0=="true"||$0=="1"{y++;n++;next}$0=="false"||$0=="0"{n++;next}{bad=1}END{if(!bad&&n)print y+0,n}'
 }
+
+# Local aggregate counters only. A missing or malformed source is unknown.
+emit_counter() {
+    local id="$1" code="$2" n="$3"
+    if is_uint "$n"; then emit "$id" ok "$code" "$n"
+    else emit "$id" unknown aggregate_unavailable; fi
+}
+# Linux SNMP/netstat export adjacent header and value rows; require matching fields.
+read_net_counter() {
+    awk -v group="$2:" -v field="$3" '
+        $1==group {
+            if (!header) {
+                for(i=2;i<=NF;i++) if($i==field) col=i
+                fields=NF; header=1; next
+            }
+            if (NF==fields && col>0) print $col
+            exit
+        }' "$1" 2>/dev/null
+}
+check_extra_aggregates() {
+    local n family id
+    n=$(awk 'NR==1 && $4~/^[0-9]+\/[0-9]+$/ {split($4,a,"/");print a[2]}' /proc/loadavg 2>/dev/null)
+    emit_counter tasks task_count "$n"
+    n=$(awk '$1=="procs_blocked" {print $2;exit}' /proc/stat 2>/dev/null)
+    emit_counter blocked_tasks blocked_task_count "$n"
+    n=$(awk '$1=="oom_kill" {print $2;exit}' /proc/vmstat 2>/dev/null)
+    emit_counter oom oom_kill_count "$n"
+    n=$(awk '$1=="Dirty:" && $3=="kB" {print $2;exit}' /proc/meminfo 2>/dev/null)
+    emit_counter dirty_memory dirty_memory_kib "$n"
+    # file-max can be much larger than the report integer range. Export ratio only.
+    n=$(awk 'NR==1 && NF==3 && $1~/^[0-9]+$/ && $2~/^[0-9]+$/ && $3~/^[0-9]+$/ && length($1)<=19 && length($2)<=19 && length($3)<=19 && $3+0>0 && $1+0>=$2+0 && $1-$2<=$3+0 {printf "%.0f\n",10000*($1-$2)/$3}' /proc/sys/fs/file-nr 2>/dev/null)
+    if is_uint "$n" && [ "$n" -le 10000 ]; then
+        if [ "$n" -ge 9500 ]; then emit file_handles critical file_handle_bp "$n"
+        elif [ "$n" -ge 8000 ]; then emit file_handles warning file_handle_bp "$n"
+        else emit file_handles ok file_handle_bp "$n"; fi
+    else emit file_handles unknown aggregate_unavailable; fi
+    n=$(read_net_counter /proc/net/snmp Tcp CurrEstab)
+    emit_counter tcp_established tcp_established_count "$n"
+    n=$(read_net_counter /proc/net/snmp Tcp RetransSegs)
+    emit_counter tcp_retransmits tcp_retransmit_count "$n"
+    n=$(read_net_counter /proc/net/netstat TcpExt ListenDrops)
+    emit_counter tcp_listen_drops tcp_listen_drop_count "$n"
+    for family in 4 6; do
+        case "$family" in
+            4) n=$(cat /proc/sys/net/ipv4/ip_forward 2>/dev/null);;
+            6) n=$(cat /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null);;
+        esac
+        id="forward$family"
+        case "$n" in
+            1) emit "$id" ok forwarding_state 1;;
+            0) emit "$id" unknown forwarding_state 0;;
+            *) emit "$id" unknown aggregate_unavailable;;
+        esac
+    done
+}

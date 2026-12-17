@@ -24,13 +24,19 @@ class ScanTest(unittest.TestCase):
         self.mounts = self.base / 'mounts'
         self.memory = self.base / 'meminfo'
         self.mounts.write_text('/dev/test /overlay ext4 rw 0 0\n')
-        self.memory.write_text('MemTotal: 262144 kB\nMemAvailable: 65536 kB\n')
+        self.memory.write_text('MemTotal: 262144 kB\nMemAvailable: 65536 kB\nDirty: 2048 kB\n')
         self.proc = self.base / 'proc'
         self.proc.mkdir()
+        (self.proc / 'vmstat').write_text('oom_kill 2\n')
+        (self.proc / 'file-nr').write_text('80 10 100\n')
+        (self.proc / 'ip_forward').write_text('1\n')
+        (self.proc / 'ipv6_forwarding').write_text('0\n')
         (self.proc / 'uptime').write_text('12345.50 100.00\n')
         (self.proc / 'net').mkdir()
+        (self.proc / 'net/snmp').write_text('Tcp: RetransSegs CurrEstab\nTcp: 30 4\n')
+        (self.proc / 'net/netstat').write_text('TcpExt: Other ListenDrops\nTcpExt: 7 3\n')
         (self.proc / 'net/dev').write_text('Inter-| Receive | Transmit\n  lo: 0 0 99 0 0 0 0 0 0 0 99 0 0 0 0 0\neth0: 100 10 2 3 0 0 0 0 200 20 4 5 0 0 0 0\n')
-        (self.proc / 'stat').write_text('cpu 1 2 3\ncpu0 1 2 3\ncpu1 1 2 3\n')
+        (self.proc / 'stat').write_text('cpu 1 2 3\ncpu0 1 2 3\ncpu1 1 2 3\nprocs_blocked 1\n')
         (self.proc / 'loadavg').write_text('0.50 0.30 0.10 1/10 1\n')
         self.ct = self.proc / 'netfilter'
         self.ct.mkdir()
@@ -67,6 +73,9 @@ class ScanTest(unittest.TestCase):
             .replace('/etc/init.d/podkop', str(self.base / 'podkop')).replace('/etc/init.d/openvpn', str(self.base / 'openvpn'))
             .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory))
             .replace('/proc/stat', str(self.proc / 'stat')).replace('/proc/loadavg', str(self.proc / 'loadavg'))
+            .replace('/proc/vmstat', str(self.proc / 'vmstat')).replace('/proc/sys/fs/file-nr', str(self.proc / 'file-nr'))
+            .replace('/proc/net/snmp', str(self.proc / 'net/snmp')).replace('/proc/net/netstat', str(self.proc / 'net/netstat'))
+            .replace('/proc/sys/net/ipv4/ip_forward', str(self.proc / 'ip_forward')).replace('/proc/sys/net/ipv6/conf/all/forwarding', str(self.proc / 'ipv6_forwarding'))
             .replace('/proc/uptime', str(self.proc / 'uptime')).replace('/proc/net/dev', str(self.proc / 'net/dev'))
             .replace('/proc/sys/net/netfilter', str(self.ct)).replace('/proc/sys/net/nf_conntrack_max', str(self.proc / 'nf_conntrack_max')).replace('/sys/class/', str(self.sys / 'class') + '/'))
         # Only test copies are rewritten; no production environment overrides.
@@ -95,9 +104,9 @@ class ScanTest(unittest.TestCase):
         result = json.loads(p.stdout)
         self.assertEqual(result['schema'], 1)
         self.assertEqual(result['version'], '0.2.0')
-        self.assertEqual(len(result['checks']), 45)
+        self.assertEqual(len(result['checks']), 55)
         checks = {c['id']: c for c in result['checks']}
-        self.assertEqual(len(checks), 45)
+        self.assertEqual(len(checks), 55)
         return result, checks
 
     def test_local(self):
@@ -124,6 +133,23 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(c['overlay_backing']['status'], 'unknown')
         self.assertEqual(c['usb']['code'], 'usb_none')
         self.assertFalse((self.base / 'calls').exists())
+
+    def test_extra_aggregates(self):
+        _, c = self.scan()
+        for name, value in {"tasks":10,"blocked_tasks":1,"oom":2,"dirty_memory":2048,"file_handles":7000,"tcp_established":4,"tcp_retransmits":30,"tcp_listen_drops":3,"forward4":1,"forward6":0}.items():
+            self.assertEqual(c[name]['value'], value, name)
+        self.assertEqual(c['forward6']['status'], 'unknown')
+        self.assertFalse((self.base / 'calls').exists())
+        (self.proc / 'file-nr').write_text('96 0 100\n')
+        (self.proc / 'net/snmp').write_text('Tcp: RetransSegs CurrEstab\nTcp: SECRET\n')
+        (self.proc / 'vmstat').unlink()
+        _, c = self.scan()
+        self.assertEqual(c['file_handles']['status'], 'critical')
+        self.assertEqual(c['tcp_established']['status'], 'unknown')
+        self.assertEqual(c['oom']['status'], 'unknown')
+        (self.proc / 'file-nr').write_text('100 0 9223372036854775807\n')
+        _, c = self.scan()
+        self.assertEqual(c['file_handles']['value'], 0)
 
     def test_v020_local_details(self):
         _, c = self.scan()

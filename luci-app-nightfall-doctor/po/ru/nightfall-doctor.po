@@ -1137,3 +1137,78 @@ msgstr "Время роутера отображается в часовом п�
 
 msgid "Diagnostic details"
 msgstr "Детали"
+
+msgid "Kernel tasks"
+msgstr "Задачи ядра"
+
+msgid "Total scheduler entities from loadavg, including threads; not just processes."
+msgstr "Общее число планируемых задач из loadavg, включая потоки; не только процессы."
+
+msgid "Blocked tasks"
+msgstr "Заблокированные задачи"
+
+msgid "Current tasks waiting for I/O in the kernel; a single sample does not establish a fault."
+msgstr "Текущее число задач, ожидающих ввода-вывода в ядре; один замер не доказывает неисправность."
+
+msgid "OOM kills"
+msgstr "Завершения OOM"
+
+msgid "Cumulative OOM kills since boot; review memory pressure and recent logs if the counter grows."
+msgstr "Накопительный счётчик завершений OOM с момента загрузки; при росте проверьте память и свежие журналы."
+
+msgid "Dirty memory"
+msgstr "Изменённые страницы памяти"
+
+msgid "Memory pages awaiting writeback; compare repeated measurements and storage status."
+msgstr "Страницы памяти, ожидающие записи; сравните повторные замеры и состояние накопителей."
+
+msgid "Kernel file handle usage"
+msgstr "Использование файловых дескрипторов ядра"
+
+msgid "Allocated file handles minus unused handles relative to the system-wide limit; not a per-process limit."
+msgstr "Выделенные файловые дескрипторы за вычетом неиспользуемых относительно системного лимита; не лимит отдельного процесса."
+
+msgid "TCP established sockets"
+msgstr "Установленные TCP-соединения"
+
+msgid "TCP sockets in ESTABLISHED or CLOSE-WAIT on the router itself; forwarded client connections are not included."
+msgstr "TCP-сокеты в ESTABLISHED или CLOSE-WAIT на самом роутере; транзитные подключения клиентов не учитываются."
+
+msgid "TCP retransmissions"
+msgstr "Повторные передачи TCP"
+
+msgid "Cumulative local TCP retransmitted segments since boot; this is not a current packet loss rate."
+msgstr "Накопительное число повторно переданных локальных TCP-сегментов с загрузки; это не текущий процент потерь."
+
+msgid "TCP listen drops"
+msgstr "Отброшенные TCP-подключения"
+
+msgid "Cumulative local TCP listen drops since boot; compare successive samples before concluding there is congestion."
+msgstr "Накопительное число локальных TCP ListenDrops с загрузки; сравните последовательные замеры перед выводом о перегрузке."
+
+msgid "IPv4 forwarding"
+msgstr "Пересылка IPv4"
+
+msgid "Kernel forwarding flag (1 enabled, 0 disabled). Disabled can be intentional on an access point; actual routing is not verified."
+msgstr "Флаг пересылки ядра (1 — включено, 0 — выключено). Отключение может быть штатным на точке доступа; фактическая маршрутизация не проверяется."
+
+msgid "IPv6 forwarding"
+msgstr "Пересылка IPv6"
+
+msgid "Kernel forwarding flag (1 enabled, 0 disabled). IPv6 forwarding is optional; actual routing is not verified."
+msgstr "Флаг пересылки ядра (1 — включено, 0 — выключено). Пересылка IPv6 необязательна; фактическая маршрутизация не проверяется."
+
+msgid "The local kernel counter is missing, malformed or outside the supported numeric range."
+msgstr "Локальный счётчик ядра отсутствует, некорректен или выходит за поддерживаемый диапазон."
+
+msgid "Compare repeated measurements and related checks; a single historical counter does not establish a fault."
+msgstr "Сравните повторные замеры и связанные проверки; один накопительный счётчик не доказывает неисправность."
+
+msgid "Review file handle consumption before changing system limits."
+msgstr "Проверьте потребление файловых дескрипторов перед изменением системных лимитов."
+
+msgid "Check whether forwarding is intended for this device; do not change routing based on this flag alone."
+msgstr "Уточните, должна ли пересылка работать на этом устройстве; не меняйте маршрутизацию только на основании флага."
+
+msgid "Kernel forwarding flag (1 enabled, 0 disabled). Disabled can be intentional; actual routing is not verified."
+msgstr "Флаг пересылки ядра (1 — включено, 0 — выключено). Отключение может быть штатным; фактическая маршрутизация не проверяется."

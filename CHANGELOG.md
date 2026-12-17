@@ -4,7 +4,7 @@
 
 ### Русский
 
-- **Добавлено:** восемь проверок — шлюз, часы, uptime, разброс RTT, MTU WAN, RX/TX ошибки и drops, время DNS, Ethernet. Всего 45 проверок в девяти категориях.
+- **Добавлено:** восемнадцать проверок — шлюз, часы, uptime, разброс RTT, MTU WAN, RX/TX ошибки и drops, время DNS, Ethernet. Всего 55 проверок в девяти категориях.
 - **Добавлено:** четыре вкладки подробного окна, числовые детали, связанные проверки, источники измерений, логический обзор подключения.
 - **Улучшено:** обработка ответов BusyBox ping, раздельное отображение накопленных счётчиков и текущего статуса, перенос длинных названий на мобильных экранах.
 - **Совместимость:** старые сохранённые 37-пунктовые отчёты не переписываются; новые сведения строго валидируются, без новых RPC-методов и сырых данных.
@@ -12,7 +12,7 @@
 
 ### English
 
-- **Added:** eight checks — gateway, clock, uptime, RTT variation, WAN MTU, RX/TX error/drop counters, DNS elapsed time and Ethernet. 45 checks in nine categories.
+- **Added:** eighteen checks — gateway, clock, uptime, RTT variation, WAN MTU, RX/TX error/drop counters, DNS elapsed time and Ethernet. 55 checks in nine categories.
 - **Added:** four detail panes, recorded numeric evidence, related checks, technical sources and logical connection overview.
 - **Improved:** BusyBox ping reply parsing, distinction between cumulative counters and live status, mobile wrapping.
 - **Compatibility:** existing 37-check browser archives remain intact; new fields are allowlisted without new RPC methods or raw data.
@@ -69,3 +69,7 @@
 - Does not change router settings or run a background collector.
 - VPN, routes and service status are diagnostic indicators, not guarantees of end-to-end connectivity.
 - APK tested on OpenWrt 25.12.6; IPK built for 24.10.7 but native IPK testing is still pending.
+
+Дополнительные 10 локальных проверок: задачи ядра, ожидание I/O, OOM, изменённые страницы памяти, использование файловых дескрипторов ядра, TCP-сокеты, повторные передачи TCP, TCP ListenDrops, пересылка IPv4 и IPv6. Накопительные счётчики не доказывают текущую неисправность; в истории сохраняется и ранний тестовый отчёт из 45 проверок.
+
+Ten additional local checks: kernel tasks, blocked tasks, OOM kills, dirty memory, kernel file handle usage, local TCP sockets, TCP retransmissions, TCP ListenDrops, IPv4 and IPv6 forwarding. Cumulative counters do not establish current faults. Earlier 45-check development reports are accepted only in saved history.
