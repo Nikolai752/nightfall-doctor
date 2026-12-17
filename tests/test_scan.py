@@ -26,11 +26,13 @@ class ScanTest(unittest.TestCase):
         self.mounts.write_text('/dev/test /overlay ext4 rw 0 0\n')
         self.memory.write_text('MemAvailable: 65536 kB\n')
         self.script = self.base / 'scan'
+        self.checks_file = self.base / 'checks'
+        self.checks_file.write_text((LIB / 'nightfall-doctor-checks').read_text()
+            .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory)))
         # Only test copies are rewritten; no production environment overrides.
         self.script.write_text((LIB / 'nightfall-doctor').read_text()
             .replace('PATH=/usr/sbin:/usr/bin:/sbin:/bin', 'PATH=' + str(self.bin))
-            .replace('/usr/libexec/nightfall-doctor-checks', str(LIB / 'nightfall-doctor-checks'))
-            .replace('/proc/mounts', str(self.mounts)).replace('/proc/meminfo', str(self.memory)))
+            .replace('/usr/libexec/nightfall-doctor-checks', str(self.checks_file)))
         self.stub('df', "printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/test 10000 2000 8000 20%% /overlay\\n'")
         self.stub('ip', 'if [ "$1" = -4 ]; then echo "default via SECRET"; fi')
         self.stub('apk', 'exit 0')
@@ -96,6 +98,22 @@ class ScanTest(unittest.TestCase):
             self.memory.write_text(f'MemAvailable: {free} kB\n')
             _, c = self.scan()
             self.assertEqual(c['memory']['status'], status)
+
+    def test_df_failure_with_partial_output(self):
+        self.stub('df', "printf 'header\\n/dev/test 10000 2000 8000 20%% /overlay\\n'; exit 1")
+        _, c = self.scan()
+        self.assertEqual(c['storage']['status'], 'unknown')
+        self.assertIsNone(c['storage']['value'])
+
+    def test_non_forwarding_default_routes(self):
+        self.stub('ip', 'printf "blackhole default\\nunreachable default\\nprohibit default\\nthrow default\\n"')
+        _, c = self.scan()
+        self.assertEqual(c['route4']['status'], 'warning')
+        self.assertEqual(c['route6']['status'], 'warning')
+        self.stub('ip', 'echo "unicast default dev SECRET"')
+        _, c = self.scan()
+        self.assertEqual(c['route4']['status'], 'ok')
+        self.assertEqual(c['route6']['status'], 'ok')
 
     def test_bad_values(self):
         self.memory.write_text('MemAvailable: 0001 kB\n')

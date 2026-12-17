@@ -1,21 +1,28 @@
-# Roadmap
+# План развития
 
-## 0.1.0 — MVP
-- [x] Local scanner and optional bounded network checks.
-- [x] Restricted RPC interface, LuCI view, minimal JSON report.
-- [x] BusyBox fixture tests and CI workflow definition.
-- [ ] Real device smoke test (OpenWrt 24.10 and 25.12), including LuCI RPC transport and permissions.
-- [ ] SDK package builds, apk/ipk installation and removal tests, compiled translations.
-- [ ] Browser/mobile UI checks across stock LuCI and Nightfall.
+## 0.1.0 — базовая диагностика
 
-## 0.2 — Networking and system health
-WAN/LAN interface status, DHCP and DNS checks, firewall4 health, storage breakdown, time synchronization, USB and service diagnostics. Keep probes bounded and distinguish missing capability from failure.
+- [x] Локальная диагностика и сетевые проверки по запросу.
+- [x] Ограниченный RPC, интерфейс LuCI, минимальный JSON-отчёт.
+- [x] Тесты BusyBox и первый зелёный GitHub Actions.
+- [x] Основной README на русском, отдельный английский перевод.
+- [x] Разделение ядра на функции по диагностическим группам, сводка статусов.
+- [ ] Проверка реальных OpenWrt 24.10 и 25.12, транспорта RPC и прав доступа.
+- [ ] Сборка APK/IPK в SDK, установка, удаление, компиляция переводов.
+- [ ] Проверка интерфейса на ПК и телефоне со стандартной темой и Nightfall.
 
-## 0.3 — Routing adapters
-Optional independent adapters for Steer, WireGuard and other policy routing components, based on their documented interfaces. Detect supported versions; distinguish router-originated probes, observed client traffic and route predictions. Never require a particular VPN manager.
+## 0.2 — Сеть и система
 
-## 0.4 — Reports and integration
-Versioned shareable reports, preview, redaction regression tests, compatibility matrix, Russian/English/Chinese localization, optional Nightfall links. No automatic external uploads.
+WAN/LAN, DHCP и DNS, firewall4, анализ свободного места, синхронизация времени, USB и диагностика служб. Проверки ограничены по времени и различают недоступную возможность и обнаруженную проблему.
 
-## Later
-Consider safe, individually approved remediation only after read-only diagnostics are mature. Automatic repair and remote access are outside the initial scope.
+## 0.3 — Адаптеры маршрутизации
+
+Независимые необязательные адаптеры для Steer, WireGuard и других решений с использованием документированных интерфейсов. Разделять прогноз маршрута, наблюдаемое соединение клиента и тест с самого роутера. Не требовать установки VPN.
+
+## 0.4 — Отчёты и интеграция
+
+Версионированный формат отчётов, предварительный просмотр, тесты исключения приватных данных, матрица совместимости, русский/английский/китайский языки, необязательная интеграция с Nightfall. Без автоматической отправки данных.
+
+## В дальнейшем
+
+Рассмотреть точечные безопасные исправления с явным подтверждением после стабилизации диагностики. Автоматический ремонт и удалённый доступ не входят в первый выпуск.
